@@ -297,9 +297,20 @@ async function ccLeaveCouple(){
   if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('Aguarde a sincronização terminar antes de desvincular este aparelho.');
   // Invalida qualquer restauração/conexão antiga ainda aguardando resposta.
   CC_CLOUD_FLOW_ID++;
+  const importWasApproved=typeof ccSyncImportApproved==='function'&&ccSyncImportApproved();
   const syncSuspended=typeof ccSyncSuspendCurrentScope==='function'&&ccSyncSuspendCurrentScope();
   if(!syncSuspended)throw new Error('Não foi possível suspender a sincronização local. O aparelho não foi desvinculado; tente novamente.');
-  await ccInviteAction('leave_couple');
+  try{
+    await ccInviteAction('leave_couple');
+  }catch(error){
+    // Se a operação remota falhar, mantenha a autorização anterior. A validação
+    // de membership continua protegendo qualquer tentativa de sincronização.
+    if(importWasApproved&&typeof ccSyncWriteJson==='function'&&typeof ccSyncStorageKey==='function'&&typeof CC_SYNC_IMPORT_STORAGE!=='undefined'){
+      const restored=ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE),{approved:true,restored_at:Date.now()});
+      if(!restored)throw new Error('A desvinculação não foi confirmada e não foi possível restaurar a autorização local. As pendências foram preservadas; não autorize uma nova importação antes de verificar a conexão.');
+    }
+    throw error;
+  }
   CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,invite:null,requests:[],requestStatus:'',requestId:'',error:''};
   return CC_CLOUD_STATE;
 }
