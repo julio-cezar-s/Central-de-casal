@@ -367,10 +367,9 @@ function ccSyncApplyRemote(state){
   return {applied:Object.keys(remote).length,pending:Object.keys(outbox).length};
 }
 async function ccSyncRun(){
-  const initialPull=await ccSyncPull();
   const pushed=await ccSyncPush();
   const pulled=await ccSyncPull();
   const applied=ccSyncApplyRemote(S);
   if(typeof render==='function')render();
-  return {initialPull,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+  return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
 }
