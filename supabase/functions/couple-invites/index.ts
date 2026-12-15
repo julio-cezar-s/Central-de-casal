@@ -142,42 +142,22 @@ Deno.serve(async (req: Request) => {
       return reply(404, { error: "invite_unavailable" });
     }
 
-    const { data: existingMember, error: existingError } = await admin
-      .from("couple_members")
-      .select("couple_id")
-      .eq("user_id", userId)
-      .is("revoked_at", null)
-      .maybeSingle();
+    const { data: requestId, error: createRequestError } = await admin.rpc(
+      "create_couple_invite_request",
+      { p_invite_id: invite.id, p_requester_id: userId },
+    );
 
-    if (existingError) return reply(503, { error: "membership_check_failed" });
-    if (existingMember) return reply(409, { error: "identity_already_linked" });
-
-    const { data: existingRequest, error: requestLookupError } = await admin
-      .from("couple_invite_requests")
-      .select("id,status")
-      .eq("invite_id", invite.id)
-      .eq("requester_id", userId)
-      .maybeSingle();
-
-    if (requestLookupError) return reply(503, { error: "request_lookup_failed" });
-    if (existingRequest) {
-      if (existingRequest.status === "pending") {
-        return reply(200, { status: "pending", request_id: existingRequest.id });
-      }
-      return reply(409, { error: "request_already_processed" });
+    if (createRequestError || !requestId) {
+      const status = createRequestError?.code === "23505" ? 409
+        : createRequestError?.code === "P0002" ? 404 : 503;
+      return reply(status, {
+        error: status === 404 ? "invite_unavailable"
+          : status === 409 ? "identity_already_linked_or_request_processed"
+          : "request_not_created",
+      });
     }
 
-    const { data: request, error: insertRequestError } = await admin
-      .from("couple_invite_requests")
-      .insert({ invite_id: invite.id, requester_id: userId })
-      .select("id,status")
-      .single();
-
-    if (insertRequestError || !request) {
-      return reply(409, { error: "request_not_created" });
-    }
-
-    return reply(201, { status: request.status, request_id: request.id });
+    return reply(201, { status: "pending", request_id: requestId });
   }
 
   if (action === "list_requests") {
@@ -196,7 +176,10 @@ Deno.serve(async (req: Request) => {
       .from("couple_invites")
       .select("id")
       .eq("couple_id", member.couple_id)
-      .eq("created_by", userId);
+      .eq("created_by", userId)
+      .is("consumed_at", null)
+      .is("canceled_at", null)
+      .gt("expires_at", new Date().toISOString());
 
     if (invitesError) return reply(503, { error: "requests_unavailable" });
     const inviteIds = (invites ?? []).map((item: { id: string }) => item.id);
