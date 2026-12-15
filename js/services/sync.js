@@ -164,9 +164,9 @@ function ccSyncImportStatus(){
 async function ccSyncApproveImport(){
   await ccSyncRequireMembership();
   if(ccSyncImportApproved())return {approved:true,pending:ccSyncQueueStatus().pending};
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}))throw new Error('Não foi possível preparar a importação com segurança.');
   const key=ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE);
   if(!ccSyncWriteJson(key,{approved:true,approved_at:Date.now()}))throw new Error('Não foi possível salvar a autorização de importação.');
-  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}))throw new Error('Não foi possível preparar a importação com segurança.');
   const pending=ccSyncQueueState(S);
   return {approved:true,pending};
 }
