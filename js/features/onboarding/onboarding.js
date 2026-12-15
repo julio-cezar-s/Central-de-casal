@@ -31,3 +31,34 @@ S.role=o.role;S.name=nm;S.birthDate=o.birthDate;S.age=age;S.adult=age>=18;if(o.r
 const upsertDate=(key,item)=>{const i=S.dt.findIndex(x=>x.onboardingKey===key);if(!item){if(i>=0)S.dt.splice(i,1);return}if(i>=0)S.dt[i]=Object.assign({},S.dt[i],item);else S.dt.push(Object.assign({id:Date.now()+S.dt.length,source:'onboarding',onboardingKey:key},item))};const birth=(day,month)=>day&&month?'2000-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0'):'';const ownBirthday=birth(bd,bm);upsertDate('birthday-self',ownBirthday?{t:'niv',ti:nm||'Você',date:ownBirthday,rep:true,noYear:true}:null);upsertDate('birthday-partner',o.connectionMode==='solo'&&birth(o.birthPartnerDay,o.birthPartnerMonth)?{t:'niv',ti:pn||'Companheiro(a)',date:birth(o.birthPartnerDay,o.birthPartnerMonth),rep:true,noYear:true}:null);upsertDate('relationship',o.relationshipDate?{t:'nam',ti:'Aniversário de namoro',date:o.relationshipDate,rep:true}:null);upsertDate('marriage',o.marriageDate?{t:'out',ti:'Aniversário de casamento/união',date:o.marriageDate,rep:true}:null);upsertDate('special',o.specialTitle.trim()&&o.specialDate?{t:'out',ti:o.specialTitle.trim().slice(0,40),date:o.specialDate,rep:true}:null);
 if(o.pin){const sl=Math.random().toString(36).slice(2,8);S.pin={s:sl,h:hp(o.pin,sl)}}
 if(fresh)S.since=iso(today());S.setup=true;tab=o.connectionMode==='connect'?'cfg':'hoje';menuOpen=false;intOk=false;iniOpen=false;ob=null;save();render();scrollTo(0,0);toast(o.connectionMode==='connect'?'Configuração concluída. Agora conecte o aparelho da outra pessoa.':'Tudo pronto, '+nm+'! 🌸')}
+
+function bindOnboarding(){
+  const q=s=>document.querySelector(s);
+  document.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{
+    if(S.setup||!ob)return;
+    obSync();ob.role=b.dataset.ob;ob.err='';render();
+  });
+  document.querySelectorAll('[data-ob-mode]').forEach(b=>b.onclick=()=>{
+    if(!ob)return;
+    obSync();ob.connectionMode=b.dataset.obMode;ob.err='';render();
+  });
+  if(q('#obb'))q('#obb').onclick=()=>{
+    if(!ob)return;
+    obSync();ob.step=Math.max(0,ob.step-1);ob.err='';render();scrollTo(0,0);
+  };
+  if(q('#obnx'))q('#obnx').onclick=()=>{
+    if(!ob)return;
+    obSync();
+    const e=obCheck(ob.step);
+    if(e){ob.err=e;render();return}
+    if(ob.step>=OBN){obFinish();return}
+    ob.step++;ob.err='';render();scrollTo(0,0);
+  };
+  if(!S.setup)document.querySelectorAll('#app input').forEach(i=>i.onkeydown=e=>{
+    if(e.key==='Enter'&&i.type!=='checkbox'){
+      e.preventDefault();
+      const n=q('#obnx');
+      if(n)n.click();
+    }
+  });
+}
