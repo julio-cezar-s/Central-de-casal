@@ -1,7 +1,7 @@
 let S=loadState();
 if(!S){const d=today();d.setDate(d.getDate()-11);S={last:iso(d),cycle:28,period:5,alerts:[]}}
 const save=()=>persistState(S);
-if(!S.me)S.me=[];if(!S.ev)S.ev=[];if(!S.hist)S.hist=[];if(!S.ag)S.ag=[];if(!S.int)S.int=[];if(!S.dt)S.dt=[];if(!S.ideas)S.ideas=[];if(!S.ck)S.ck={};if(!S.rec)S.rec=[];if(!S.dis)S.dis={auto:false,nt:false,name:'',fab:true};if(!S.since)S.since=sinceInit();if(!S.lib)S.lib={};if(!S.libSh)S.libSh={ela:true,ele:true};if(!S.fired)S.fired={};if(!S.theme)S.theme='auto';if(S.auto===undefined)S.auto=false;if(!S.rem)S.rem={pm:false,days:2,pl:false,pt:'20:00',al:true};
+initializeState(S,today,iso);
 let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
 let tab='hoje',sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 const FX={est:2,doe:3,rem:2,via:2,son:1,esq:3,dia:3};
@@ -58,7 +58,7 @@ const I=info(today()),n=I.n,f=I.L-n,pkx=peakNow(n,f),mdx=(S.ck[iso(today())]||9)
 return L.length?`<div class="box"><h2>💡 Dica do dia</h2>${L.map(x=>`<p style="margin:0 0 6px">${esc(x)}</p>`).join('')}<button class="ghost" data-go="ide">💡 Ideias do casal</button></div>`:''}
 if(S.role==='ela'){const un=S.me.filter(e=>!e.seen).sort((a,b)=>b.lvl-a.lvl)[0];if(un){const g=sugMe(un);return `<div class="box"><h2>💙 ${S.him?esc(S.him)+' registrou':'Ele registrou'} como está</h2>${un.sint.length?`<p style="margin:0 0 8px"><small>${un.sint.map(esc).join(', ')} (${lb[un.lvl]})</small></p>`:''}${g.slice(0,3).map(x=>`<p style="margin:0 0 6px">${esc(x)}</p>`).join('')}<button class="ghost" data-t="dele">Ver registro completo</button></div>`}}
 return ''}
-function sinceInit(){const t=iso(today()),L=[...S.alerts.map(x=>x.date),...S.me.map(x=>x.date),...S.ev.map(x=>x.date),...S.int.map(x=>x.date),...Object.keys(S.ck),...S.rec.map(x=>x.date)].filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=t).sort();return L[0]||t}
+
 const MS=[7,30,50,100,150,200,300,365,500,730,1000,1500,2000,2500,3000],dDias=()=>Math.max(0,Math.round((today()-parse(S.since))/DAY));
 function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
 return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
