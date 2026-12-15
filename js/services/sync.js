@@ -102,9 +102,11 @@ function ccSyncBuildRecords(state){
   (Array.isArray(state.hist)?state.hist:[]).forEach(date=>{
     if(ccSyncDate(date))records.push(ccSyncRecord('cycle_history',ccSyncDateKey('hist','cycle_history',date,'',keys),{date}));
   });
-  const role=state.role,sharing=state.libSh&&typeof state.libSh==='object'?state.libSh:{};
+  const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
+  const role=cloud&&cloud.phase==='linked'?cloud.personRole:null;
+  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.libidoShareEnabled===true);
   const libido=state.lib&&typeof state.lib==='object'?state.lib:{};
-  if((role==='ela'||role==='ele')&&sharing[role]===true){
+  if((role==='ela'||role==='ele')&&sharingEnabled){
     Object.entries(libido).forEach(([date,values])=>{
       if(!ccSyncDate(date)||!values||typeof values!=='object'||Array.isArray(values))return;
       const value=values[role];
@@ -119,6 +121,10 @@ function ccSyncRecordId(record){return record.record_type+':'+record.record_key}
 function ccSyncQueueState(state){
   const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
+  const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.libidoShareEnabled===true);
+  if(!canShareLibido){
+    Object.keys(outbox).forEach(id=>{if(outbox[id]&&outbox[id].record_type==='libido')delete outbox[id]});
+  }
   if(cloud&&cloud.phase==='linked'&&!ccSyncImportApproved()){
     const baseline={};
     records.forEach(record=>baseline[ccSyncRecordId(record)]=JSON.stringify(record));
@@ -132,6 +138,7 @@ function ccSyncQueueState(state){
     if(snapshot[id]!==serialized)outbox[id]={record_type:record.record_type,record_key:record.record_key,data:record.data,deleted:false,queued_at:Date.now()};
   });
   Object.keys(snapshot).forEach(id=>{
+    if(id.startsWith('libido:')&&!canShareLibido)return;
     if(current[id]!==undefined)return;
     const old=outbox[id];
     const split=id.indexOf(':');
