@@ -10,8 +10,17 @@ const CC_SYNC_RECORD_TYPES=Object.freeze({
 });
 
 function ccSyncReadJson(key,fallback){
-  try{const raw=localStorage.getItem(key);if(!raw)return fallback;const value=JSON.parse(raw);return value&&typeof value==='object'&&!Array.isArray(value)?value:fallback}
-  catch(error){return fallback}
+  let raw;
+  try{raw=localStorage.getItem(key)}
+  catch(error){throw new Error('Não foi possível ler o armazenamento local de sincronização. Nenhuma pendência foi descartada.')}
+  if(raw===null)return fallback;
+  let value;
+  try{value=JSON.parse(raw)}
+  catch(error){throw new Error('Os dados locais de sincronização estão corrompidos ('+key+'). O conteúdo original foi preservado e a sincronização foi interrompida.')}
+  if(!value||typeof value!=='object'||Array.isArray(value)){
+    throw new Error('O formato dos dados locais de sincronização é inválido ('+key+'). O conteúdo original foi preservado e a sincronização foi interrompida.');
+  }
+  return value;
 }
 function ccSyncWriteJson(key,value){
   try{localStorage.setItem(key,JSON.stringify(value));return true}catch(error){return false}
