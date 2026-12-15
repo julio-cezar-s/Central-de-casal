@@ -5,7 +5,6 @@ if(!S.me)S.me=[];if(!S.ev)S.ev=[];if(!S.hist)S.hist=[];if(!S.ag)S.ag=[];if(!S.in
 let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
 let tab='hoje',sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 const FX={est:2,doe:3,rem:2,via:2,son:1,esq:3,dia:3};
-const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 function shiftOf(a){const C=S.cycle,ovB=C-14,pre={},post={};
 S.ev.forEach(e=>{const w=FX[e.type];if(!w)return;const dn=Math.round((parse(e.date)-a)/DAY);if(dn<0||dn>=C+10)return;(dn+1<=ovB?pre:post)[e.type]=w});
 Object.keys(pre).forEach(k=>delete post[k]);
@@ -14,8 +13,6 @@ return{pre:p,post:q,why:[...Object.keys(pre),...Object.keys(post)]}}
 function cycles(upTo){const R=[];let s=parse(S.last),g=0;while(g++<80){const h=shiftOf(s),L=S.cycle+h.pre+h.post;R.push({s,L,pre:h.pre,sh:h.pre+h.post,why:h.why});s=addD(s,L);if(s>upTo)break}return R}
 function info(d){const C=S.cycle,l=parse(S.last);if(d<l){const diff=Math.round((d-l)/DAY);return{n:(((diff%C)+C)%C)+1,L:C,pre:0,sh:0,why:[]}}const R=cycles(d),c=R[R.length-1];return{n:Math.round((d-c.s)/DAY)+1,L:c.L,pre:c.pre,sh:c.sh,why:c.why}}
 const cd=d=>info(d).n;
-const fd=d=>d.split('-').reverse().join('/');
-const hp=(p,sl)=>{let h=5381;const t=sl+p;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36)};
 function vIntG(){return S.pin&&!intOk?vLock():vInt()}
 function vLock(){return `<div style="padding-top:6vh;text-align:center"><div style="font-size:56px">🔒</div><h1>Intimidade</h1><p class="sub">Digite o PIN para abrir.</p><input type="password" id="lk" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="PIN" style="text-align:center;font-size:24px;letter-spacing:.4em;max-width:220px"><br><button class="cta" id="lkgo" style="max-width:220px">Abrir</button><p style="margin-top:18px"><button class="ghost" id="lkfg">Esqueci o PIN</button></p></div>`}
 function vPin(){return `<h2 style="margin-top:26px">🔒 Proteção por PIN</h2>`+(S.pin?`<p class="sub" style="margin-top:0">Esta aba pede o PIN toda vez que você entra, sai do app ou troca de tela.</p><div class="row" style="flex-wrap:nowrap"><button class="ghost" id="plock" style="flex:1;padding:12px">Trancar agora</button><button class="ghost" id="prem" style="flex:1;padding:12px">Remover PIN</button></div><label for="pn">Trocar PIN (4 a 6 números)</label><div class="row" style="flex-wrap:nowrap"><input type="password" id="pn" inputmode="numeric" maxlength="6" style="flex:1"><button class="ghost" id="pset">Salvar</button></div>`:`<p class="sub" style="margin-top:0">Defina um PIN para ninguém abrir esta aba sem você deixar.</p><label for="pn">Novo PIN (4 a 6 números)</label><div class="row" style="flex-wrap:nowrap"><input type="password" id="pn" inputmode="numeric" maxlength="6" style="flex:1"><button class="ghost" id="pset">Definir PIN</button></div>`)+`<p class="mini" style="margin-top:10px">É uma trava de privacidade contra quem pegar o celular aberto, não uma criptografia: os dados ficam no armazenamento do app.</p>`}
