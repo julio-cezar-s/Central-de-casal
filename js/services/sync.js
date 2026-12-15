@@ -29,7 +29,7 @@ function ccSyncUuid(){
 }
 function ccSyncPrepareState(state){
   if(!state||typeof state!=='object')return;
-  ['alerts','me'].forEach(name=>{
+  ['alerts','me','rec','ideas'].forEach(name=>{
     if(!Array.isArray(state[name]))return;
     state[name].forEach(item=>{
       if(item&&typeof item==='object'&&!Array.isArray(item)&&!item._ccSyncId)item._ccSyncId=ccSyncUuid();
