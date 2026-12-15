@@ -73,9 +73,8 @@ async function ccRestoreIdentity(){
     const {data:{session},error}=await client.auth.getSession();
     if(error)throw error;
     if(!session||!session.user){
-      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:''};
-      if(membership)await ccLoadDeviceNames();
-    return CC_CLOUD_STATE;
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:'',devices:[],deviceName:''};
+      return CC_CLOUD_STATE;
     }
     const user=session.user;
     const membership=await ccFindMembership(client,user.id);
@@ -90,6 +89,7 @@ async function ccRestoreIdentity(){
       error:'',
       joinInput
     };
+    if(membership)await ccLoadDeviceNames();
     return CC_CLOUD_STATE;
   }catch(error){
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Não foi possível recuperar a conexão salva.',joinInput};
