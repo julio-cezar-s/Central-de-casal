@@ -130,6 +130,14 @@ function ccSyncQueueState(state){
   if(cloud&&cloud.phase==='linked'&&!ccSyncImportApproved()){
     const baseline={};
     records.forEach(record=>baseline[ccSyncRecordId(record)]=JSON.stringify(record));
+    if(!canShareLibido){
+      Object.keys(snapshot).forEach(id=>{
+        if(!id.startsWith('libido:'))return;
+        let previous=null;
+        try{previous=JSON.parse(snapshot[id])}catch(error){}
+        if(!cloud||!cloud.personRole||!previous||!previous.data||previous.data.role===cloud.personRole)baseline[id]=snapshot[id];
+      });
+    }
     if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),baseline))throw new Error('Não foi possível preparar a referência local antes da importação.');
     return 0;
   }
