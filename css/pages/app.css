@@ -97,3 +97,9 @@ body.m .ph b[data-k="o"]{background:#17653f;color:#fff}
 .role[aria-pressed="true"]{border-color:var(--pl);background:var(--tint)}
 .role[data-ob]{animation:none}
 body.locked #sw,body.locked #sw2{display:none!important}
+
+/* Atualização discreta que preserva a aba aberta após recarregar */
+main.refresh-enabled{padding-top:58px}
+.refresh-control{position:fixed;top:calc(env(safe-area-inset-top,0px) + 9px);right:max(12px,calc((100vw - 520px)/2 + 12px));z-index:24;width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid var(--ln);border-radius:50%;background:color-mix(in srgb,var(--sf) 92%,transparent);color:var(--pl);font:500 21px/1 system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.10);cursor:pointer;opacity:.82;backdrop-filter:blur(8px)}
+.refresh-control:active{opacity:1;transform:rotate(35deg)}
+.refresh-control:focus-visible{outline:3px solid var(--lil);outline-offset:2px}
