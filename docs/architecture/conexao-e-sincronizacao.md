@@ -162,8 +162,11 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - Front-end: HTML, CSS e JavaScript Vanilla, com scripts tradicionais.
 - Persistência atual: localStorage na chave ciclo-v1.
 - Supabase: projeto ativo e saudável, PostgreSQL 17.
-- Na inspeção de 15/12/2026: nenhuma tabela no schema public, nenhuma migration registrada e nenhuma Edge Function implantada.
-- Ainda não há cliente Supabase, autenticação, convites, RLS ou sincronização no app.
+- As seis tabelas do schema `public` estão implantadas com RLS, além das quatro migrations versionadas no repositório.
+- Anonymous Sign-Ins está habilitado no Supabase.
+- A tela Opções já carrega o cliente Supabase v2, permite criar/retomar a identidade anônima persistente e iniciar a criação do espaço pela RPC.
+- A RPC `public.create_couple()` está implantada e testada.
+- Convites QR/link/código, recuperação de identidade, sincronização de registros, Realtime, fila offline e migração de `ciclo-v1` ainda não estão implementados.
 
 ## Referências técnicas oficiais
 
@@ -173,7 +176,7 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - https://supabase.com/docs/guides/realtime/authorization
 - https://supabase.com/docs/guides/realtime/postgres-changes
 
-## 7. Implementação já implantada
+## 11. Implementação já implantada
 
 - As seis tabelas-base estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_records`, `couple_settings` e `couple_audit`.
 - A função `public.create_couple()` cria o casal, associa a identidade autenticada como `owner` na vaga 1 e inicializa `couple_settings` em uma única transação.
