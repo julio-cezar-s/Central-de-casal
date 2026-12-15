@@ -64,6 +64,35 @@ Deno.serve(async (req: Request) => {
 
   const action = body.action;
 
+  if (action === "set_device_name") {
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (!name || name.length > 32 || /[\\u0000-\\u001f\\u007f]/.test(name)) return reply(400, { error: "invalid_device_name" });
+    const { data: member, error: memberError } = await admin.from("couple_members").select("couple_id").eq("user_id", userId).is("revoked_at", null).maybeSingle();
+    if (memberError) return reply(503, { error: "membership_check_failed" });
+    if (!member) return reply(403, { error: "not_linked" });
+    const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId);
+    if (accountError || !account?.user) return reply(503, { error: "device_name_unavailable" });
+    const metadata = account.user.app_metadata ?? {};
+    const { error: updateError } = await admin.auth.admin.updateUserById(userId, { app_metadata: { ...metadata, device_label: name } });
+    if (updateError) return reply(503, { error: "device_name_save_failed" });
+    return reply(200, { saved: true });
+  }
+
+  if (action === "get_device_names") {
+    const { data: currentMember, error: currentError } = await admin.from("couple_members").select("couple_id").eq("user_id", userId).is("revoked_at", null).maybeSingle();
+    if (currentError) return reply(503, { error: "membership_check_failed" });
+    if (!currentMember) return reply(403, { error: "not_linked" });
+    const { data: members, error: membersError } = await admin.from("couple_members").select("user_id,slot,member_role").eq("couple_id", currentMember.couple_id).is("revoked_at", null).order("slot", { ascending: true });
+    if (membersError) return reply(503, { error: "device_names_unavailable" });
+    const devices = [];
+    for (const member of members ?? []) {
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(member.user_id);
+      if (accountError || !account?.user) return reply(503, { error: "device_names_unavailable" });
+      const label = account.user.app_metadata?.device_label;
+      devices.push({ slot: member.slot, role: member.member_role, name: typeof label === "string" && label.trim() ? label.trim().slice(0, 32) : member.slot === 1 ? "Aparelho responsável" : "Aparelho participante", is_current: member.user_id === userId });
+    }
+    return reply(200, { devices });
+  }
   if (action === "create_invite") {
     const { data: member, error: memberError } = await admin
       .from("couple_members")
