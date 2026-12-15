@@ -42,6 +42,11 @@ function ccSyncStableKey(scope,legacyId,keys){
   if(!keys[mapKey])keys[mapKey]=ccSyncUuid();
   return keys[mapKey];
 }
+function ccSyncDateKey(scope,type,date,role,keys){
+  const mapKey=scope+':'+(role?role+':':'')+date;
+  if(!keys[mapKey])keys[mapKey]='cc1:'+type+':'+(role||'all')+':'+date;
+  return keys[mapKey];
+}
 function ccSyncDate(value){
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
   const [y,m,d]=value.split('-').map(Number),date=new Date(y,m-1,d);
@@ -83,10 +88,10 @@ function ccSyncBuildRecords(state){
   const moods=state.ck&&typeof state.ck==='object'&&!Array.isArray(state.ck)?state.ck:{};
   Object.entries(moods).forEach(([date,value])=>{
     if(!ccSyncDate(date)||!Number.isInteger(Number(value))||Number(value)<1||Number(value)>5)return;
-    records.push(ccSyncRecord('mood',ccSyncStableKey('ck',date,keys),{date,value:Number(value)}));
+    records.push(ccSyncRecord('mood',ccSyncDateKey('ck','mood',date,'',keys),{date,value:Number(value)}));
   });
   (Array.isArray(state.hist)?state.hist:[]).forEach(date=>{
-    if(ccSyncDate(date))records.push(ccSyncRecord('cycle_history',ccSyncStableKey('hist',date,keys),{date}));
+    if(ccSyncDate(date))records.push(ccSyncRecord('cycle_history',ccSyncDateKey('hist','cycle_history',date,'',keys),{date}));
   });
   const role=state.role,sharing=state.libSh&&typeof state.libSh==='object'?state.libSh:{};
   const libido=state.lib&&typeof state.lib==='object'?state.lib:{};
@@ -95,7 +100,7 @@ function ccSyncBuildRecords(state){
       if(!ccSyncDate(date)||!values||typeof values!=='object'||Array.isArray(values))return;
       const value=values[role];
       if(!Number.isInteger(Number(value))||Number(value)<1||Number(value)>5)return;
-      records.push(ccSyncRecord('libido',ccSyncStableKey('lib:'+role,date,keys),{date,role,value:Number(value)}));
+      records.push(ccSyncRecord('libido',ccSyncDateKey('lib', 'libido', date, role, keys),{date,role,value:Number(value)}));
     });
   }
   if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível salvar as chaves locais de sincronização.');
@@ -408,11 +413,14 @@ async function ccSyncRun(){
   if(CC_SYNC_RUNNING)return {skipped:true,pending:ccSyncQueueStatus().pending};
   CC_SYNC_RUNNING=true;
   try{
+    // Descobre chaves legadas antes de enfileirar novos registros por data.
+    const initialPull=await ccSyncPull();
+    ccSyncQueueState(S);
     const pushed=await ccSyncPush();
     const pulled=await ccSyncPull();
     const applied=ccSyncApplyRemote(S);
     if(typeof render==='function')render();
-    return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+    return {initialPull,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
   }finally{CC_SYNC_RUNNING=false}
 }
 
