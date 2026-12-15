@@ -8,9 +8,9 @@ Object.keys(objectDefaults).forEach(key=>{
 const current=S[key];
 S[key]=current&&typeof current==='object'&&!Array.isArray(current)?Object.assign({},objectDefaults[key],current):Object.assign({},objectDefaults[key]);
 });
-const validTime=value=>typeof value==='string'&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
-S.ck=Object.fromEntries(Object.entries(S.ck).filter(([date,value])=>/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5));
-S.lib=Object.fromEntries(Object.entries(S.lib).filter(([date,values])=>/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&values&&typeof values==='object'&&!Array.isArray(values)).map(([date,values])=>[date,Object.fromEntries(Object.entries(values).filter(([role,value])=>(role==='ela'||role==='ele')&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5).map(([role,value])=>[role,Number(value)]))]).filter(([,values])=>Object.keys(values).length));
+const validTime=value=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+S.ck=Object.fromEntries(Object.entries(S.ck).filter(([date,value])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5));
+S.lib=Object.fromEntries(Object.entries(S.lib).filter(([date,values])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&values&&typeof values==='object'&&!Array.isArray(values)).map(([date,values])=>[date,Object.fromEntries(Object.entries(values).filter(([role,value])=>(role==='ela'||role==='ele')&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5).map(([role,value])=>[role,Number(value)]))]).filter(([,values])=>Object.keys(values).length));
 ['ela','ele'].forEach(role=>{S.libSh[role]=S.libSh[role]!==false});
 S.dis.auto=!!S.dis.auto;S.dis.nt=!!S.dis.nt;S.dis.fab=S.dis.fab!==false;S.dis.name=typeof S.dis.name==='string'?S.dis.name.slice(0,20):'';
 S.rem.pm=!!S.rem.pm;S.rem.pl=!!S.rem.pl;S.rem.al=S.rem.al!==false;S.rem.ck=!!S.rem.ck;
@@ -22,10 +22,7 @@ if(!['ela','ele','eu'].includes(S.role))S.role=null;
 if(S.adult!==undefined)S.adult=!!S.adult;
 if(S.setup!==undefined)S.setup=!!S.setup;
 if(S.auto!==undefined)S.auto=!!S.auto;
-Object.keys(objectDefaults).forEach(key=>{
-const current=S[key];
-S[key]=current&&typeof current==='object'&&!Array.isArray(current)?Object.assign({},objectDefaults[key],current):Object.assign({},objectDefaults[key]);
-});
+
 const validDate=value=>{
 if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
 const parts=value.split('-').map(Number),date=new Date(parts[0],parts[1]-1,parts[2]);
@@ -33,6 +30,9 @@ return date.getFullYear()===parts[0]&&date.getMonth()===parts[1]-1&&date.getDate
 };
 if(!validDate(S.last)){const fallback=today();fallback.setDate(fallback.getDate()-11);S.last=iso(fallback)}
 const normalizeDate=value=>validDate(value)?value:S.last;
+S.alerts=S.alerts.map(item=>Object.assign({},item,{date:normalizeDate(item.date),time:validTime(item.time)?item.time:'12:00',lvl:Number.isInteger(Number(item.lvl))&&Number(item.lvl)>=1&&Number(item.lvl)<=3?Number(item.lvl):1,seen:!!item.seen}));
+S.me=S.me.map(item=>Object.assign({},item,{date:normalizeDate(item.date),time:validTime(item.time)?item.time:'12:00',lvl:item.sint.length?(Number.isInteger(Number(item.lvl))&&Number(item.lvl)>=1&&Number(item.lvl)<=3?Number(item.lvl):1):0,seen:!!item.seen}));
+S.hist=[...new Set(S.hist.filter(value=>validDate(value)&&value<=iso(today())))].sort();
 S.ev=S.ev.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,type:'',sub:'',date:S.last,note:''},item,{date:normalizeDate(item.date)}));
 S.ag=S.ag.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,t:'ati',ti:'',date:S.last,end:'',h:'',done:false},item,{date:normalizeDate(item.date),end:item.end?normalizeDate(item.end):'',ti:typeof item.ti==='string'?item.ti:'',h:typeof item.h==='string'?item.h:''}));
 S.int=S.int.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,date:S.last,t:'',sub:'',r:0,tags:[],who:'',note:'',idea:''},item,{date:normalizeDate(item.date),tags:Array.isArray(item.tags)?item.tags.filter(value=>typeof value==='string'):[],r:Number.isInteger(Number(item.r))&&Number(item.r)>=0&&Number(item.r)<=5?Number(item.r):0}));
