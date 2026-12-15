@@ -1,6 +1,6 @@
-let S=null;try{S=JSON.parse(localStorage.getItem('ciclo-v1'))}catch(e){}
+let S=loadState();
 if(!S){const d=today();d.setDate(d.getDate()-11);S={last:iso(d),cycle:28,period:5,alerts:[]}}
-const save=()=>{try{localStorage.setItem('ciclo-v1',JSON.stringify(S))}catch(e){}};
+const save=()=>persistState(S);
 if(!S.me)S.me=[];if(!S.ev)S.ev=[];if(!S.hist)S.hist=[];if(!S.ag)S.ag=[];if(!S.int)S.int=[];if(!S.dt)S.dt=[];if(!S.ideas)S.ideas=[];if(!S.ck)S.ck={};if(!S.rec)S.rec=[];if(!S.dis)S.dis={auto:false,nt:false,name:'',fab:true};if(!S.since)S.since=sinceInit();if(!S.lib)S.lib={};if(!S.libSh)S.libSh={ela:true,ele:true};if(!S.fired)S.fired={};if(!S.theme)S.theme='auto';if(S.auto===undefined)S.auto=false;if(!S.rem)S.rem={pm:false,days:2,pl:false,pt:'20:00',al:true};
 let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
 let tab='hoje',sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
@@ -64,10 +64,10 @@ function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
 return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
 function vSince(){return `<h2 style="margin-top:26px">💞 Contagem de dias</h2><p class="sub" style="margin-top:0">Hoje: ${dDias()} ${dDias()===1?'dia':'dias'} acompanhando juntos. Ajuste a data de início se quiser.</p><label for="dsn">Início da contagem</label><input type="date" id="dsn" value="${S.since}" max="${iso(today())}">`}
 const VER='2026.12.14-c';
-function showErr(m){try{localStorage.setItem('ciclo-err',VER+' | '+m)}catch(_){}let e=document.getElementById('errp');if(!e){e=document.createElement('div');e.id='errp';document.body.appendChild(e)}
+function showErr(m){persistError(VER+' | '+m);let e=document.getElementById('errp');if(!e){e=document.createElement('div');e.id='errp';document.body.appendChild(e)}
 e.innerHTML='<div class="errp"><b>⚠️ Erro no app</b> (versão '+VER+')<br>'+esc(m)+'<br><button class="ghost" id="errc" style="margin-top:8px">Copiar</button> <button class="ghost" id="errx" style="margin-top:8px">Fechar</button></div>';
 const c=document.getElementById('errc'),x=document.getElementById('errx');if(c)c.onclick=()=>{try{navigator.clipboard.writeText(VER+' | '+m);toast('Copiado')}catch(_){toast('Copie o texto manualmente')}};if(x)x.onclick=()=>{e.innerHTML=''}}
-function vVer(){let l='';try{l=localStorage.getItem('ciclo-err')||''}catch(_){}return `<p class="mini" style="margin-top:22px">Versão ${VER}${l?'<br>Último erro: '+esc(l):''}</p>`}
+function vVer(){let l=readPersistedError();return `<p class="mini" style="margin-top:22px">Versão ${VER}${l?'<br>Último erro: '+esc(l):''}</p>`}
 function boxEl(id){let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;document.body.appendChild(e)}return e}
 function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last)return 'dup';
 if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d;const st=stats();if(S.auto&&st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
