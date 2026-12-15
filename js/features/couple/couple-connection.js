@@ -37,6 +37,27 @@ if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
     toast('Não foi possível sincronizar. Confira o aviso na tela.');
   }
 };
+const ccPersonRole=q('#cc-person-role');
+if(ccPersonRole)ccPersonRole.onchange=()=>{
+  const checkbox=q('#cc-libido-share');
+  if(checkbox)checkbox.disabled=!ccPersonRole.value;
+};
+const ccSaveSharing=q('#cc-save-libido-sharing');
+if(ccSaveSharing)ccSaveSharing.onclick=async()=>{
+  const personRole=CC_CLOUD_STATE.personRole||(q('#cc-person-role')?.value||'');
+  const checkbox=q('#cc-libido-share');
+  if(!personRole){toast('Selecione se este aparelho representa ela ou ele.');return}
+  ccSaveSharing.disabled=true;
+  try{
+    const enabled=!!(checkbox&&checkbox.checked);
+    await ccSaveMySharingSettings(personRole,enabled);
+    render();
+    toast(enabled?'Identificação confirmada e consentimento ativado.':'Configuração salva. Novos envios de libido estão desativados; registros já compartilhados foram mantidos.');
+  }catch(error){
+    ccSaveSharing.disabled=false;
+    toast(error&&error.message?error.message:'Não foi possível salvar o consentimento no servidor.');
+  }
+};
 const ccJoinPreview=q('#cc-invite-preview');
 if(ccJoinPreview)ccJoinPreview.oninput=e=>{CC_CLOUD_STATE={...CC_CLOUD_STATE,joinInput:e.target.value};};
 const ccQr=q('#cc-invite-qr');
