@@ -164,12 +164,13 @@ function ccSyncAcknowledge(id,queuedAt,revision){
   if(Number.isInteger(Number(revision))&&Number(revision)>0)revisions[id]=Number(revision);
   ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions);
 }
-function ccSyncMarkConflict(id,pending,remote,reason){
+function ccSyncMarkConflict(id,pending,remote,reason,queuedAt){
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  if(!ccSyncSamePending(outbox,id,queuedAt))return;
   const conflicts=ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{});
   conflicts[id]={record_type:pending.record_type,record_key:pending.record_key,local:pending,remote:remote||null,reason:String(reason||'revision_conflict'),detected_at:Date.now()};
   ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts);
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
-  if(outbox[id]){outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)}
+  outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox);
 }
 async function ccSyncFetchOne(client,coupleId,pending){
   const {data,error}=await client.from('couple_records')
@@ -202,8 +203,8 @@ async function ccSyncPush(){
           ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;continue;
         }
         const latest=await ccSyncFetchOne(client,coupleId,pending);
-        if(latest){ccSyncMarkConflict(id,pending,latest,'insert_race');results.conflicts++}
-        else{results.failed++;if(error)throw error}
+        if(latest){ccSyncMarkConflict(id,pending,latest,'insert_race',queuedAt);results.conflicts++}
+        else{if(error)throw error;throw new Error('O servidor não confirmou a criação do registro.');}
         continue;
       }
       const localData=JSON.stringify(remote.data||{})===JSON.stringify(payload.data);
@@ -221,7 +222,7 @@ async function ccSyncPush(){
       if(error)throw error;
       if(!data){
         const latest=await ccSyncFetchOne(client,coupleId,pending);
-        ccSyncMarkConflict(id,pending,latest,'revision_conflict');results.conflicts++;continue;
+        ccSyncMarkConflict(id,pending,latest,'revision_conflict',queuedAt);results.conflicts++;continue;
       }
       ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;
     }catch(error){
