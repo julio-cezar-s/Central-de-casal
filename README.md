@@ -2,37 +2,36 @@
 
 Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, intimidade e atividades do casal.
 
-## Estrutura atual
+## Estrutura do projeto
 
-```text
-Central-de-casal/
-├── css/
-│   └── style.css
-├── js/
-│   └── script.js
-├── index.html
-└── README.md
-```
+- `index.html`: ponto de entrada da aplicação.
+- `css/base/`, `css/components/` e `css/pages/`: estilos organizados por responsabilidade.
+- `js/core/`: constantes e configuração central.
+- `js/utils/`: funções utilitárias e acesso ao DOM.
+- `js/services/`: persistência local, estado, notificações, feedback, diagnóstico, tema e ciclo de vida.
+- `js/script.js`: lógica principal da interface.
 
 ## Tecnologias
 
-- HTML5
-- CSS3
-- JavaScript puro (Vanilla JS)
-- Armazenamento local do navegador (`localStorage`)
-
-## Como executar
-
-Abra o arquivo `index.html` em um navegador ou publique o repositório em um serviço de hospedagem estática.
+- HTML5, CSS3 e JavaScript Vanilla.
+- Armazenamento local atual pelo navegador (`localStorage`).
 
 ## Estado atual
 
-A aplicação ainda utiliza armazenamento local no aparelho. A sincronização entre participantes e a integração com Supabase fazem parte de etapas futuras e ainda não estão implementadas.
+A aplicação ainda funciona com armazenamento local no aparelho. A integração com Supabase, a autenticação individual, a conexão entre duas pessoas e a sincronização ainda estão em desenvolvimento. Não há migração automática dos dados locais.
 
-## Organização e evolução
+O projeto Supabase está ativo, mas a inspeção de 15/12/2026 confirmou que ainda não existem tabelas, migrations ou Edge Functions implantadas para a aplicação.
 
-Os arquivos de estilos e scripts ficam separados em suas respectivas pastas. A próxima etapa de organização será dividir o JavaScript e o CSS em módulos menores, preservando as funcionalidades existentes e verificando as dependências antes de cada alteração.
+## Conexão e sincronização
+
+A arquitetura planejada para QR Code, link, código e solicitação de acesso está documentada em [docs/architecture/conexao-e-sincronizacao.md](docs/architecture/conexao-e-sincronizacao.md).
+
+As quatro formas usarão o mesmo mecanismo seguro de convite, com validade, uso único, confirmação dos participantes e limite de duas identidades por casal. Os dados só serão sincronizados depois da autorização do servidor.
+
+## Como executar
+
+Abra `index.html` em um navegador ou publique o repositório em um serviço de hospedagem estática.
 
 ## Cuidados com os dados
 
-Os dados atuais são armazenados no navegador/dispositivo. Limpar os dados do navegador ou desinstalar o aplicativo pode removê-los. Faça cópias de segurança antes de mudanças ou migrações.
+Os dados atuais são armazenados no navegador/dispositivo. Limpar os dados do navegador ou desinstalar o aplicativo pode removê-los. Preserve uma cópia de segurança antes de mudanças ou migrações.
