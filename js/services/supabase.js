@@ -64,6 +64,7 @@ function ccApplyMembershipState(membership){
 
 async function ccSaveMySharingSettings(personRole,libidoShareEnabled){
   if(CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId)throw new Error('Conecte este aparelho a um espaço do casal primeiro.');
+  if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('Aguarde a sincronização terminar antes de alterar o compartilhamento.');
   if(personRole!=='ela'&&personRole!=='ele')throw new Error('Confirme se este aparelho representa ela ou ele.');
   if(typeof libidoShareEnabled!=='boolean')throw new Error('Escolha se deseja ou não compartilhar os registros de libido.');
   const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
@@ -79,6 +80,7 @@ async function ccSaveMySharingSettings(personRole,libidoShareEnabled){
   const membership=await ccFindMembership(client,userId);
   if(!membership||membership.couple_id!==coupleId)throw new Error('Não foi possível confirmar as configurações no servidor.');
   CC_CLOUD_STATE={...CC_CLOUD_STATE,...ccApplyMembershipState(membership)};
+  if(!CC_CLOUD_STATE.libidoShareEnabled&&typeof ccSyncQueueState==='function'&&typeof S!=='undefined')ccSyncQueueState(S);
   return data;
 }
 
