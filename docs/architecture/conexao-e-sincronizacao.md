@@ -187,4 +187,5 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - O painel informa que a identidade anônima pode ser perdida ao apagar os dados do navegador ou trocar de aparelho. A recuperação ainda precisa ser implementada.
 - A integração não envia nem migra registros locais. A sincronização permanece desativada.
 - Antes da abertura pública, aplicar proteção contra abuso/CAPTCHA recomendada pela documentação do Supabase para criação de usuários anônimos.
+- Após habilitar Anonymous Sign-Ins, o Security Advisor passou a sinalizar as políticas RLS que se aplicam ao papel `authenticated`. Isso é esperado nesta arquitetura porque usuários anônimos do Supabase também recebem esse papel. A autorização efetiva continua condicionada a `private.is_active_couple_member(couple_id)`; uma identidade anônima sem vínculo foi testada e recebeu zero linhas em casais, membros, registros, configurações e auditoria, e sua tentativa de inserir registro foi bloqueada. A tabela de convites mantém política explícita de negação e não concede acesso direto ao cliente. O aviso do Advisor deve continuar sendo acompanhado, não simplesmente ignorado.
 
