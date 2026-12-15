@@ -258,6 +258,7 @@ async function ccSyncPull(){
   }
   const remote={};
   const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  const keys=ccSyncReadJson(CC_SYNC_KEYS_STORAGE,{});
   rows.forEach(row=>{
     if(!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
     const id=row.record_type+':'+row.record_key;
