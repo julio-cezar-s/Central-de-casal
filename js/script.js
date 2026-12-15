@@ -100,16 +100,7 @@ if(q('#cc-copy-link'))q('#cc-copy-link').onclick=async()=>{
 document.querySelectorAll('[data-cc-approve]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccApprove,true),'Entrada aprovada. O segundo aparelho já pode se vincular.'));
 document.querySelectorAll('[data-cc-reject]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccReject,false),'Pedido recusado.'));
 
-const tg=(a,get,set)=>document.querySelectorAll('['+a+']').forEach(b=>b.onclick=()=>{const v=b.getAttribute(a),c=get();set(c.includes(v)?c.filter(x=>x!==v):[...c,v]);b.setAttribute('aria-pressed',get().includes(v))});
-tg('data-bs',()=>bs,v=>bs=v);tg('data-bm',()=>bm,v=>bm=v);tg('data-bn',()=>bn,v=>bn=v);
-document.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{bl=+b.dataset.bl;document.querySelectorAll('[data-bl]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bl===bl))});
-if(q('#bsend'))q('#bsend').onclick=()=>{if(!bs.length&&!bn.length){toast('Escolha um sintoma ou o que você quer dela');return}const n=new Date();S.me.unshift({sint:bs,lvl:bs.length?bl:0,mot:bm,need:bn,note:q('#bt').value.trim(),date:iso(n),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});save();bs=[];bm=[];bn=[];bl=1;tab='hist';render();toast('Registro salvo 💙')};
-document.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{S.me[+b.dataset.ms].seen=true;save();render()});
 if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
-document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;sel=sel.includes(s)?sel.filter(x=>x!==s):[...sel,s];b.setAttribute('aria-pressed',sel.includes(s))});
-document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lvl=+b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===lvl))});
-if(q('#send'))q('#send').onclick=()=>{if(!sel.length){toast('Escolha pelo menos um sintoma');return}const n=new Date();S.alerts.unshift({sint:sel,lvl,note:q('#nt').value.trim(),date:iso(n),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});save();sel=[];lvl=1;tab='hoje';render();toast('Aviso enviado 💌')};
-document.querySelectorAll('[data-seen]').forEach(b=>b.onclick=()=>{S.alerts[+b.dataset.seen].seen=true;save();render()});
 if(q('#sv'))q('#sv').onclick=()=>{const l=q('#l1').value,c=+q('#l2').value,p=+q('#l3').value;if(!l||c<21||c>40||p<2||p>9||p>=c-14){toast('Confira os valores');return}if(l>iso(today())){toast('A data não pode ser no futuro');return}if(S.hist.some(d=>d>l)){toast('A data escolhida é anterior a um ciclo já registrado. Corrija o histórico primeiro.');return}const previous=S.last;if(previous!==l)S.hist=[...new Set([...S.hist,previous].filter(d=>d!==l))].sort();S.last=l;S.cycle=c;S.period=p;S.pill=q('#l4').checked;S.auto=false;save();tab='hoje';render();toast(previous!==l?'Data e ajustes salvos. Histórico preservado; cálculo automático desativado.':'Ajustes salvos. Cálculo automático desativado.')}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();render()});
 if(q('#nh'))q('#nh').oninput=e=>{S.her=e.target.value.trim().slice(0,20);save()};
