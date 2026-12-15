@@ -150,6 +150,10 @@ function ccSyncStorageKey(base){
   const scope=linked?'linked:'+cloud.userId+':'+cloud.coupleId:'local';
   return base+':'+scope;
 }
+function ccSyncSuspendCurrentScope(){
+  if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId||!CC_CLOUD_STATE.coupleId)return false;
+  return ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE),{approved:false,suspended_at:Date.now()});
+}
 function ccSyncImportApproved(){
   return ccSyncReadJson(ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE),{}).approved===true;
 }
