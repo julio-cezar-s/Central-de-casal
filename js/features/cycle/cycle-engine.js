@@ -29,3 +29,5 @@ function wSet(){const b=band(),r=new Set();if(b.w){const c=nextPeriod();for(let 
 function cycleEstimateBasis(){const st=stats();if(st.n<2)return 'Estimativa inicial com duração atualmente definida de '+S.cycle+' dias; histórico insuficiente.';if(S.auto)return 'Estimativa pela média dos últimos intervalos válidos ('+S.cycle+' dias).';return 'Estimativa com duração atualmente definida de '+S.cycle+' dias; cálculo automático desativado.'}
 function nextPeriod(){const l=parse(S.last),h=shiftOf(l);return addD(l,S.cycle+h.pre+h.post)}
 const col=k=>k==='p'?'var(--per)':k==='o'?'var(--ovu)':k==='f'?'var(--fer)':'var(--ln)';
+
+function syncAutoCycle(){if(!S.auto)return;const st=stats();if(st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}

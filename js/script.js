@@ -7,7 +7,6 @@ let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e
 
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
-function syncAutoCycle(){if(!S.auto)return;const st=stats();if(st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
 function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last||S.hist.includes(d))return 'dup';
 if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d}
 else S.hist.push(d);
