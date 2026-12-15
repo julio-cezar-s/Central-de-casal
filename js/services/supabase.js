@@ -51,7 +51,10 @@ async function ccConnectIdentity(){
       coupleId:membership?membership.couple_id:'',
       memberRole:membership?membership.member_role:'',
       slot:membership?membership.slot:null,
-      error:''
+      error:'',
+      invite:null,
+      requests:[],
+      requestStatus:''
     };
     return CC_CLOUD_STATE;
   }catch(error){
@@ -158,6 +161,7 @@ async function ccCancelInvite(inviteId){
 
 function ccCloudPanel(){
   const s=CC_CLOUD_STATE;
+  const requests=Array.isArray(s.requests)?s.requests:[];
   let status='Ainda não conectado neste aparelho.';
   if(s.phase==='connecting')status='Conectando identidade…';
   else if(s.phase==='creating')status='Criando o espaço compartilhado…';
@@ -196,7 +200,7 @@ function ccCloudPanel(){
         <h3 style="margin:0">Pedidos de entrada</h3>
         <button class="ghost" id="cc-refresh-requests">Atualizar</button>
       </div>
-      ${s.requests.length?s.requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
+      ${requests.length?requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
     </div>`:''}
     ${s.phase==='connecting'||s.phase==='creating'?`<button class="ghost" disabled style="width:100%">Aguarde…</button>`:''}
     <p class="mini" style="margin:10px 0 0">A identidade é anônima e fica salva neste navegador/aparelho. Se os dados do navegador forem apagados ou o aparelho for perdido antes de configurar recuperação, essa identidade poderá ser perdida. Nenhum registro pessoal foi enviado ao banco nesta etapa.</p>
