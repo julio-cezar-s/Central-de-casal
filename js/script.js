@@ -17,10 +17,6 @@ else S.hist.push(d);
 syncAutoCycle();save();return 'ok'}
 function drawDlg(){const e=document.getElementById('dlg');if(e)e.innerHTML=vDlg()}
 function rtOf(){return (RT[S.role]||[]).filter(x=>x!=='int'||S.adult!==false)}
-function vLibPh(){if(S.adult===false)return '';if(S.role==='ele'&&S.libSh.ela===false)return '';const pts=[];Object.entries(S.lib).forEach(([d,L])=>{if(!L.ela)return;const c=cDay(d);if(c)pts.push({v:L.ela,ph:fasePh(c.n,c.L)})});if(!pts.length)return '';
-const P=PH.map((n,i)=>{const l=pts.filter(x=>x.ph===i);return{n,t:l.length,a:l.length?l.reduce((z,x)=>z+x.v,0)/l.length:0}}),fm=x=>x.toFixed(1).replace('.',','),ok=P.filter(x=>x.t>=2);let ins='';
-if(pts.length>=7&&ok.length>=2){const hi=ok.reduce((a,b)=>b.a>a.a?b:a);ins=`<p style="margin:8px 0 0">🔥 A libido costuma ser mais alta na fase ${hi.n} (média ${fm(hi.a)} de 5).</p>`}else ins=`<p class="sub" style="margin:8px 0 0">Ainda são poucos dias (${pts.length}). Com uns 15 dias registrados o padrão aparece.</p>`;
-return `<h2 style="margin-top:22px">Libido ${S.role==='ela'?'':'dela '}por fase</h2><div class="box">${P.map(x=>`<div class="pr" style="grid-template-columns:96px 1fr 34px"><span class="pn">${x.n}</span><div class="pb">${x.t?`<i style="width:${x.a/5*100}%;background:var(--lil)"></i>`:''}</div><b style="font-size:12px">${x.t?fm(x.a):'–'}</b></div>`).join('')}${ins}</div>`}
 const dName=()=>((S.dis&&S.dis.name)||'').trim()||'Nosso Ciclo';
 function notify(t,b){deliverNotification(dName(),b,(message,duration)=>toast(message,duration),S.dis.nt)}
 

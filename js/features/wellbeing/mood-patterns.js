@@ -1,3 +1,5 @@
+// Apresentações de sintomas, alertas, humor e padrões por fase do ciclo.
+// Dependências de vLibPh: S, cDay, fasePh, PH.
 const MOOD=[['😣','Mal'],['😕','Meio pra baixo'],['😐','Normal'],['🙂','Bem'],['😄','Ótimo']];
 function ckStreak(){let n=0,d=today();if(!S.ck[iso(d)])d=addD(d,-1);while(S.ck[iso(d)]){n++;d=addD(d,-1)}return n}
 function vCk(){const k=iso(today()),v=S.ck[k];
@@ -27,3 +29,9 @@ function vSint(){return `<h1>Como estou hoje</h1><p class="sub">Toque no que voc
 <label for="nt">Quer dizer mais alguma coisa?</label><textarea id="nt" rows="3" placeholder="Ex.: preciso de um abraço"></textarea>
 <button class="cta" id="send">Avisar meu amor 💌</button>`}
 function vAl(){const l=S.alerts;return `<h1>${S.her?'Alertas de '+esc(S.her):'Alertas dela'}</h1><p class="sub">${S.her?'Avisos enviados por '+esc(S.her)+'.':'Avisos enviados pela sua namorada.'}</p>`+(l.length?l.map((a,i)=>`<div class="al ${a.seen?'':'new'}"><b>${a.sint.map(esc).join(', ')}</b> · ${['','leve','média','forte'][a.lvl]}<br><small>${esc(a.date.split('-').reverse().join('/'))} às ${esc(a.time)}</small>${a.note?`<p style="margin:6px 0 0">“${esc(a.note)}”</p>`:''}${(g=>`<div class="tip${g.urg?' urg':''}">${g.urg?'<b>🚨 Alerta forte: priorize ela hoje.</b><br>':''}${g.items.map(esc).join('<br>')}</div>`)(sugAl(a))}${a.seen?'':`<p style="margin:10px 0 0"><button class="ghost" data-seen="${i}">Marcar como visto</button> <button class="ghost" data-go="ide">💡 Ideias do casal</button></p>`}</div>`).join(''):`<div class="empty">Nenhum alerta ainda. Quando ela avisar que não está bem, aparece aqui.</div>`)}
+
+
+function vLibPh(){if(S.adult===false)return '';if(S.role==='ele'&&S.libSh.ela===false)return '';const pts=[];Object.entries(S.lib).forEach(([d,L])=>{if(!L.ela)return;const c=cDay(d);if(c)pts.push({v:L.ela,ph:fasePh(c.n,c.L)})});if(!pts.length)return '';
+const P=PH.map((n,i)=>{const l=pts.filter(x=>x.ph===i);return{n,t:l.length,a:l.length?l.reduce((z,x)=>z+x.v,0)/l.length:0}}),fm=x=>x.toFixed(1).replace('.',','),ok=P.filter(x=>x.t>=2);let ins='';
+if(pts.length>=7&&ok.length>=2){const hi=ok.reduce((a,b)=>b.a>a.a?b:a);ins=`<p style="margin:8px 0 0">🔥 A libido costuma ser mais alta na fase ${hi.n} (média ${fm(hi.a)} de 5).</p>`}else ins=`<p class="sub" style="margin:8px 0 0">Ainda são poucos dias (${pts.length}). Com uns 15 dias registrados o padrão aparece.</p>`;
+return `<h2 style="margin-top:22px">Libido ${S.role==='ela'?'':'dela '}por fase</h2><div class="box">${P.map(x=>`<div class="pr" style="grid-template-columns:96px 1fr 34px"><span class="pn">${x.n}</span><div class="pb">${x.t?`<i style="width:${x.a/5*100}%;background:var(--lil)"></i>`:''}</div><b style="font-size:12px">${x.t?fm(x.a):'–'}</b></div>`).join('')}${ins}</div>`}
