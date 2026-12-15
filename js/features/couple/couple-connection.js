@@ -1,0 +1,80 @@
+function bindCoupleConnection(){
+const q=s=>document.querySelector(s);
+const ccJoinPreview=q('#cc-invite-preview');
+if(ccJoinPreview)ccJoinPreview.oninput=e=>{CC_CLOUD_STATE={...CC_CLOUD_STATE,joinInput:e.target.value};};
+const ccQr=q('#cc-invite-qr');
+if(ccQr){
+  const fallback=q('#cc-qr-fallback');
+  const link=CC_CLOUD_STATE.invite
+    ?location.origin+location.pathname+'?convite='+encodeURIComponent(CC_CLOUD_STATE.invite.token)
+    :'';
+  if(window.QRCode&&typeof window.QRCode.toCanvas==='function'){
+    window.QRCode.toCanvas(ccQr,link,{width:220,margin:2,errorCorrectionLevel:'M'},error=>{
+      if(fallback)fallback.textContent=error?'QR Code indisponível. Use o código ou link abaixo.':'A outra pessoa pode escanear este QR Code.';
+    });
+  }else if(fallback){
+    fallback.textContent='QR Code indisponível no momento. Use o código ou link abaixo.';
+  }
+}
+if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
+  const task=ccConnectIdentity();
+  render();
+  try{
+    await task;
+    render();
+    toast(CC_CLOUD_STATE.coupleId?'Identidade conectada ao espaço existente.':'Identidade criada. Agora crie o espaço do casal.');
+  }catch(error){
+    render();
+    toast('Falha na conexão. Confira a mensagem exibida.');
+  }
+};
+if(q('#cc-create'))q('#cc-create').onclick=async()=>{
+  const task=ccCreateCouple();
+  render();
+  try{
+    await task;
+    render();
+    toast('Espaço do casal criado com segurança.');
+  }catch(error){
+    render();
+    toast('Não foi possível criar o espaço. Confira a mensagem exibida.');
+  }
+};
+const ccRun=async(task,message)=>{
+  render();
+  try{await task;render();toast(message)}
+  catch(error){CC_CLOUD_STATE={...CC_CLOUD_STATE,error:error&&error.message?error.message:'Falha na operação.'};render();toast(CC_CLOUD_STATE.error)}
+};
+if(q('#cc-create-invite'))q('#cc-create-invite').onclick=()=>ccRun(ccGenerateInvite(),'Convite criado. Compartilhe o código ou link.');
+if(q('#cc-request-join'))q('#cc-request-join').onclick=()=>{
+  const value=q('#cc-invite-input')?.value||'';
+  return ccRun(ccRequestJoin(value),'Pedido enviado. Aguarde a aprovação.');
+};
+if(q('#cc-check-request'))q('#cc-check-request').onclick=()=>ccRun(ccCheckInviteRequest(),'Status do pedido atualizado.');
+if(q('#cc-refresh-requests'))q('#cc-refresh-requests').onclick=()=>ccRun(ccRefreshInviteRequests(),'Pedidos atualizados.');
+if(q('#cc-cancel-invite'))q('#cc-cancel-invite').onclick=()=>{
+  if(!confirm('Cancelar este convite? Ele não poderá mais ser utilizado.'))return;
+  return ccRun(ccCancelInvite(CC_CLOUD_STATE.invite?.invite_id),'Convite cancelado.');
+};
+if(q('#cc-save-device-name'))q('#cc-save-device-name').onclick=()=>ccRun(ccSaveDeviceName(q('#cc-device-name')?.value||''),'Nome do aparelho salvo e compartilhado.');
+if(q('#cc-refresh-device-names'))q('#cc-refresh-device-names').onclick=()=>ccRun(ccLoadDeviceNames(),'Nomes dos aparelhos atualizados.');
+if(q('#cc-leave-couple'))q('#cc-leave-couple').onclick=()=>{
+  const owner=CC_CLOUD_STATE.slot===1;
+  const message=owner
+    ?'Desvincular este aparelho? A outra pessoa assumirá a sala como responsável. Os dados e registros serão mantidos.'
+    :'Desvincular este aparelho? O responsável continuará com a sala. Os dados e registros serão mantidos.';
+  if(!confirm(message))return;
+  return ccRun(ccLeaveCouple(),'Aparelho desvinculado. Você já pode entrar em outra sala ou criar um novo espaço.');
+};
+if(q('#cc-copy-code'))q('#cc-copy-code').onclick=async()=>{
+  try{await navigator.clipboard.writeText(CC_CLOUD_STATE.invite.code);toast('Código copiado.')}
+  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o código.')}
+};
+if(q('#cc-copy-link'))q('#cc-copy-link').onclick=async()=>{
+  const link=location.origin+location.pathname+'?convite='+encodeURIComponent(CC_CLOUD_STATE.invite?.token||'');
+  try{await navigator.clipboard.writeText(link);toast('Link copiado.')}
+  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o link.')}
+};
+document.querySelectorAll('[data-cc-approve]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccApprove,true),'Entrada aprovada. O segundo aparelho já pode se vincular.'));
+document.querySelectorAll('[data-cc-reject]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccReject,false),'Pedido recusado.'));
+}
