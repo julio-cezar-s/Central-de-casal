@@ -409,18 +409,62 @@ function ccSyncApplyRemote(state){
   catch(error){throw new Error('Não foi possível salvar os registros recebidos neste aparelho.')}
   return {applied:Object.keys(remote).length,pending:Object.keys(outbox).length};
 }
+function ccSyncReconcileDateQueue(){
+  const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
+  const snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const scopeFor=record=>{
+    if(!record||!record.data||!ccSyncDate(record.data.date))return '';
+    if(record.record_type==='mood')return 'ck:'+record.data.date;
+    if(record.record_type==='cycle_history')return 'hist:'+record.data.date;
+    if(record.record_type==='libido'&&['ela','ele'].includes(record.data.role))return 'lib:'+record.data.role+':'+record.data.date;
+    return '';
+  };
+  const remap=(collection,isOutbox)=>{
+    Object.keys(collection).forEach(oldId=>{
+      const entry=collection[oldId];
+      let record=null;
+      if(isOutbox){
+        if(entry&&typeof entry==='object')record={record_type:entry.record_type,record_key:entry.record_key,data:entry.data};
+      }else if(typeof entry==='string'){
+        try{record=JSON.parse(entry)}catch(error){record=null}
+      }
+      const scope=scopeFor(record),remoteKey=scope?keys[scope]:null;
+      if(!remoteKey||!record||!record.record_key||record.record_key===remoteKey)return;
+      const newId=record.record_type+':'+remoteKey;
+      record.record_key=remoteKey;
+      if(isOutbox){
+        const migrated={...entry,record_key:remoteKey};
+        const existing=collection[newId];
+        if(!existing||Number(migrated.queued_at)>=Number(existing.queued_at))collection[newId]=migrated;
+      }else{
+        collection[newId]=JSON.stringify(record);
+      }
+      delete collection[oldId];
+    });
+  };
+  remap(snapshot,false);
+  remap(outbox,true);
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),snapshot)||
+     !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)){
+    throw new Error('Não foi possível reconciliar as chaves antigas da fila local.');
+  }
+  return {snapshot:Object.keys(snapshot).length,pending:Object.keys(outbox).length};
+}
+
 async function ccSyncRun(){
   if(CC_SYNC_RUNNING)return {skipped:true,pending:ccSyncQueueStatus().pending};
   CC_SYNC_RUNNING=true;
   try{
     // Descobre chaves legadas antes de enfileirar novos registros por data.
     const initialPull=await ccSyncPull();
+    const reconciled=ccSyncReconcileDateQueue();
     ccSyncQueueState(S);
     const pushed=await ccSyncPush();
     const pulled=await ccSyncPull();
     const applied=ccSyncApplyRemote(S);
     if(typeof render==='function')render();
-    return {initialPull,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+    return {initialPull,reconciled,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
   }finally{CC_SYNC_RUNNING=false}
 }
 
