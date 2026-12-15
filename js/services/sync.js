@@ -473,6 +473,27 @@ function ccSyncReconcileDateQueue(){
   };
   remap(snapshot,false);
   remap(outbox,true);
+
+  // Para registros por data, o estado atual do aparelho é a fonte local
+  // canônica. Uma colisão entre chaves legadas não pode ressuscitar uma
+  // versão antiga que já foi substituída no estado principal.
+  const currentRecords=ccSyncBuildRecords(S);
+  currentRecords.forEach(record=>{
+    if(!['mood','cycle_history','libido'].includes(record.record_type))return;
+    const id=ccSyncRecordId(record),serialized=JSON.stringify(record);
+    snapshot[id]=serialized;
+    const pending=outbox[id];
+    if(pending&&(pending.deleted||JSON.stringify(pending.data||{})!==JSON.stringify(record.data||{}))){
+      outbox[id]={
+        record_type:record.record_type,
+        record_key:record.record_key,
+        data:record.data,
+        deleted:false,
+        queued_at:Date.now()
+      };
+    }
+  });
+
   if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),snapshot)||
      !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)){
     throw new Error('Não foi possível reconciliar as chaves antigas da fila local.');
