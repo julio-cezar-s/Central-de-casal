@@ -160,9 +160,10 @@ async function ccReviewInviteRequest(requestId,approve){
   await ccInviteAction('review_request',{request_id:requestId,approve:!!approve});
   if(approve){
     const membership=await ccFindMembership(ccSupabase(),CC_CLOUD_STATE.userId);
-    if(membership){
-      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,invite:null,error:''};
+    if(!membership){
+      throw new Error('A aprovação foi registrada, mas não conseguimos confirmar o vínculo deste aparelho. Não crie outro espaço. Tente atualizar a verificação da conexão.');
     }
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,invite:null,error:''};
   }
   await ccRefreshInviteRequests();
   return CC_CLOUD_STATE;
