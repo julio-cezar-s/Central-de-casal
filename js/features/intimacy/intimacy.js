@@ -32,7 +32,7 @@ document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{iT=iT===b.datas
 document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>{iS=b.dataset.xs;render()});
 document.querySelectorAll('[data-xr]').forEach(b=>b.onclick=()=>{iR=iR===+b.dataset.xr?0:+b.dataset.xr;render()});
 document.querySelectorAll('[data-xw]').forEach(b=>b.onclick=()=>{iW=iW===b.dataset.xw?'':b.dataset.xw;render()});
-tg('data-xg',()=>iTg,v=>iTg=v);
+document.querySelectorAll('[data-xg]').forEach(b=>b.onclick=()=>{const v=b.dataset.xg;iTg=iTg.includes(v)?iTg.filter(x=>x!==v):[...iTg,v];render()});
 if(q('#xd'))q('#xd').onchange=e=>{iD=e.target.value};
 if(q('#xn'))q('#xn').oninput=e=>{iN=e.target.value};
 if(q('#xi'))q('#xi').oninput=e=>{iI=e.target.value};
