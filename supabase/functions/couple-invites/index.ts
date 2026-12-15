@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
 
   if (action === "set_device_name") {
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (!name || name.length > 32 || /[\\u0000-\\u001f\\u007f]/.test(name)) return reply(400, { error: "invalid_device_name" });
+    if (!name || name.length > 32 || /[\u0000-\u001f\u007f]/.test(name)) return reply(400, { error: "invalid_device_name" });
     const { data: member, error: memberError } = await admin.from("couple_members").select("couple_id").eq("user_id", userId).is("revoked_at", null).maybeSingle();
     if (memberError) return reply(503, { error: "membership_check_failed" });
     if (!member) return reply(403, { error: "not_linked" });
