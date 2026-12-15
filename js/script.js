@@ -32,7 +32,7 @@ if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMont
 
 
 
-document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.ck;if(S.ck[k]===v)delete S.ck[k];else S.ck[k]=v;save();render();if(S.ck[k])toast('Humor registrado '+MOOD[v-1][0])});
+
 drawDsc();drawDlg();
 if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())){S.since=v;save();render();toast('Contagem ajustada')}};
 document.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.lb,L=S.lib[k]||(S.lib[k]={});if(L[S.role]===v)delete L[S.role];else L[S.role]=v;if(!Object.keys(L).length)delete S.lib[k];save();render()});
@@ -48,6 +48,7 @@ bindCoupleNotes();
 bindCoupleIdeas();
 bindCalendar();
 bindCycleRecords();
+bindMoodCheckin();
 bindWellbeingRecords();
 bindIntimacy();
 bindDiscreetMode();

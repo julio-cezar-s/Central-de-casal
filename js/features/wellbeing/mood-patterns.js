@@ -35,3 +35,9 @@ function vLibPh(){if(S.adult===false)return '';if(S.role==='ele'&&S.libSh.ela===
 const P=PH.map((n,i)=>{const l=pts.filter(x=>x.ph===i);return{n,t:l.length,a:l.length?l.reduce((z,x)=>z+x.v,0)/l.length:0}}),fm=x=>x.toFixed(1).replace('.',','),ok=P.filter(x=>x.t>=2);let ins='';
 if(pts.length>=7&&ok.length>=2){const hi=ok.reduce((a,b)=>b.a>a.a?b:a);ins=`<p style="margin:8px 0 0">🔥 A libido costuma ser mais alta na fase ${hi.n} (média ${fm(hi.a)} de 5).</p>`}else ins=`<p class="sub" style="margin:8px 0 0">Ainda são poucos dias (${pts.length}). Com uns 15 dias registrados o padrão aparece.</p>`;
 return `<h2 style="margin-top:22px">Libido ${S.role==='ela'?'':'dela '}por fase</h2><div class="box">${P.map(x=>`<div class="pr" style="grid-template-columns:96px 1fr 34px"><span class="pn">${x.n}</span><div class="pb">${x.t?`<i style="width:${x.a/5*100}%;background:var(--lil)"></i>`:''}</div><b style="font-size:12px">${x.t?fm(x.a):'–'}</b></div>`).join('')}${ins}</div>`}
+
+
+// Registro do check-in diário de humor.
+function bindMoodCheckin(){
+ document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.ck;if(S.ck[k]===v)delete S.ck[k];else S.ck[k]=v;save();render();if(S.ck[k])toast('Humor registrado '+MOOD[v-1][0])});
+}
