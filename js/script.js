@@ -208,7 +208,7 @@ const summary=st.n?'<div class="box k"><div class="kv"><span>'+(st.n===1?'Últim
 return `<h2 style="margin-top:26px">Histórico dos ciclos</h2>`+summary+`<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="au" style="width:auto" ${S.auto?'checked':''} ${st.n<2?'disabled':''}>Usar a média dos ciclos na previsão</label><p class="mini">${st.n<2?'A média automática ficará disponível após 2 intervalos válidos (3 inícios registrados). Até lá, a duração atualmente definida continua sendo usada.':'A média automática usa os últimos 6 intervalos válidos. A variação e a faixa de previsão só são avaliadas após 3 intervalos válidos.'} A faixa de 15 a 60 dias é um limite técnico do cálculo, não uma definição de ciclo normal; intervalos longos dentro dessa faixa podem influenciar a média. São estimativas, não garantias.</p>`+(st.out?`<p class="mini">${st.out} intervalo(s) abaixo de 15 ou acima de 60 dias ficam fora da média por limite técnico do aplicativo. Os registros continuam no histórico; essa faixa não é uma classificação médica de normalidade.</p>`:'')+(st.L.length?`<div class="box" style="margin-top:12px">${st.L.slice(-8).reverse().map(x=>{const excluded=x.d<15||x.d>60;return `<div class="kv"><span>${fd(x.a)} → ${fd(x.b)}${excluded?' · fora do cálculo':''}</span><b>${x.d} dias</b></div>`}).join('')}</div>`:'')+`<label for="ha">Adicionar início de um ciclo passado</label><div class="row" style="flex-wrap:nowrap"><input type="date" id="ha" max="${iso(today())}" style="flex:1"><button class="ghost" id="hb">Adicionar</button></div>`+(h.length?`<p class="sub" style="margin:14px 0 6px">Toque para remover:</p><div class="chips">${h.map(d=>`<button class="chip" data-hd="${d}">${fd(d)} ✕</button>`).join('')}</div>`:'')}
 function vPers(){const R=S.rem,pm='Notification'in window?Notification.permission:'denied',ck=(i,v,t)=>`<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="${i}" style="width:auto" ${v?'checked':''}>${t}</label>`;
 return `<h2 style="margin-top:26px">Nomes e tema</h2><label for="nh">Nome dela</label><input id="nh" maxlength="20" value="${esc(S.her||'')}" placeholder="Ex.: Ana"><label for="nm">Nome dele</label><input id="nm" maxlength="20" value="${esc(S.him||'')}" placeholder="Ex.: João"><label>Tema</label><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(x=>`<button aria-pressed="${S.theme===x[0]}" data-th="${x[0]}">${x[1]}</button>`).join('')}</div><h2 style="margin-top:22px">Lembretes</h2><p class="sub" style="margin-top:0">Os lembretes aparecem enquanto o app estiver aberto. Se o celular não permitir notificação, o aviso aparece aqui dentro.</p>${ck('rpm',R.pm,'Avisar antes da menstruação')}<label for="rd">Quantos dias antes</label><input type="number" id="rd" min="1" max="7" value="${R.days}" style="width:100px">${ck('rpl',R.pl,'Lembrar da pílula (quem registra)')}<label for="rt">Horário da pílula</label><input type="time" id="rt" value="${R.pt}" style="width:140px">${ck('rck',R.ck,'Lembrar do check-in de humor (quem registra)')}<label for="rct">Horário do check-in</label><input type="time" id="rct" value="${R.ct||'21:00'}" style="width:140px">${ck('ral',R.al,'Avisar quando chegar alerta, registro ou recado do outro')}<button class="ghost" id="rbt" style="margin-top:14px;width:100%;padding:12px">${pm==='granted'?'🔔 Notificações ativadas · testar':'🔔 Ativar notificações do celular'}</button>`+vSince()+vDis()+vReconf()+vVer()}
-function vCfg(){return `<div class="hd"><div><h1>Opções</h1><p class="sub">Nomes, tema e lembretes.</p></div><button class="ghost" id="sw">Trocar</button></div>`+vPers()}
+function vCfg(){return `<div class="hd"><div><h1>Opções</h1><p class="sub">Nomes, tema e conexão.</p></div><button class="ghost" id="sw">Trocar</button></div>`+vPers()+ccCloudPanel()}
 function lateDays(){const t=today(),l=parse(S.last);if(t<l)return 0;const h=shiftOf(l);return Math.round((t-addD(l,S.cycle+h.pre+h.post))/DAY)}
 const kindRaw=(n,pre=0)=>{const ov=S.cycle-14+pre;if(n<=S.period)return'p';if(n===ov)return'o';if(n>=ov-5&&n<=ov+1)return'f';return''};
 const kind=(n,pre=0)=>{const k=kindRaw(n,pre);return S.pill&&(k==='o'||k==='f')?'':k};
@@ -279,6 +279,26 @@ document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div
 let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=hh;bind()}
 function bind(){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(S.setup)return;S.role=b.dataset.r;tab=S.role==='eu'?'meu':'hoje';save();render()});const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{if(S.setup)return;S.role=null;save();render()};const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;menuOpen=false;render();scrollTo(0,0)});
 const q=s=>document.querySelector(s);
+if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
+  try{
+    await ccConnectIdentity();
+    render();
+    toast(CC_CLOUD_STATE.coupleId?'Identidade conectada ao espaço existente.':'Identidade criada. Agora crie o espaço do casal.');
+  }catch(error){
+    render();
+    toast('Falha na conexão. Confira a mensagem exibida.');
+  }
+};
+if(q('#cc-create'))q('#cc-create').onclick=async()=>{
+  try{
+    await ccCreateCouple();
+    render();
+    toast('Espaço do casal criado com segurança.');
+  }catch(error){
+    render();
+    toast('Não foi possível criar o espaço. Confira a mensagem exibida.');
+  }
+};
 const tg=(a,get,set)=>document.querySelectorAll('['+a+']').forEach(b=>b.onclick=()=>{const v=b.getAttribute(a),c=get();set(c.includes(v)?c.filter(x=>x!==v):[...c,v]);b.setAttribute('aria-pressed',get().includes(v))});
 tg('data-bs',()=>bs,v=>bs=v);tg('data-bm',()=>bm,v=>bm=v);tg('data-bn',()=>bn,v=>bn=v);
 document.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{bl=+b.dataset.bl;document.querySelectorAll('[data-bl]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bl===bl))});
