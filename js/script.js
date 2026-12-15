@@ -78,8 +78,8 @@ return `<div class="ov" id="dov"></div><div class="sheet" role="dialog" aria-lab
 function drawDlg(){const e=document.getElementById('dlg');if(e)e.innerHTML=vDlg()}
 const OBN=5;
 function obFresh(){return !S.setup&&!S.role&&!S.alerts.length&&!S.me.length&&!S.ev.length&&!S.hist.length&&!S.int.length&&!Object.keys(S.ck).length}
-function obInit(){if(ob)return;const fr=S.role==='ela'?'ela':(S.role==='ele'||S.role==='eu')?'ele':'';
-ob={step:0,role:fr,connectionMode:null,nm:fr==='ela'?(S.her||''):fr==='ele'?(S.him||''):'',pn:fr==='ela'?(S.him||''):fr==='ele'?(S.her||''):'',age:S.age?String(S.age):'',birthSelfDay:'',birthSelfMonth:'',birthPartnerDay:'',birthPartnerMonth:'',relationshipDate:'',marriageDate:'',specialTitle:'',specialDate:'',pin:'',pin2:'',err:''}}
+function obInit(){if(ob)return;const fr=S.role==='ela'?'ela':(S.role==='ele'||S.role==='eu')?'ele':'',saved=k=>S.dt.find(x=>x.onboardingKey===k)||null,bs=saved('birthday-self'),bp=saved('birthday-partner'),rd=saved('relationship'),md=saved('marriage'),sp=saved('special');
+ob={step:0,role:fr,connectionMode:null,nm:fr==='ela'?(S.her||''):fr==='ele'?(S.him||''):'',pn:fr==='ela'?(S.him||''):fr==='ele'?(S.her||''):'',age:S.age?String(S.age):'',birthSelfDay:bs?bs.date.slice(8,10):'',birthSelfMonth:bs?String(Number(bs.date.slice(5,7))):'',birthPartnerDay:bp?bp.date.slice(8,10):'',birthPartnerMonth:bp?String(Number(bp.date.slice(5,7))):'',relationshipDate:rd?rd.date:'',marriageDate:md?md.date:'',specialTitle:sp?sp.ti:'',specialDate:sp?sp.date:'',pin:'',pin2:'',err:''}}
 function obSync(){if(!ob)return;const v=id=>{const e=document.querySelector('#'+id);return e?e.value:null};
 let x;if((x=v('obn'))!==null)ob.nm=x;if((x=v('oba'))!==null)ob.age=x;if((x=v('obq'))!==null)ob.pn=x;['birthSelfDay','birthSelfMonth','birthPartnerDay','birthPartnerMonth','relationshipDate','marriageDate','specialTitle','specialDate'].forEach(k=>{const id='ob'+k[0].toUpperCase()+k.slice(1);if((x=v(id))!==null)ob[k]=x});
 if((x=v('obpin'))!==null)ob.pin=x;if((x=v('obpin2'))!==null)ob.pin2=x}
