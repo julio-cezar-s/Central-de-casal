@@ -6,6 +6,7 @@ const MOT=['Trabalho','Faculdade','Dinheiro','Família','Relacionamento','Saúde
 const NEC=[['🤗','Um abraço','Dê um abraço apertado e fique um pouco junto.'],['💬','Conversar','Escute sem interromper e sem tentar resolver tudo.'],['🤫','Espaço e silêncio','Dê um tempo sozinho a ele e volte a conversar depois.'],['💞','Carinho','Um gesto de carinho já ajuda.'],['🤝','Ajuda com algo','Pergunte no que você pode ajudar.'],['⏰','Tempo juntos','Separe um tempo só para vocês dois.'],['🎁','Uma surpresa','Um bilhete ou um mimo simples já alegra.'],['📞','Uma ligação','Ligue só para saber como ele está.']];
 const RT={ele:['hoje','cal','al'],ela:['hoje','cal','sint','dele','reg','aj'],eu:['meu','hist']};
 RT.ele.push('meu','hist','gra','ide','int','cfg');RT.eu.push('cfg');RT.ela.splice(5,0,'gra','ide','int');
+RT.ela.push('cfg');
 const EV=[['sex','💕','Relação sexual'],['pil','💊','Tomei a pílula'],['esq','⏳','Esqueci a pílula'],['dia','🚨','Pílula do dia seguinte'],['san','🩸','Sangramento fora de época'],['doe','🤒','Doença ou febre'],['rem','💉','Remédio novo'],['est','😣','Estresse forte'],['via','✈️','Viagem ou mudança de rotina'],['son','🌙','Sono desregulado'],['tes','🧪','Teste de gravidez']];
 const SUBS={sex:['Com camisinha','Sem proteção','Outro método'],tes:['Negativo','Positivo']};
 const pad=n=>String(n).padStart(2,'0');
