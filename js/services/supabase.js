@@ -292,6 +292,6 @@ function ccCloudPanel(){
     ${s.phase==='linked'?'<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px"><button class="ghost" id="cc-leave-couple" style="width:100%;color:var(--danger,#c44);border-color:var(--danger,#c44)">Desvincular este aparelho</button><p class="mini">Se o responsável sair, a outra pessoa assume a sala. Os registros e dados não serão apagados.</p></div>':''}
     ${s.phase==='connecting'||s.phase==='creating'?`<button class="ghost" disabled style="width:100%">Aguarde…</button>`:''}
     <p class="mini" style="margin:10px 0 0">A identidade é anônima e fica salva neste navegador/aparelho. Se os dados do navegador forem apagados ou o aparelho for perdido antes de configurar recuperação, essa identidade poderá ser perdida. Nenhum registro pessoal foi enviado ao banco nesta etapa.</p>
-    ${s.phase==='linked'?`<p class="mini" style="margin:8px 0 0">A sincronização dos registros é manual: toque em “Sincronizar agora” nos dois aparelhos para enviar e receber alterações.</p>`:''}
+    ${s.phase==='linked'?`<p class="mini" style="margin:8px 0 0">A sincronização acontece automaticamente enquanto o app estiver aberto, com verificações periódicas. Você também pode sincronizar manualmente a qualquer momento.</p>`:''}
   </section>`;
 }

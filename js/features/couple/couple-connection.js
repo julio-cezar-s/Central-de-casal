@@ -14,6 +14,7 @@ if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
   render();
   try{
     const result=await ccSyncRun();
+    if(result.skipped){CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:false};render();toast('Já existe uma sincronização em andamento.');return}
     CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:false,syncError:'',syncResult:result};
     render();
     const total=result.pushed.sent+result.pulled.received;
