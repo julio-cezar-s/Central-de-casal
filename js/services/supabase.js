@@ -193,6 +193,7 @@ function ccCloudPanel(){
     ${s.phase==='linked'?`<p class="mini">Identificador do espaço: ${esc(s.coupleId)}</p>`:''}
     ${s.error?`<p role="alert" style="color:var(--danger,#c44);margin:8px 0">${esc(s.error)}</p>`:''}
     ${s.phase==='idle'||s.phase==='error'?`<button class="cta" id="cc-connect" style="width:100%">Conectar este aparelho</button>`:''}
+    ${s.phase==='idle'||s.phase==='error'?'<label for="cc-invite-preview" style="margin-top:14px">Código ou link recebido (você pode preencher antes de conectar)</label><input id="cc-invite-preview" type="text" maxlength="512" value="'+esc(s.joinInput||incomingToken)+'" placeholder="Código de 8 dígitos ou link recebido">':''}
     ${s.phase==='identity'?`<button class="cta" id="cc-create" style="width:100%">Criar espaço do casal</button>
       <label for="cc-invite-input" style="margin-top:14px">Entrar em um espaço existente</label>
       <input id="cc-invite-input" type="text" autocomplete="off" maxlength="128" value="${esc(s.joinInput||incomingToken)}" placeholder="Código de 8 dígitos ou link/token do convite">
