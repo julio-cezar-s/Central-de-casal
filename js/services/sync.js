@@ -103,8 +103,8 @@ function ccSyncBuildRecords(state){
     if(ccSyncDate(date))records.push(ccSyncRecord('cycle_history',ccSyncDateKey('hist','cycle_history',date,'',keys),{date}));
   });
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
-  const role=cloud&&cloud.phase==='linked'?cloud.personRole:null;
-  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.libidoShareEnabled===true);
+  const role=cloud&&cloud.phase==='linked'&&cloud.personRole===state.role?cloud.personRole:null;
+  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.personRole===state.role&&cloud.libidoShareEnabled===true);
   const libido=state.lib&&typeof state.lib==='object'?state.lib:{};
   if((role==='ela'||role==='ele')&&sharingEnabled){
     Object.entries(libido).forEach(([date,values])=>{
@@ -121,7 +121,7 @@ function ccSyncRecordId(record){return record.record_type+':'+record.record_key}
 function ccSyncQueueState(state){
   const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
-  const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.libidoShareEnabled===true);
+  const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.personRole===state.role&&cloud.libidoShareEnabled===true);
   if(canShareLibido){
     Object.keys(outbox).forEach(id=>{
       const pending=outbox[id];
@@ -461,7 +461,7 @@ function ccSyncApplyRemote(state){
   const arrayTypes={alert:['alerts','alerts'],wellbeing:['me','me'],note:['rec','rec'],idea:['ideas','ideas']};
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
   const participantRole=cloud&&cloud.phase==='linked'?cloud.personRole:null;
-  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.libidoShareEnabled===true);
+  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.personRole===state.role&&cloud.libidoShareEnabled===true);
   const previousSnapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
   const currentKeys=()=>{
     const records=ccSyncBuildRecords(state),map={};
