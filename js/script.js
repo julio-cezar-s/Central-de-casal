@@ -336,6 +336,7 @@ if(q('#cc-cancel-invite'))q('#cc-cancel-invite').onclick=()=>{
   return ccRun(ccCancelInvite(CC_CLOUD_STATE.invite?.invite_id),'Convite cancelado.');
 };
 if(q('#cc-save-device-name'))q('#cc-save-device-name').onclick=()=>ccRun(ccSaveDeviceName(q('#cc-device-name')?.value||''),'Nome do aparelho salvo e compartilhado.');
+if(q('#cc-refresh-device-names'))q('#cc-refresh-device-names').onclick=()=>ccRun(ccLoadDeviceNames(),'Nomes dos aparelhos atualizados.');
 if(q('#cc-leave-couple'))q('#cc-leave-couple').onclick=()=>{
   const owner=CC_CLOUD_STATE.slot===1;
   const message=owner
