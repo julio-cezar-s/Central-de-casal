@@ -279,6 +279,20 @@ document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div
 let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=hh;bind()}
 function bind(){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(S.setup)return;S.role=b.dataset.r;tab=S.role==='eu'?'meu':'hoje';save();render()});const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{if(S.setup)return;S.role=null;save();render()};const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;menuOpen=false;render();scrollTo(0,0)});
 const q=s=>document.querySelector(s);
+const ccQr=q('#cc-invite-qr');
+if(ccQr){
+  const fallback=q('#cc-qr-fallback');
+  const link=CC_CLOUD_STATE.invite
+    ?location.origin+location.pathname+'?convite='+encodeURIComponent(CC_CLOUD_STATE.invite.token)
+    :'';
+  if(window.QRCode&&typeof window.QRCode.toCanvas==='function'){
+    window.QRCode.toCanvas(ccQr,link,{width:220,margin:2,errorCorrectionLevel:'M'},error=>{
+      if(fallback)fallback.textContent=error?'QR Code indisponível. Use o código ou link abaixo.':'A outra pessoa pode escanear este QR Code.';
+    });
+  }else if(fallback){
+    fallback.textContent='QR Code indisponível no momento. Use o código ou link abaixo.';
+  }
+}
 if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
   const task=ccConnectIdentity();
   render();
