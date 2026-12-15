@@ -183,6 +183,10 @@ function ccCloudPanel(){
         <label for="cc-invite-code">Código de conexão</label>
         <input id="cc-invite-code" readonly value="${esc(s.invite.code)}" inputmode="numeric">
         <button class="ghost" id="cc-copy-code" style="width:100%;margin-top:6px">Copiar código</button>
+        <div style="text-align:center;margin:14px 0">
+          <canvas id="cc-invite-qr" aria-label="QR Code do convite"></canvas>
+          <p class="mini" id="cc-qr-fallback">Preparando QR Code…</p>
+        </div>
         <label for="cc-invite-link" style="margin-top:10px">Link de convite</label>
         <input id="cc-invite-link" readonly value="${esc(inviteUrl)}">
         <button class="ghost" id="cc-copy-link" style="width:100%;margin-top:6px">Copiar link</button>
