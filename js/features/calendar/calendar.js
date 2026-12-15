@@ -50,4 +50,6 @@ if(q('#dtd'))q('#dtd').onchange=e=>{dD=e.target.value};
 if(q('#dtr'))q('#dtr').onchange=e=>{dR=e.target.checked};
 if(q('#dtsave'))q('#dtsave').onclick=()=>{const ti=dTn.trim();if((dTp==='niv'||dTp==='out')&&!ti){toast('Escreva o nome');return}if(!dD){toast('Escolha a data');return}S.dt.push({id:Date.now(),t:dTp,ti,date:dD,rep:dTp==='out'?dR:true});save();dTn='';dD='';render();toast('Data salva 🎉')};
 document.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=()=>{S.dt=S.dt.filter(x=>String(x.id)!==b.dataset.dtx);save();render()});
+if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
+
 }

@@ -26,7 +26,7 @@ bindNavigation();
 bindCoupleConnection();
 
 
-if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
+
 
 
 
