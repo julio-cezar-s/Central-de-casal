@@ -192,7 +192,7 @@ function proxAg(){const t=iso(today()),lim=iso(addD(today(),14)),l=S.ag.filter(x
 return l.length?`<div class="box"><h2>Próximos compromissos</h2>${l.map(x=>{const T=AGT.find(y=>y[0]===x.t);return `<div class="kv"><span>${T[1]} ${esc(x.ti)}</span><b>${x.date<=t?'Hoje':fd(x.date).slice(0,5)}${x.h?' '+esc(x.h):''}</b></div>`}).join('')}</div>`:''}
 function applyTheme(){const r=document.documentElement;if(S.theme==='dark'||S.theme==='light')r.dataset.theme=S.theme;else delete r.dataset.theme}
 function stats(){const st=[...new Set([...S.hist,S.last])].sort(),L=[];for(let i=1;i<st.length;i++)L.push({a:st[i-1],b:st[i],d:Math.round((parse(st[i])-parse(st[i-1]))/DAY)});const ok=L.filter(x=>x.d>=15&&x.d<=60).slice(-6).map(x=>x.d),n=ok.length;return{L,n,avg:n?Math.round(ok.reduce((x,y)=>x+y,0)/n):0,min:n?Math.min(...ok):0,max:n?Math.max(...ok):0}}
-function notify(t,b){try{if('Notification'in window&&Notification.permission==='granted'){new Notification(dName(),{body:S.dis.nt?'Você tem uma novidade.':b});return}}catch(e){}toast(b,7000)}
+function notify(t,b){deliverNotification(dName(),b,(message,duration)=>toast(message,duration),S.dis.nt)}
 function checkRem(){if(!S.role||!S.setup||S.role==='eu')return;const R=S.rem,t=today(),k=iso(t),n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes());Object.keys(S.fired).forEach(x=>{if(!x.includes(k))delete S.fired[x]});
 const go=(id,b)=>{if(S.fired[id])return;S.fired[id]=1;save();notify('Nosso Ciclo',b)};
 if(R.pm){const f=Math.round((nextPeriod()-t)/DAY),b=band();if(f>=0&&f-b.w<=R.days)go('pm'+k,b.irr?'Menstruação prevista entre '+Math.max(0,f-b.w)+' e '+(f+b.w)+' dias.':f===0?'A menstruação está prevista para hoje.':'Menstruação prevista em '+f+(f===1?' dia.':' dias.'))}
