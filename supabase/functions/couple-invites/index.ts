@@ -253,6 +253,19 @@ Deno.serve(async (req: Request) => {
     return reply(200, { result: data });
   }
 
+  if (action === "leave_couple") {
+    const { data, error } = await admin.rpc("leave_couple", {
+      p_actor_id: userId,
+    });
+    if (error) {
+      const status = error.code === "23514" ? 409
+        : error.code === "P0002" ? 409
+        : error.code === "42501" ? 403 : 500;
+      return reply(status, { error: error.message || "leave_failed" });
+    }
+    return reply(200, { result: data });
+  }
+
   if (action === "cancel_invite") {
     if (!validUuid(body.invite_id)) return reply(400, { error: "invalid_request" });
     const { data, error } = await admin.rpc("cancel_couple_invite", {
