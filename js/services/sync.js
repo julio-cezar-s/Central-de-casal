@@ -594,7 +594,7 @@ function ccSyncResolveConflict(id,choice){
   return {choice,remaining:Object.keys(conflicts).length};
 }
 
-let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false;
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false;
 function ccSyncEnsurePolling(){
   const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
@@ -630,6 +630,12 @@ function ccSyncEnsurePolling(){
       if(!document.hidden&&typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
     });
     CC_SYNC_VISIBILITY_BOUND=true;
+  }
+  if(!CC_SYNC_ONLINE_BOUND){
+    window.addEventListener('online',()=>{
+      if(typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
+    });
+    CC_SYNC_ONLINE_BOUND=true;
   }
   CC_SYNC_POLL_TIMER=setInterval(tick,45000);
   tick();
