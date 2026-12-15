@@ -1,6 +1,6 @@
 # Arquitetura de conexão e sincronização do casal
 
- > **Status:** arquitetura em implementação. A fundação do banco e a RPC atômica de criação do casal já estão implantadas; autenticação do cliente, convites e sincronização ainda não estão ativos.
+ > **Status:** implementação em andamento. A fundação do banco, a RPC de criação do casal e a primeira integração de identidade anônima no cliente já estão implantadas. Convites e sincronização ainda não estão ativos.
 
 ## 1. Objetivo e regras do produto
 
@@ -181,5 +181,10 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - Um bloqueio transacional por identidade e os índices únicos impedem criação concorrente de mais de um casal ativo pela mesma identidade.
 - A RPC é executável por `authenticated`, não por `anon`; a função privilegiada interna fica no schema não exposto `private`.
 - Teste transacional com identidade anônima simulada confirmou a criação da associação e a rejeição de uma segunda criação. O teste foi revertido integralmente; nenhum dado de teste foi mantido.
-- O app ainda não chama essa RPC e ainda não inicia sessão automaticamente. A ativação de Anonymous Sign-Ins no Supabase e a integração do cliente serão verificadas antes da conexão real.
+- O cliente Supabase v2 é carregado por CDN e usa uma chave publishable, nunca uma chave administrativa.
+- A identidade é criada sob ação explícita na tela Opções por `signInAnonymously()`; sessões são persistidas com a chave de armazenamento `central-de-casal-auth-v1`, separada de `ciclo-v1`.
+- Depois da autenticação, o cliente consulta apenas a associação ativa da própria identidade e permite chamar `public.create_couple()` quando ainda não existe vínculo.
+- O painel informa que a identidade anônima pode ser perdida ao apagar os dados do navegador ou trocar de aparelho. A recuperação ainda precisa ser implementada.
+- A integração não envia nem migra registros locais. A sincronização permanece desativada.
+- Antes da abertura pública, aplicar proteção contra abuso/CAPTCHA recomendada pela documentação do Supabase para criação de usuários anônimos.
 
