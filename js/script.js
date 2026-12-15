@@ -26,17 +26,7 @@ bindCoupleConnection();
 
 
 if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
-if(q('#sv'))q('#sv').onclick=()=>{const l=q('#l1').value,c=+q('#l2').value,p=+q('#l3').value;if(!l||c<21||c>40||p<2||p>9||p>=c-14){toast('Confira os valores');return}if(l>iso(today())){toast('A data não pode ser no futuro');return}if(S.hist.some(d=>d>l)){toast('A data escolhida é anterior a um ciclo já registrado. Corrija o histórico primeiro.');return}const previous=S.last;if(previous!==l)S.hist=[...new Set([...S.hist,previous].filter(d=>d!==l))].sort();S.last=l;S.cycle=c;S.period=p;S.pill=q('#l4').checked;S.auto=false;save();tab='hoje';render();toast(previous!==l?'Data e ajustes salvos. Histórico preservado; cálculo automático desativado.':'Ajustes salvos. Cálculo automático desativado.')}
 
-
-
-
-
-
-
-if(q('#au'))q('#au').onchange=e=>{if(e.target.checked&&stats().n<2){e.target.checked=false;toast('Registre pelo menos 2 intervalos válidos para ativar a média automática');return}S.auto=e.target.checked;syncAutoCycle();save();render()};
-if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){toast('Escolha uma data até hoje');return}if(S.hist.includes(v)||v===S.last){toast('Esse início já está registrado');return}S.hist.push(v);syncAutoCycle();save();render();toast('Ciclo adicionado')};
-document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const d=b.dataset.hd;if(!S.hist.includes(d))return;if(!confirm('Remover o início de '+fd(d)+' do histórico? Isso recalculará a média e poderá alterar as previsões.'))return;S.hist=S.hist.filter(x=>x!==d);syncAutoCycle();save();render();toast('Registro removido; média e previsões atualizadas.')});
 if(q('#mn'))q('#mn').onclick=()=>{menuOpen=!menuOpen;render()};
 if(q('#ov'))q('#ov').onclick=()=>{menuOpen=false;render()};
 if(q('#sw2'))q('#sw2').onclick=()=>{if(S.setup)return;S.role=null;menuOpen=false;save();render()};
