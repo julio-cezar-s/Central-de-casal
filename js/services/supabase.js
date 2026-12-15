@@ -1,6 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
+let CC_CLOUD_FLOW_ID=0;
 let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
 
 function ccSupabase(){
@@ -31,19 +32,23 @@ async function ccFindMembership(client,userId){
 }
 
 async function ccConnectIdentity(){
+  const flowId=++CC_CLOUD_FLOW_ID;
   CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'connecting',error:''};
   try{
     const client=ccSupabase();
     let {data:{session},error}=await client.auth.getSession();
     if(error)throw error;
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     if(!session){
       const result=await client.auth.signInAnonymously();
       if(result.error)throw result.error;
+      if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
       session=result.data.session;
     }
     if(!session||!session.user)throw new Error('A autenticação não retornou uma sessão válida.');
     const user=session.user;
     const membership=await ccFindMembership(client,user.id);
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     CC_CLOUD_STATE={
       phase:membership?'linked':'identity',
       userId:user.id,
@@ -61,23 +66,27 @@ async function ccConnectIdentity(){
     if(membership)await ccLoadDeviceNames();
     return CC_CLOUD_STATE;
   }catch(error){
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Falha ao conectar com o Supabase.'};
     throw error;
   }
 }
 
 async function ccRestoreIdentity(){
+  const flowId=++CC_CLOUD_FLOW_ID;
   const joinInput=CC_CLOUD_STATE.joinInput||new URLSearchParams(location.search).get('convite')||'';
   try{
     const client=ccSupabase();
     const {data:{session},error}=await client.auth.getSession();
     if(error)throw error;
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     if(!session||!session.user){
       CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:'',devices:[],deviceName:''};
       return CC_CLOUD_STATE;
     }
     const user=session.user;
     const membership=await ccFindMembership(client,user.id);
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     CC_CLOUD_STATE={
       ...CC_CLOUD_STATE,
       phase:membership?'linked':'identity',
@@ -92,6 +101,7 @@ async function ccRestoreIdentity(){
     if(membership)await ccLoadDeviceNames();
     return CC_CLOUD_STATE;
   }catch(error){
+    if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Não foi possível recuperar a conexão salva.',joinInput};
     throw error;
   }
