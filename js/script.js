@@ -105,13 +105,6 @@ tg('data-bs',()=>bs,v=>bs=v);tg('data-bm',()=>bm,v=>bm=v);tg('data-bn',()=>bn,v=
 document.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{bl=+b.dataset.bl;document.querySelectorAll('[data-bl]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bl===bl))});
 if(q('#bsend'))q('#bsend').onclick=()=>{if(!bs.length&&!bn.length){toast('Escolha um sintoma ou o que você quer dela');return}const n=new Date();S.me.unshift({sint:bs,lvl:bs.length?bl:0,mot:bm,need:bn,note:q('#bt').value.trim(),date:iso(n),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});save();bs=[];bm=[];bn=[];bl=1;tab='hist';render();toast('Registro salvo 💙')};
 document.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{S.me[+b.dataset.ms].seen=true;save();render()});
-document.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{evT=evT===b.dataset.et?'':b.dataset.et;evS='';render()});
-document.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{evS=b.dataset.es;render()});
-if(q('#ed'))q('#ed').onchange=e=>{evD=e.target.value};
-if(q('#en'))q('#en').oninput=e=>{evN=e.target.value};
-if(q('#esave'))q('#esave').onclick=()=>{if(!evT){toast('Escolha o que aconteceu');return}S.ev.push({id:Date.now(),type:evT,sub:evS,date:evD||iso(today()),note:evN.trim()});save();evT='';evS='';evD='';evN='';render();toast('Registro salvo. Próxima menstruação: '+fmt(nextPeriod()))};
-document.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{S.ev=S.ev.filter(x=>String(x.id)!==b.dataset.edel);save();render()});
-if(q('#pilq'))q('#pilq').onclick=()=>{const h=iso(today());if(S.ev.some(e=>e.type==='pil'&&e.date===h)){toast('Já registrado hoje');return}S.ev.push({id:Date.now(),type:'pil',sub:'',date:h,note:''});save();toast('Pílula registrada')};
 if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;sel=sel.includes(s)?sel.filter(x=>x!==s):[...sel,s];b.setAttribute('aria-pressed',sel.includes(s))});
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lvl=+b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===lvl))});
@@ -175,5 +168,6 @@ if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT)
 bindCoupleNotes();
 bindCoupleIdeas();
 bindCalendar();
+bindCycleRecords();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;

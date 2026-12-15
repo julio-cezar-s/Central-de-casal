@@ -10,6 +10,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/utils/`: funções utilitárias e acesso ao DOM.
 - `js/services/`: persistência local, estado, notificações, lembretes, feedback, diagnóstico, tema, ciclo de vida e conexão Supabase.
 - `js/features/onboarding/onboarding.js`: fluxo de boas-vindas, configuração inicial, validação e gravação dos dados do onboarding.
+- `js/features/cycle/cycle-records.js`: eventos de registro de ocorrências do ciclo, edição e exclusão de registros e registro diário de pílula.
 - `js/features/cycle/cycle-engine.js`: cálculos do ciclo, histórico, fases, previsões, variação, padrões dos registros e atualização da duração automática.
 - `js/features/cycle/cycle-views.js`: apresentação da tela Hoje, ajustes, histórico dos ciclos, previsões, avisos, registros pessoais, diálogo de início e contagem de dias juntos.
 - `js/features/calendar/calendar.js`: renderização e eventos do calendário, navegação mensal, seleção de dias, agenda de atividades e datas especiais.
