@@ -229,7 +229,9 @@ async function ccSyncPush(){
     const queuedAt=pending.queued_at;
     try{
       const remote=await ccSyncFetchOne(client,coupleId,pending);
-      const payload={data:pending.data&&typeof pending.data==='object'&&!Array.isArray(pending.data)?pending.data:{},deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
+      const safeData=ccSyncSafeRemoteData(pending.record_type,pending.data);
+      if(!safeData&&!pending.deleted){results.skipped++;continue}
+      const payload={data:safeData||{},deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
       if(!remote){
         if(pending.deleted){ccSyncAcknowledge(id,queuedAt,0);results.sent++;continue}
         const {data,error}=await client.from('couple_records')
