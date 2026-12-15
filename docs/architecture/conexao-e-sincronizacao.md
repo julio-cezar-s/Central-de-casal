@@ -1,0 +1,174 @@
+# Arquitetura de conexão e sincronização do casal
+
+> **Status:** especificação técnica inicial. Ainda não representa tabelas ou políticas implantadas no Supabase.
+
+## 1. Objetivo e regras do produto
+
+A Central de Casal terá uma única área compartilhada entre duas pessoas autorizadas.
+
+- Tudo que for preenchido em campos compartilhados ficará visível para os dois.
+- Ambos poderão criar, consultar, editar e excluir registros compartilhados.
+- Cada registro manterá autoria e datas de criação/alteração.
+- O modo de uso (acompanhar ou registrar) organiza a interface; não é permissão de segurança.
+- Não haverá áreas compartilhadas ocultas de um participante.
+- Preferências puramente locais, como tema, notificações e modo discreto, poderão continuar no aparelho.
+- A sincronização só será habilitada depois que o vínculo for confirmado pelo servidor.
+- O limite será de duas identidades ativas por casal.
+
+## 2. Quatro formas de conexão, um único mecanismo
+
+QR Code, link, código e solicitação dentro do app não terão regras próprias de autorização. Todos apontarão para o mesmo convite ou pedido pendente.
+
+### QR Code ou link
+
+1. A primeira pessoa cria sua identidade e inicia um espaço de casal.
+2. O servidor gera um convite aleatório, temporário e de uso único.
+3. O app apresenta o mesmo convite como link e QR Code.
+4. A segunda pessoa abre o link ou lê o QR Code no próprio aparelho.
+5. O servidor valida o convite e mostra quem está convidando e o que será compartilhado.
+6. A segunda pessoa aceita.
+7. O servidor consome o convite atomicamente, confirma que ainda há uma vaga e cria a associação.
+8. Somente depois da confirmação do servidor os dois aparelhos podem carregar e sincronizar os dados.
+
+### Código
+
+O código curto será outra representação do mesmo convite. Será aleatório, terá validade curta, uso único, armazenamento apenas como hash e limite de tentativas. O servidor não poderá revelar se um código inválido corresponde a algum casal.
+
+### Solicitação dentro do aplicativo
+
+A solicitação não permitirá pesquisar ou descobrir casais públicos. Ela será iniciada a partir de um convite/código válido ou de uma solicitação que o participante criador possa aprovar. O criador poderá aprovar ou recusar; a associação só será criada depois das confirmações previstas pelo fluxo.
+
+## 3. Identidade e recuperação
+
+### Identidade inicial
+
+A opção técnica inicial é Supabase Auth com usuário anônimo. Isso evita exigir e-mail ou cadastro tradicional para começar e fornece uma identidade individual para cada aparelho.
+
+**Limitação importante:** uma identidade anônima não pode ser recuperada depois de sair da conta, limpar os dados do navegador/app ou trocar de aparelho. Portanto, não será apresentada como conta recuperável.
+
+### Recuperação antes do uso definitivo
+
+Antes de liberar o uso real sem avisos, implementar opções para vincular um método de recuperação à identidade já criada, sem criar outra conta nem perder o vínculo do casal. Avaliar:
+- Google no Android;
+- Apple no iPhone;
+- e-mail ou telefone como alternativas opcionais.
+
+A pessoa não será obrigada a informar e-mail. A interface deverá explicar a consequência de não configurar recuperação. A configuração exata dos provedores será validada no projeto antes da ativação.
+
+Não usar PIN local, código de convite ou segredo compartilhado como substituto da identidade de cada pessoa.
+
+## 4. Modelo de dados proposto
+
+O modelo abaixo será a base da primeira migration; nomes e constraints serão revisados antes da execução.
+
+### couples
+- id UUID, created_by, status, created_at e updated_at.
+
+### couple_members
+- couple_id e user_id identificam a associação.
+- joined_at, revoked_at e last_seen_at.
+- No máximo duas associações ativas por casal.
+- Uma identidade não poderá entrar em vários casais ativos sem regra explícita de transferência.
+- A função de criador/administrador controla convites e gestão do vínculo; não restringe a leitura ou edição dos registros do casal.
+
+### couple_invites
+- id, couple_id e created_by.
+- Hash do token de alta entropia e hash do código curto.
+- expires_at, consumed_at, canceled_at, accepted_by e created_at.
+- Nunca armazenar token/código em texto puro.
+- Convite cancelado, expirado ou consumido não poderá ser reutilizado.
+
+### couple_records
+- id, couple_id, record_type e record_key.
+- data em JSONB, validado por tipo no servidor.
+- created_by, updated_by, created_at e updated_at.
+- revision para controle de concorrência.
+- deleted_at como exclusão lógica para propagar exclusões e permitir auditoria controlada.
+- Chave única por casal, tipo e identificador estável do registro.
+
+Essa tabela armazenará registros individuais de ciclo/histórico, sintomas, bem-estar, alertas, intimidade, calendário, datas especiais, ideias e recados. Não será um único JSON global que um aparelho sobrescreve a cada salvamento.
+
+### couple_settings
+Uma linha por casal para configurações compartilhadas e dados de referência. Terá JSONB validado, updated_by, updated_at e revision. Preferências locais do aparelho não entram nessa tabela.
+
+### couple_audit
+Histórico mínimo de ações: casal, participante, ação, tipo/ID do registro e data. Não duplicar desnecessariamente conteúdo íntimo no log. Retenção e acesso serão definidos junto às políticas de privacidade.
+
+## 5. Autorização e proteção
+
+- Ativar RLS em todas as tabelas expostas.
+- A autorização será baseada na identidade autenticada e em associação ativa em couple_members; nunca em metadados editáveis pelo usuário.
+- Ambos os membros ativos terão acesso aos registros do casal.
+- Convites não concedem acesso aos dados antes da associação ativa.
+- Operações de criar/consumir convite e entrar no casal serão atômicas no servidor.
+- A validação de duas vagas ocorrerá no banco, sob transação/bloqueio, não apenas no JavaScript.
+- Tabelas internas de convite e auditoria terão acesso direto ao cliente bloqueado; operações necessárias passarão por funções/RPC ou Edge Functions com validação explícita.
+- Qualquer função privilegiada terá escopo mínimo, validação de identidade e execução concedida apenas aos papéis necessários.
+- Nunca colocar service_role ou segredo administrativo no HTML/JavaScript público.
+- Revogar membro encerra sua autorização para novas leituras, gravações e canais Realtime; o desenho também deverá considerar sessões e tokens existentes.
+
+## 6. Sincronização em tempo real e offline
+
+- Supabase Realtime notificará alterações somente em canais privados autorizados.
+- O banco continua sendo a fonte oficial; a mensagem Realtime avisa que há dados novos, não substitui a persistência.
+- Uma fila local persistente (IndexedDB) guardará operações offline com identificador idempotente.
+- Ao reconectar, o app valida a sessão e a associação ativa antes de enviar a fila.
+- Cada gravação usará revisão/controle de concorrência para evitar que um aparelho sobrescreva silenciosamente a alteração do outro.
+- Exclusões usarão tombstones para propagação.
+- Conflitos simultâneos no mesmo registro serão reconciliados explicitamente; não usar simplesmente “última gravação vence” para dados importantes.
+- Se o vínculo for revogado, a fila não será enviada e o acesso aos dados remotos será bloqueado.
+
+## 7. Migração dos dados locais existentes
+
+O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Não migrar automaticamente ao iniciar o app.
+
+1. A pessoa conecta e o servidor confirma o vínculo.
+2. O app apresenta uma prévia dos dados locais que serão importados.
+3. O servidor verifica se o casal já tem dados.
+4. A importação usa IDs estáveis e operação idempotente.
+5. Se já houver dados remotos, mesclar registros sem sobrescrever silenciosamente.
+6. Manter backup local até confirmação da importação e validação dos totais.
+7. Não apagar o armazenamento antigo durante a primeira sincronização.
+
+## 8. Etapas de implementação
+
+1. **Fundação e documentação:** arquitetura, identidade, regras de convite, modelo de dados e matriz de permissões.
+2. **Migration inicial:** tabelas, constraints, índices, RLS e funções mínimas; validar no banco antes de conectar a interface.
+3. **Identidade:** cliente Supabase, sessão persistente, criação de identidade e estratégia de recuperação.
+4. **Convites:** gerar, cancelar, expirar, validar e aceitar QR/link/código; implementar solicitação e aprovação.
+5. **Vínculo do casal:** limite de dois membros, desconexão, revogação e testes de acesso.
+6. **Repositório de dados:** adaptar leitura/gravação sem remover o modo local antes de concluir a migração.
+7. **Realtime:** sincronização online e atualização nos dois aparelhos.
+8. **Offline:** fila IndexedDB, idempotência, conflitos e recuperação de conexão.
+9. **Migração assistida:** importar dados locais preservando histórico e autoria disponível.
+10. **Auditoria:** testes com duas identidades, terceiro usuário bloqueado, convites expirados/reutilizados, concorrência, desconexão e perda de rede.
+
+## 9. Critérios de aceite
+
+- Um terceiro usuário não consegue consultar nem alterar dados do casal.
+- Um convite expirado, cancelado ou consumido não permite entrada.
+- Duas pessoas não conseguem ocupar a mesma vaga nem ultrapassar o limite de dois membros.
+- Nenhum dado é sincronizado antes da associação ativa.
+- Os dois participantes veem alterações confirmadas sem recarregar a página.
+- Alterações offline são enviadas depois da reconexão sem duplicar registros.
+- Edições concorrentes não apagam silenciosamente dados do outro aparelho.
+- A autoria de cada criação/alteração fica registrada.
+- Revogação bloqueia novas operações do membro removido.
+- Dados locais antigos permanecem recuperáveis até a migração ser validada.
+
+## 10. Estado atual confirmado
+
+- Repositório: julio-cezar-s/Central-de-casal, branch main.
+- Front-end: HTML, CSS e JavaScript Vanilla, com scripts tradicionais.
+- Persistência atual: localStorage na chave ciclo-v1.
+- Supabase: projeto ativo e saudável, PostgreSQL 17.
+- Na inspeção de 15/12/2026: nenhuma tabela no schema public, nenhuma migration registrada e nenhuma Edge Function implantada.
+- Ainda não há cliente Supabase, autenticação, convites, RLS ou sincronização no app.
+
+## Referências técnicas oficiais
+
+- https://supabase.com/docs/guides/auth/auth-anonymous
+- https://supabase.com/docs/guides/auth/auth-identity-linking
+- https://supabase.com/docs/guides/database/postgres/row-level-security
+- https://supabase.com/docs/guides/realtime/authorization
+- https://supabase.com/docs/guides/realtime/postgres-changes
