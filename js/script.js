@@ -64,10 +64,8 @@ function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
 return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
 function vSince(){return `<h2 style="margin-top:26px">💞 Contagem de dias</h2><p class="sub" style="margin-top:0">Hoje: ${dDias()} ${dDias()===1?'dia':'dias'} acompanhando juntos. Ajuste a data de início se quiser.</p><label for="dsn">Início da contagem</label><input type="date" id="dsn" value="${S.since}" max="${iso(today())}">`}
 const VER='2026.12.14-c';
-function showErr(m){persistError(VER+' | '+m);let e=document.getElementById('errp');if(!e){e=document.createElement('div');e.id='errp';document.body.appendChild(e)}
-e.innerHTML='<div class="errp"><b>⚠️ Erro no app</b> (versão '+VER+')<br>'+esc(m)+'<br><button class="ghost" id="errc" style="margin-top:8px">Copiar</button> <button class="ghost" id="errx" style="margin-top:8px">Fechar</button></div>';
-const c=document.getElementById('errc'),x=document.getElementById('errx');if(c)c.onclick=()=>{try{navigator.clipboard.writeText(VER+' | '+m);toast('Copiado')}catch(_){toast('Copie o texto manualmente')}};if(x)x.onclick=()=>{e.innerHTML=''}}
-function vVer(){let l=readPersistedError();return `<p class="mini" style="margin-top:22px">Versão ${VER}${l?'<br>Último erro: '+esc(l):''}</p>`}
+function showErr(m){showAppError(m,VER,esc,toast)}
+function vVer(){return versionInfoMarkup(VER,esc)}
 function boxEl(id){let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;document.body.appendChild(e)}return e}
 function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last)return 'dup';
 if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d;const st=stats();if(S.auto&&st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
