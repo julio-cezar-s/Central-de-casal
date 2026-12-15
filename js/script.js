@@ -280,8 +280,10 @@ let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:v
 function bind(){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(S.setup)return;S.role=b.dataset.r;tab=S.role==='eu'?'meu':'hoje';save();render()});const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{if(S.setup)return;S.role=null;save();render()};const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;menuOpen=false;render();scrollTo(0,0)});
 const q=s=>document.querySelector(s);
 if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
+  const task=ccConnectIdentity();
+  render();
   try{
-    await ccConnectIdentity();
+    await task;
     render();
     toast(CC_CLOUD_STATE.coupleId?'Identidade conectada ao espaço existente.':'Identidade criada. Agora crie o espaço do casal.');
   }catch(error){
@@ -290,8 +292,10 @@ if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
   }
 };
 if(q('#cc-create'))q('#cc-create').onclick=async()=>{
+  const task=ccCreateCouple();
+  render();
   try{
-    await ccCreateCouple();
+    await task;
     render();
     toast('Espaço do casal criado com segurança.');
   }catch(error){
