@@ -294,7 +294,7 @@ function ccSyncSafeRemoteData(type,data){
     if(!['ela','ele'].includes(out.role))return null;
   }else return null;
   if(out.date!==undefined&&!ccSyncDate(out.date))return null;
-  if(out.time!==undefined&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(out.time))return null;
+  if(out.time!==undefined&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))return null;
   return out;
 }
 function ccSyncApplyRemote(state){
