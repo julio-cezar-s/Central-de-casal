@@ -66,7 +66,7 @@ function vSince(){return `<h2 style="margin-top:26px">💞 Contagem de dias</h2>
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
 function vVer(){return versionInfoMarkup(VER,esc)}
-function boxEl(id){let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;document.body.appendChild(e)}return e}
+
 function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last)return 'dup';
 if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d;const st=stats();if(S.auto&&st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
 else{if(S.hist.includes(d))return 'dup';S.hist.push(d)}
@@ -366,4 +366,4 @@ if(q('#rcin'))q('#rcin').onkeydown=e=>{if(e.key==='Enter')q('#rsend').click()};
 document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const x=S.rec.find(y=>String(y.id)===b.dataset.rv);if(x){x.seen=true;save();render()}});
 document.querySelectorAll('[data-ru]').forEach(b=>b.onclick=()=>{S.rec=S.rec.filter(y=>String(y.id)!==b.dataset.ru);save();render()});
 setTimeout(checkRem,300)}
-['mnu','dsc','dlg'].forEach(boxEl);window.addEventListener('error',e=>showErr((e.message||'erro desconhecido')+(e.lineno?' (linha '+e.lineno+')':'')));window.addEventListener('unhandledrejection',e=>showErr('Promessa: '+((e.reason&&e.reason.message)||e.reason)));hidden=!!(S.dis.auto&&S.role&&S.setup);render();setInterval(checkRem,60000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){menuOpen=false;render()}});
+['mnu','dsc','dlg'].forEach(ensureDomContainer);window.addEventListener('error',e=>showErr((e.message||'erro desconhecido')+(e.lineno?' (linha '+e.lineno+')':'')));window.addEventListener('unhandledrejection',e=>showErr('Promessa: '+((e.reason&&e.reason.message)||e.reason)));hidden=!!(S.dis.auto&&S.role&&S.setup);render();setInterval(checkRem,60000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){menuOpen=false;render()}});
