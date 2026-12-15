@@ -420,12 +420,12 @@ function ccSyncResolveConflict(id,choice){
   return {choice,remaining:Object.keys(conflicts).length};
 }
 
-let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false;
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false;
 function ccSyncEnsurePolling(){
   const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
     if(CC_SYNC_POLL_TIMER!==null)clearInterval(CC_SYNC_POLL_TIMER);
-    CC_SYNC_POLL_TIMER=null;CC_SYNC_POLL_COUPLE='';
+    CC_SYNC_POLL_TIMER=null;CC_SYNC_POLL_COUPLE='';CC_SYNC_POLL_TICK=null;
     return;
   }
   if(CC_SYNC_POLL_TIMER!==null&&CC_SYNC_POLL_COUPLE===CC_CLOUD_STATE.coupleId)return;
@@ -444,6 +444,13 @@ function ccSyncEnsurePolling(){
       if(typeof render==='function'&&tab==='cfg')render();
     }
   };
+  CC_SYNC_POLL_TICK=tick;
+  if(!CC_SYNC_VISIBILITY_BOUND){
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
+    });
+    CC_SYNC_VISIBILITY_BOUND=true;
+  }
   CC_SYNC_POLL_TIMER=setInterval(tick,45000);
   tick();
 }
