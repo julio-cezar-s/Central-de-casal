@@ -109,7 +109,6 @@ function ccSyncQueueState(state){
     const baseline={};
     records.forEach(record=>baseline[ccSyncRecordId(record)]=JSON.stringify(record));
     if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),baseline))throw new Error('Não foi possível preparar a referência local antes da importação.');
-    if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{}))throw new Error('Não foi possível manter a fila isolada antes da autorização.');
     return 0;
   }
   const current={};
