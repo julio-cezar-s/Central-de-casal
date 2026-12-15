@@ -207,6 +207,34 @@ Deno.serve(async (req: Request) => {
     return reply(200, { requests: requests ?? [] });
   }
 
+  if (action === "check_request") {
+    if (!validUuid(body.request_id)) return reply(400, { error: "invalid_request" });
+
+    const { data: request, error: requestError } = await admin
+      .from("couple_invite_requests")
+      .select("status")
+      .eq("id", body.request_id)
+      .eq("requester_id", userId)
+      .maybeSingle();
+
+    if (requestError) return reply(503, { error: "request_status_unavailable" });
+    if (!request) return reply(404, { error: "request_unavailable" });
+
+    if (request.status === "approved") {
+      const { data: membership, error: membershipError } = await admin
+        .from("couple_members")
+        .select("couple_id")
+        .eq("user_id", userId)
+        .is("revoked_at", null)
+        .maybeSingle();
+
+      if (membershipError) return reply(503, { error: "membership_check_failed" });
+      if (membership) return reply(200, { status: "approved", couple_id: membership.couple_id });
+    }
+
+    return reply(200, { status: request.status });
+  }
+
   if (action === "review_request") {
     if (!validUuid(body.request_id) || typeof body.approve !== "boolean") {
       return reply(400, { error: "invalid_request" });
