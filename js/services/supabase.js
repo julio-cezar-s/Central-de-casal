@@ -163,6 +163,7 @@ async function ccCancelInvite(inviteId){
 function ccCloudPanel(){
   const s=CC_CLOUD_STATE;
   const requests=Array.isArray(s.requests)?s.requests:[];
+  const inviteIsActive=!!(s.invite&&new Date(s.invite.expires_at).getTime()>Date.now());
   let status='Ainda não conectado neste aparelho.';
   if(s.phase==='connecting')status='Conectando identidade…';
   else if(s.phase==='creating')status='Criando o espaço compartilhado…';
@@ -184,7 +185,7 @@ function ccCloudPanel(){
       ${s.requestStatus==='pending'?`<p class="mini" role="status">Pedido enviado. Aguarde a aprovação de quem criou o convite.</p>`:''}`:''}
     ${s.phase==='linked'&&s.slot===1?`<div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px">
       <h3 style="margin:0 0 8px">Convidar a outra pessoa</h3>
-      ${s.invite?`<p class="mini">Convite válido até ${esc(new Date(s.invite.expires_at).toLocaleString())}.</p>
+      ${inviteIsActive?`<p class="mini">Convite válido até ${esc(new Date(s.invite.expires_at).toLocaleString())}.</p>
         <label for="cc-invite-code">Código de conexão</label>
         <input id="cc-invite-code" readonly value="${esc(s.invite.code)}" inputmode="numeric">
         <button class="ghost" id="cc-copy-code" style="width:100%;margin-top:6px">Copiar código</button>
@@ -196,7 +197,7 @@ function ccCloudPanel(){
         <input id="cc-invite-link" readonly value="${esc(inviteUrl)}">
         <button class="ghost" id="cc-copy-link" style="width:100%;margin-top:6px">Copiar link</button>
         <button class="ghost" id="cc-cancel-invite" style="width:100%;margin-top:8px">Cancelar convite</button>`
-        :`<button class="cta" id="cc-create-invite" style="width:100%">Gerar convite temporário</button>`}
+        :` ${s.invite?`<p class="mini">O convite anterior expirou. Gere um novo para continuar.</p>`:''}<button class="cta" id="cc-create-invite" style="width:100%">Gerar convite temporário</button>`}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
         <h3 style="margin:0">Pedidos de entrada</h3>
         <button class="ghost" id="cc-refresh-requests">Atualizar</button>
