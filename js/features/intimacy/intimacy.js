@@ -1,5 +1,5 @@
 // Apresentação da área de intimidade e visão de libido dos últimos sete dias.
-// Estado, persistência e manipuladores permanecem no controlador principal.
+// Estado e eventos exclusivos da área são mantidos neste módulo; dados persistidos continuam em S.
 
 const LIB=[['🧊','Sem vontade hoje'],['🌤️','Baixa'],['🙂','Média'],['🔥','Alta'],['💥','Muito alta']];
 function vLib(){if(S.role!=='ela'&&S.role!=='ele')return '';if(S.adult===false)return '';const me=S.role,o=me==='ela'?'ele':'ela',k=iso(today()),L=S.lib[k]||{},mine=L[me],th=L[o],sh=S.libSh[o]!==false,pill=v=>v?LIB[v-1][0]+' '+LIB[v-1][1]:'—';let msg='';
@@ -21,3 +21,27 @@ return `<div class="hd"><div><h1>Intimidade</h1><p class="sub">Registrem os mome
 
 function vLib7(){const days=[...Array(7)].map((_,i)=>iso(addD(today(),-6+i))),row=(r,lab)=>(r!==S.role&&S.libSh[r]===false)?'':`<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><span class="mini" style="width:64px">${esc(lab)}</span>${days.map(d=>{const v=(S.lib[d]||{})[r];return `<span style="flex:1;text-align:center;font-size:18px;opacity:${v?1:.25}" title="${fd(d)}">${v?LIB[v-1][0]:'·'}</span>`}).join('')}</div>`;
 return `<h2 style="margin-top:22px">Libido nos últimos 7 dias</h2><div class="box">${row('ela',nmR('ela'))}${row('ele',nmR('ele'))}</div>`}
+
+
+// Estado temporário do formulário de intimidade.
+let iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='';
+
+function bindIntimacy(){
+const q=s=>document.querySelector(s);
+document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{iT=iT===b.dataset.xt?'':b.dataset.xt;iS='';render()});
+document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>{iS=b.dataset.xs;render()});
+document.querySelectorAll('[data-xr]').forEach(b=>b.onclick=()=>{iR=iR===+b.dataset.xr?0:+b.dataset.xr;render()});
+document.querySelectorAll('[data-xw]').forEach(b=>b.onclick=()=>{iW=iW===b.dataset.xw?'':b.dataset.xw;render()});
+tg('data-xg',()=>iTg,v=>iTg=v);
+if(q('#xd'))q('#xd').onchange=e=>{iD=e.target.value};
+if(q('#xn'))q('#xn').oninput=e=>{iN=e.target.value};
+if(q('#xi'))q('#xi').oninput=e=>{iI=e.target.value};
+if(q('#xsave'))q('#xsave').onclick=()=>{if(!iT){toast('Escolha o tipo do momento');return}if(iT==='rel'&&!iS){toast('Escolha a proteção');return}const d=iD||iso(today()),id=Date.now();S.int.push({id,date:d,t:iT,sub:iS,r:iR,tags:iTg,who:iW,note:iN.trim(),idea:iI.trim()});if(iT==='rel')S.ev.push({id:id+1,type:'sex',sub:iS,date:d,note:'',lnk:id});save();iT='';iS='';iR=0;iTg=[];iW='';iN='';iI='';iD='';render();toast('Momento salvo 💞')};
+document.querySelectorAll('[data-xx]').forEach(b=>b.onclick=()=>{const id=+b.dataset.xx;S.int=S.int.filter(x=>x.id!==id);S.ev=S.ev.filter(x=>x.lnk!==id);save();render()});
+if(q('#lkgo'))q('#lkgo').onclick=()=>{const now=Date.now();if(now<lkT){toast('Aguarde '+Math.ceil((lkT-now)/1000)+'s para tentar de novo');return}const v=q('#lk').value;if(S.pin&&hp(v,S.pin.s)===S.pin.h){intOk=true;lkN=0;render()}else{lkN++;if(lkN>=5){lkN=0;lkT=now+30000;toast('Muitas tentativas. Aguarde 30s')}else toast('PIN incorreto');q('#lk').value=''}};
+if(q('#lk'))q('#lk').onkeydown=e=>{if(e.key==='Enter')q('#lkgo').click()};
+if(q('#lkfg'))q('#lkfg').onclick=()=>{if(!confirm('Apagar TODOS os momentos da aba Intimidade (e os registros de relação ligados a eles) e remover o PIN? Isso não pode ser desfeito.'))return;const ids=S.int.map(x=>x.id);S.ev=S.ev.filter(x=>!ids.includes(x.lnk));S.int=[];S.pin=null;intOk=false;save();render();toast('Aba reiniciada')};
+if(q('#pset'))q('#pset').onclick=()=>{const v=q('#pn').value;if(!/^\d{4,6}$/.test(v)){toast('Use de 4 a 6 números');return}const sl=Math.random().toString(36).slice(2,8);S.pin={s:sl,h:hp(v,sl)};intOk=true;save();render();toast('PIN salvo 🔒')};
+if(q('#prem'))q('#prem').onclick=()=>{S.pin=null;save();render();toast('PIN removido')};
+if(q('#plock'))q('#plock').onclick=()=>{intOk=false;render()};
+}

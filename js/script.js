@@ -3,7 +3,7 @@ if(!S){const d=today();d.setDate(d.getDate()-11);S={last:iso(d),cycle:28,period:
 const save=()=>persistState(S);
 initializeState(S,today,iso);
 let evT='',evS='',evD='',evN='';
-let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
+let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
@@ -115,22 +115,7 @@ document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const d=b.datas
 if(q('#mn'))q('#mn').onclick=()=>{menuOpen=!menuOpen;render()};
 if(q('#ov'))q('#ov').onclick=()=>{menuOpen=false;render()};
 if(q('#sw2'))q('#sw2').onclick=()=>{if(S.setup)return;S.role=null;menuOpen=false;save();render()};
-document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{iT=iT===b.dataset.xt?'':b.dataset.xt;iS='';render()});
-document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>{iS=b.dataset.xs;render()});
-document.querySelectorAll('[data-xr]').forEach(b=>b.onclick=()=>{iR=iR===+b.dataset.xr?0:+b.dataset.xr;render()});
-document.querySelectorAll('[data-xw]').forEach(b=>b.onclick=()=>{iW=iW===b.dataset.xw?'':b.dataset.xw;render()});
-tg('data-xg',()=>iTg,v=>iTg=v);
-if(q('#xd'))q('#xd').onchange=e=>{iD=e.target.value};
-if(q('#xn'))q('#xn').oninput=e=>{iN=e.target.value};
-if(q('#xi'))q('#xi').oninput=e=>{iI=e.target.value};
-if(q('#xsave'))q('#xsave').onclick=()=>{if(!iT){toast('Escolha o tipo do momento');return}if(iT==='rel'&&!iS){toast('Escolha a proteção');return}const d=iD||iso(today()),id=Date.now();S.int.push({id,date:d,t:iT,sub:iS,r:iR,tags:iTg,who:iW,note:iN.trim(),idea:iI.trim()});if(iT==='rel')S.ev.push({id:id+1,type:'sex',sub:iS,date:d,note:'',lnk:id});save();iT='';iS='';iR=0;iTg=[];iW='';iN='';iI='';iD='';render();toast('Momento salvo 💞')};
-document.querySelectorAll('[data-xx]').forEach(b=>b.onclick=()=>{const id=+b.dataset.xx;S.int=S.int.filter(x=>x.id!==id);S.ev=S.ev.filter(x=>x.lnk!==id);save();render()});
-if(q('#lkgo'))q('#lkgo').onclick=()=>{const now=Date.now();if(now<lkT){toast('Aguarde '+Math.ceil((lkT-now)/1000)+'s para tentar de novo');return}const v=q('#lk').value;if(S.pin&&hp(v,S.pin.s)===S.pin.h){intOk=true;lkN=0;render()}else{lkN++;if(lkN>=5){lkN=0;lkT=now+30000;toast('Muitas tentativas. Aguarde 30s')}else toast('PIN incorreto');q('#lk').value=''}};
-if(q('#lk'))q('#lk').onkeydown=e=>{if(e.key==='Enter')q('#lkgo').click()};
-if(q('#lkfg'))q('#lkfg').onclick=()=>{if(!confirm('Apagar TODOS os momentos da aba Intimidade (e os registros de relação ligados a eles) e remover o PIN? Isso não pode ser desfeito.'))return;const ids=S.int.map(x=>x.id);S.ev=S.ev.filter(x=>!ids.includes(x.lnk));S.int=[];S.pin=null;intOk=false;save();render();toast('Aba reiniciada')};
-if(q('#pset'))q('#pset').onclick=()=>{const v=q('#pn').value;if(!/^\d{4,6}$/.test(v)){toast('Use de 4 a 6 números');return}const sl=Math.random().toString(36).slice(2,8);S.pin={s:sl,h:hp(v,sl)};intOk=true;save();render();toast('PIN salvo 🔒')};
-if(q('#prem'))q('#prem').onclick=()=>{S.pin=null;save();render();toast('PIN removido')};
-if(q('#plock'))q('#plock').onclick=()=>{intOk=false;render()};
+
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();scrollTo(0,0)});
 document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{graF=b.dataset.gf;render()});
 if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
@@ -161,5 +146,6 @@ bindCoupleIdeas();
 bindCalendar();
 bindCycleRecords();
 bindWellbeingRecords();
+bindIntimacy();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;
