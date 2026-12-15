@@ -19,7 +19,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 
 ## Estado atual
 
-A aplicação mantém os registros existentes no armazenamento local (`ciclo-v1`). O cliente Supabase e a autenticação anônima persistente estão integrados à tela Opções. O servidor já possui operações autenticadas para gerar convites, solicitar entrada, listar pedidos, aprovar, recusar e cancelar. A tela Opções já permite gerar e compartilhar código/link e administrar pedidos. A sincronização dos registros e a migração dos dados locais ainda não estão ativas.
+A aplicação mantém os registros existentes no armazenamento local (`ciclo-v1`). O cliente Supabase e a autenticação anônima persistente estão integrados à tela Opções. O servidor já possui operações autenticadas para gerar convites, solicitar entrada, listar pedidos, aprovar, recusar e cancelar. A tela Opções já permite gerar e compartilhar QR Code, código e link, além de administrar pedidos. A sincronização dos registros e a migração dos dados locais ainda não estão ativas.
 
 O projeto Supabase está ativo. A fundação do banco e a operação segura de criação do espaço do casal já foram implantadas e testadas.
 
@@ -42,7 +42,7 @@ A fundação do Supabase, as tabelas de pedidos/limite de tentativas e as RPCs a
 - `couple_settings`: configurações compartilhadas.
 - `couple_audit`: trilha de autoria sem duplicar o conteúdo sensível.
 
-Todas as oito tabelas estão com RLS ativado. A Edge Function `couple-invites` valida a identidade do Supabase Auth e mantém a chave administrativa somente no servidor. Os tokens e códigos são armazenados como hashes; pedidos são criados sob bloqueio do convite; aprovação consome o convite e cria a segunda associação na mesma transação. A interface já permite gerar convite, solicitar entrada por código/link e aprovar ou recusar pedidos. O fluxo ainda precisa de teste real entre dois aparelhos. QR Code, recuperação de identidade e sincronização dos registros permanecem nas próximas etapas.
+Todas as oito tabelas estão com RLS ativado. A Edge Function `couple-invites` valida a identidade do Supabase Auth e mantém a chave administrativa somente no servidor. Os tokens e códigos são armazenados como hashes; pedidos são criados sob bloqueio do convite; aprovação consome o convite e cria a segunda associação na mesma transação. A interface já permite gerar convite, exibir QR Code, solicitar entrada por código/link e aprovar ou recusar pedidos. O fluxo ainda precisa de teste real entre dois aparelhos. Recuperação de identidade e sincronização dos registros permanecem nas próximas etapas.
 
 ## Como executar
 
