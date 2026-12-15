@@ -1,7 +1,6 @@
 /*
  * Sincronização local-first: allowlist, chaves estáveis e outbox persistente.
- * Este módulo ainda não faz chamadas de rede; a fila só será consumida
- * pelo sincronizador remoto após a implementação de concorrência/revisões.
+ * O envio e recebimento são explícitos; dados fora da allowlist permanecem locais.
  */
 const CC_SYNC_KEYS_STORAGE='cc-sync-keys-v1';
 const CC_SYNC_OUTBOX_STORAGE='cc-sync-outbox-v1';
@@ -124,7 +123,7 @@ function ccSyncQueueState(state){
 }
 function ccSyncQueueStatus(){
   const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
-  return {pending:Object.keys(outbox).length,networkEnabled:false};
+  return {pending:Object.keys(outbox).length,networkEnabled:true};
 }
 
 
@@ -258,8 +257,101 @@ async function ccSyncPull(){
   if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote))throw new Error('Não foi possível salvar a cópia remota recebida.');
   return {received:Object.keys(remote).length,deleted:rows.filter(row=>!!row.deleted_at).length};
 }
+
+function ccSyncSafeRemoteData(type,data){
+  if(!data||typeof data!=='object'||Array.isArray(data))return null;
+  const out={};
+  const text=(key,max)=>{if(typeof data[key]==='string')out[key]=data[key].slice(0,max)};
+  const bool=key=>{if(typeof data[key]==='boolean')out[key]=data[key]};
+  const num=(key,min,max)=>{if(Number.isInteger(Number(data[key]))&&Number(data[key])>=min&&Number(data[key])<=max)out[key]=Number(data[key])};
+  const strings=key=>{if(Array.isArray(data[key]))out[key]=data[key].filter(x=>typeof x==='string').slice(0,20).map(x=>x.slice(0,80))};
+  if(type==='alert'||type==='wellbeing'){
+    strings('sint');num('lvl',0,3);text('note',2000);text('date',10);text('time',5);bool('seen');
+    if(type==='wellbeing'){strings('mot');strings('need')}
+  }else if(type==='note'){
+    text('from',3);text('txt',500);text('date',10);text('time',5);bool('seen');
+    if(!['ela','ele'].includes(out.from)||!out.txt)return null;
+  }else if(type==='idea'){
+    text('c',3);text('ti',60);text('note',120);text('who',40);bool('done');
+    if(!['fil','lug','pre','com','out'].includes(out.c)||!out.ti)return null;
+  }else if(type==='mood'){
+    text('date',10);num('value',1,5);
+  }else if(type==='cycle_history'){
+    text('date',10);
+  }else if(type==='libido'){
+    text('date',10);text('role',3);num('value',1,5);
+    if(!['ela','ele'].includes(out.role))return null;
+  }else return null;
+  if(out.date!==undefined&&!ccSyncDate(out.date))return null;
+  if(out.time!==undefined&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(out.time))return null;
+  return out;
+}
+function ccSyncApplyRemote(state){
+  if(!state||typeof state!=='object')throw new Error('Estado local indisponível para aplicar a sincronização.');
+  const remote=ccSyncReadJson(CC_SYNC_REMOTE_STORAGE,{});
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const keys=ccSyncReadJson(CC_SYNC_KEYS_STORAGE,{});
+  const arrayTypes={alert:['alerts','alerts'],wellbeing:['me','me'],note:['rec','rec'],idea:['ideas','ideas']};
+  const currentKeys=()=>{
+    const records=ccSyncBuildRecords(state),map={};
+    records.forEach(record=>map[ccSyncRecordId(record)]=JSON.stringify(record));
+    return map;
+  };
+  Object.entries(remote).forEach(([id,row])=>{
+    if(!row||!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
+    if(outbox[id])return;
+    const type=row.record_type,deleted=!!row.deleted_at;
+    if(arrayTypes[type]){
+      const [stateKey,scope]=arrayTypes[type];
+      const list=Array.isArray(state[stateKey])?state[stateKey]:(state[stateKey]=[]);
+      const local=list.find(item=>{
+        if(!item||typeof item!=='object')return false;
+        const legacy=item._ccSyncId||item.id;
+        if(legacy===undefined||legacy===null)return false;
+        const mapped=keys[scope+':'+String(legacy)];
+        return mapped===row.record_key||String(legacy)===row.record_key;
+      });
+      if(deleted){
+        if(local)state[stateKey]=list.filter(item=>item!==local);
+        return;
+      }
+      const data=ccSyncSafeRemoteData(type,row.data);
+      if(!data)return;
+      keys[scope+':'+row.record_key]=row.record_key;
+      if(local){
+        const idValue=local.id;
+        Object.assign(local,data,{_ccSyncId:row.record_key});
+        if(idValue!==undefined)local.id=idValue;
+      }else{
+        list.push(Object.assign({id:row.record_key,_ccSyncId:row.record_key},data));
+      }
+    }else if(type==='mood'){
+      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      if(deleted)delete state.ck[data.date||''];
+      else if(data.date&&data.value)state.ck[data.date]=data.value;
+    }else if(type==='cycle_history'){
+      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      if(deleted)state.hist=(Array.isArray(state.hist)?state.hist:[]).filter(date=>date!==data.date);
+      else if(data.date&&!state.hist.includes(data.date))state.hist.push(data.date);
+    }else if(type==='libido'){
+      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      if(!state.lib||typeof state.lib!=='object'||Array.isArray(state.lib))state.lib={};
+      if(deleted){if(state.lib[data.date]){delete state.lib[data.date][data.role];if(!Object.keys(state.lib[data.date]).length)delete state.lib[data.date]}}
+      else{state.lib[data.date]=state.lib[data.date]||{};state.lib[data.date][data.role]=data.value}
+    }
+  });
+  if(typeof initializeState==='function'&&typeof today==='function'&&typeof iso==='function')initializeState(state,today,iso);
+  if(!ccSyncWriteJson(CC_SYNC_KEYS_STORAGE,keys))throw new Error('Não foi possível atualizar as chaves locais.');
+  ccSyncPrepareState(state);
+  const snapshot=currentKeys();
+  if(!ccSyncWriteJson(CC_SYNC_SNAPSHOT_STORAGE,snapshot))throw new Error('Não foi possível atualizar a referência local da sincronização.');
+  try{localStorage.setItem('ciclo-v1',JSON.stringify(state))}
+  catch(error){throw new Error('Não foi possível salvar os registros recebidos neste aparelho.')}
+  return {applied:Object.keys(remote).length,pending:Object.keys(outbox).length};
+}
 async function ccSyncRun(){
   const pushed=await ccSyncPush();
   const pulled=await ccSyncPull();
-  return {pushed,pulled,pending:ccSyncQueueStatus().pending};
+  const applied=ccSyncApplyRemote(S);
+  return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
 }
