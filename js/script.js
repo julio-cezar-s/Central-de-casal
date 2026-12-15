@@ -15,9 +15,6 @@ function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last|
 if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d}
 else S.hist.push(d);
 syncAutoCycle();save();return 'ok'}
-function vDlg(){if(!iniOpen)return '';const t=iso(today()),dq=n=>iso(addD(today(),-n)),d=iniD||t,diff=Math.round((parse(t)-parse(d))/DAY),
-hint=d>S.last?(Math.round((parse(d)-parse(S.last))/DAY)<15?'⚠️ Faz menos de 15 dias do último início ('+fd(S.last)+'). Confira a data.':'Novo ciclo a partir de '+fd(d)+(diff>0?' (há '+diff+(diff===1?' dia':' dias')+')':' (hoje)')+'.'):d===S.last?'Esse início já está registrado.':'Essa data é anterior ao último início ('+fd(S.last)+'): será salva como um ciclo passado.';
-return `<div class="ov" id="dov"></div><div class="sheet" role="dialog" aria-label="Início da menstruação"><div class="grip"></div><h2 style="margin:0 0 4px">Quando a menstruação começou?</h2><p class="sub" style="margin:0 0 12px">Escolha o primeiro dia. Pode ser um dia que já passou.</p><div class="chips">${[['Hoje',0],['Ontem',1],['Anteontem',2]].map(x=>`<button class="chip" aria-pressed="${d===dq(x[1])}" data-dq="${x[1]}">${x[0]}</button>`).join('')}</div><label for="dsd">Ou escolha no calendário</label><input type="date" id="dsd" value="${d}" max="${t}"><p class="mini" style="margin:8px 0 12px">${hint}</p><button class="cta" id="dok">Confirmar início</button><button class="ghost" id="dcan" style="width:100%;margin-top:8px;padding:12px">Cancelar</button></div>`}
 function drawDlg(){const e=document.getElementById('dlg');if(e)e.innerHTML=vDlg()}
 function rtOf(){return (RT[S.role]||[]).filter(x=>x!=='int'||S.adult!==false)}
 function vLibPh(){if(S.adult===false)return '';if(S.role==='ele'&&S.libSh.ela===false)return '';const pts=[];Object.entries(S.lib).forEach(([d,L])=>{if(!L.ela)return;const c=cDay(d);if(c)pts.push({v:L.ela,ph:fasePh(c.n,c.L)})});if(!pts.length)return '';
