@@ -586,13 +586,19 @@ function ccSyncEnsurePolling(){
   CC_SYNC_POLL_COUPLE=CC_CLOUD_STATE.coupleId;
   const tick=async()=>{
     if(document.hidden||CC_SYNC_RUNNING||CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.coupleId!==CC_SYNC_POLL_COUPLE)return;
+    const runCouple=CC_CLOUD_STATE.coupleId,runUser=CC_CLOUD_STATE.userId;
+    const stillSameLink=()=>CC_CLOUD_STATE.phase==='linked'&&
+      CC_CLOUD_STATE.coupleId===runCouple&&CC_CLOUD_STATE.userId===runUser;
     try{
       const result=await ccSyncRun();
+      // Uma resposta atrasada nunca deve atualizar o painel de outro vínculo.
+      if(!stillSameLink())return;
       if(result&&!result.skipped){
         CC_CLOUD_STATE={...CC_CLOUD_STATE,syncResult:result,syncError:''};
         if(typeof render==='function'&&tab==='cfg')render();
       }
     }catch(error){
+      if(!stillSameLink())return;
       CC_CLOUD_STATE={...CC_CLOUD_STATE,syncError:error&&error.message?error.message:'Falha na sincronização automática.'};
       if(typeof render==='function'&&tab==='cfg')render();
     }
