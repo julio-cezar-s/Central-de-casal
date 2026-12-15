@@ -1,7 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:''};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:''};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -54,7 +54,8 @@ async function ccConnectIdentity(){
       error:'',
       invite:null,
       requests:[],
-      requestStatus:''
+      requestStatus:'',
+      requestId:''
     };
     return CC_CLOUD_STATE;
   }catch(error){
@@ -131,7 +132,20 @@ async function ccRequestJoin(value){
   const result=/^\\d{8}$/.test(candidate)
     ?await ccInviteAction('request_join',{code:candidate})
     :await ccInviteAction('request_join',{token:candidate});
-  CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',error:''};
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',requestId:result.request_id||CC_CLOUD_STATE.requestId,error:''};
+  return result;
+}
+
+async function ccCheckInviteRequest(){
+  if(!CC_CLOUD_STATE.requestId)throw new Error('Não há pedido de entrada para verificar neste aparelho.');
+  const result=await ccInviteAction('check_request',{request_id:CC_CLOUD_STATE.requestId});
+  if(result.status==='approved'){
+    const membership=await ccFindMembership(ccSupabase(),CC_CLOUD_STATE.userId);
+    if(!membership)throw new Error('O servidor aprovou o pedido, mas a associação ainda não apareceu. Tente verificar novamente.');
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,requestStatus:'approved',error:''};
+  }else{
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',error:''};
+  }
   return result;
 }
 
@@ -182,7 +196,8 @@ function ccCloudPanel(){
       <label for="cc-invite-input" style="margin-top:14px">Entrar em um espaço existente</label>
       <input id="cc-invite-input" type="text" autocomplete="off" maxlength="128" value="${esc(incomingToken)}" placeholder="Código de 8 dígitos ou link/token do convite">
       <button class="ghost" id="cc-request-join" style="width:100%;margin-top:8px">Solicitar entrada</button>
-      ${s.requestStatus==='pending'?`<p class="mini" role="status">Pedido enviado. Aguarde a aprovação de quem criou o convite.</p>`:''}`:''}
+      ${s.requestStatus==='pending'?`<p class="mini" role="status">Pedido enviado. Aguarde a aprovação de quem criou o convite.</p><button class="ghost" id="cc-check-request" style="width:100%;margin-top:6px">Verificar aprovação</button>`:''}
+      ${s.requestStatus==='rejected'||s.requestStatus==='canceled'?`<p class="mini" role="status">O pedido foi ${s.requestStatus==='rejected'?'recusado':'cancelado'}. Você pode usar outro convite.</p>`:''}`:''}
     ${s.phase==='linked'&&s.slot===1?`<div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px">
       <h3 style="margin:0 0 8px">Convidar a outra pessoa</h3>
       ${inviteIsActive?`<p class="mini">Convite válido até ${esc(new Date(s.invite.expires_at).toLocaleString())}.</p>
