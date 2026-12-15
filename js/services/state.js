@@ -1,6 +1,8 @@
 function initializeState(S,today,iso){
 const lists=['alerts','me','ev','hist','ag','int','dt','ideas','rec'];
 lists.forEach(key=>{if(!Array.isArray(S[key]))S[key]=[]});
+S.alerts=S.alerts.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({sint:[],lvl:1,note:'',date:S.last,time:'12:00',seen:false},item,{sint:Array.isArray(item.sint)?item.sint.filter(value=>typeof value==='string'):[]}));
+S.me=S.me.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({sint:[],mot:[],need:[],lvl:0,note:'',date:S.last,time:'12:00',seen:false},item,{sint:Array.isArray(item.sint)?item.sint.filter(value=>typeof value==='string'):[],mot:Array.isArray(item.mot)?item.mot.filter(value=>typeof value==='string'):[],need:Array.isArray(item.need)?item.need.filter(value=>typeof value==='string'):[]}));
 const objectDefaults={ck:{},dis:{auto:false,nt:false,name:'',fab:true},lib:{},libSh:{ela:true,ele:true},fired:{},rem:{pm:false,days:2,pl:false,pt:'20:00',al:true}};
 Object.keys(objectDefaults).forEach(key=>{
 const current=S[key];
