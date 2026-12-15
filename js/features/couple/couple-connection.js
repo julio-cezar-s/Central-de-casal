@@ -8,6 +8,18 @@ document.querySelectorAll('[data-cc-conflict-remote]').forEach(button=>button.on
   try{ccSyncResolveConflict(button.dataset.ccConflictRemote,'remote');render();toast('Versão recebida aplicada neste aparelho.')}
   catch(error){toast(error&&error.message?error.message:'Não foi possível resolver o conflito.')}
 });
+if(q('#cc-import-local'))q('#cc-import-local').onclick=async()=>{
+  const button=q('#cc-import-local');
+  if(button)button.disabled=true;
+  try{
+    const result=await ccSyncApproveImport();
+    render();
+    toast('Importação autorizada. '+result.pending+' registros preparados para sincronização.');
+  }catch(error){
+    if(button)button.disabled=false;
+    toast(error&&error.message?error.message:'Não foi possível autorizar a importação.');
+  }
+};
 if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
   if(CC_CLOUD_STATE.syncing)return;
   CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:true,syncError:''};
