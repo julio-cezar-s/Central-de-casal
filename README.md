@@ -13,6 +13,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/features/cycle/cycle-engine.js`: cálculos do ciclo, histórico, fases, previsões, variação e padrões dos registros.
 - `js/features/calendar/calendar.js`: renderização do calendário, navegação mensal, agenda de atividades e datas especiais.
 - `js/features/couple/couple-notes.js`: modelos de recados rápidos, exibição dos recados e lista de ideias do casal.
+- `js/features/intimacy/intimacy.js`: apresentação da área de intimidade, proteção visual por PIN e resumo de libido dos últimos sete dias.
 - `js/script.js`: controlador principal da aplicação e funcionalidades ainda em processo de modularização.
 
 ## Tecnologias
