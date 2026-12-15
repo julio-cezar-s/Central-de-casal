@@ -82,18 +82,28 @@ async function ccCreateCouple(){
 async function ccInviteAction(action,payload={}){
   const client=ccSupabase();
   const {data,error}=await client.functions.invoke('couple-invites',{body:{action,...payload}});
-  if(error)throw new Error(error.message||'Não foi possível concluir a operação de convite.');
-  if(data&&data.error){
+  let code=data&&data.error?data.error:'';
+  if(error){
+    if(!code&&error.context&&typeof error.context.clone==='function'){
+      try{const detail=await error.context.clone().json();code=detail&&detail.error?detail.error:''}catch(parseError){}
+    }
+    if(!code)throw new Error(error.message||'Não foi possível concluir a operação de convite.');
+  }
+  if(code){
     const messages={
       unauthorized:'Sua sessão expirou. Conecte este aparelho novamente.',
       owner_membership_required:'Somente o responsável pelo espaço pode gerenciar convites.',
       invite_unavailable:'Este convite é inválido, expirou, foi cancelado ou já foi utilizado.',
       too_many_attempts:'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.',
       identity_already_linked:'Esta identidade já está vinculada a outro espaço.',
+      identity_already_linked_or_request_processed:'Esta identidade já está vinculada ou este pedido já foi processado.',
       request_already_processed:'Este pedido já foi processado.',
-      couple_full:'O espaço já possui duas pessoas vinculadas.'
+      couple_full:'O espaço já possui duas pessoas vinculadas.',
+      rate_limit_unavailable:'Não foi possível verificar o limite de tentativas. Tente novamente.',
+      invite_creation_failed:'Não foi possível gerar o convite. Tente novamente.',
+      request_not_created:'Não foi possível registrar o pedido. Verifique o convite e tente novamente.'
     };
-    throw new Error(messages[data.error]||'Não foi possível concluir a operação ('+data.error+').');
+    throw new Error(messages[code]||'Não foi possível concluir a operação ('+code+').');
   }
   return data||{};
 }
