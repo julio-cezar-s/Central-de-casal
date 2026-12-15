@@ -1,7 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:''};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -145,6 +145,23 @@ async function ccInviteAction(action,payload={}){
   return data||{};
 }
 
+async function ccSaveDeviceName(name){
+  const value=String(name||'').trim();
+  if(!value||value.length>32||/[\\u0000-\\u001f\\u007f]/.test(value))throw new Error('Use um nome de 1 a 32 caracteres.');
+  await ccInviteAction('set_device_name',{name:value});
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,deviceName:value,error:''};
+  await ccLoadDeviceNames();
+  return CC_CLOUD_STATE;
+}
+
+async function ccLoadDeviceNames(){
+  if(CC_CLOUD_STATE.phase!=='linked')return [];
+  const result=await ccInviteAction('get_device_names');
+  const devices=Array.isArray(result.devices)?result.devices:[];
+  const own=devices.find(x=>x.is_current);
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,devices,deviceName:own?.name||''};
+  return devices;
+}
 async function ccGenerateInvite(){
   if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.slot!==1)throw new Error('Somente o responsável pode gerar um convite.');
   const result=await ccInviteAction('create_invite');
@@ -260,6 +277,14 @@ function ccCloudPanel(){
         <button class="ghost" id="cc-refresh-requests">Atualizar</button>
       </div>
       ${requests.length?requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
+    </div>`:''}
+    ${s.phase==='linked'?`<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px">
+      <h3 style="margin:0 0 8px">📱 Nome dos aparelhos</h3>
+      <p class="mini">Cada pessoa escolhe o nome do próprio celular. O nome aparece no aparelho da outra pessoa.</p>
+      <label for="cc-device-name">Nome deste aparelho</label>
+      <input id="cc-device-name" maxlength="32" value="${esc(s.deviceName||'')}" placeholder="Ex.: Meu celular">
+      <button class="ghost" id="cc-save-device-name" style="width:100%;margin-top:8px">Salvar nome</button>
+      <div style="margin-top:12px">${(s.devices||[]).map(d=>`<p class="mini" style="margin:5px 0">${d.is_current?'Este aparelho':'Outro aparelho'}: <b>${esc(d.name)}</b></p>`).join('')}</div>
     </div>`:''}
     ${s.phase==='linked'?'<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px"><button class="ghost" id="cc-leave-couple" style="width:100%;color:var(--danger,#c44);border-color:var(--danger,#c44)">Desvincular este aparelho</button><p class="mini">Se o responsável sair, a outra pessoa assume a sala. Os registros e dados não serão apagados.</p></div>':''}
     ${s.phase==='connecting'||s.phase==='creating'?`<button class="ghost" disabled style="width:100%">Aguarde…</button>`:''}
