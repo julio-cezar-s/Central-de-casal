@@ -5,9 +5,6 @@ initializeState(S,today,iso);
 let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
 let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 
-const MS=[7,30,50,100,150,200,300,365,500,730,1000,1500,2000,2500,3000],dDias=()=>Math.max(0,Math.round((today()-parse(S.since))/DAY));
-function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
-return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
 function syncAutoCycle(){if(!S.auto)return;const st=stats();if(st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}

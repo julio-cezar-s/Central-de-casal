@@ -1,7 +1,7 @@
-// Apresentações da área de ciclo: Hoje, ajustes, histórico, avisos, registros pessoais e diálogo de início.
+// Apresentações da área de ciclo: Hoje, ajustes, histórico, avisos, registros pessoais, diálogo de início e contagem de dias juntos.
 // Dependências globais: S, DAY, today, iso, parse, addD, fmt, fd, esc, stats, band,
 // nextPeriod, lateDays, info, kind, kindRaw, fase, col, EV, SUBS, evD, evT, evS, evN,
-// iniOpen, iniD, vDias, dName, vRec, vCk, vLib, vSugHoje, proxDt, proxAg.
+// iniOpen, iniD, dName, vRec, vCk, vLib, vSugHoje, proxDt, proxAg.
 
 function vCic(){const st=stats(),h=S.hist.slice().sort().reverse();
 const summary=st.n?'<div class="box k"><div class="kv"><span>'+(st.n===1?'Último intervalo válido':'Média dos últimos intervalos válidos')+'</span><b>'+st.avg+' dias</b></div>'+(st.n>=2?'<div class="kv"><span>Mais curto / mais longo</span><b>'+st.min+' / '+st.max+' dias</b></div>':'')+'<div class="kv"><span>Intervalos válidos usados</span><b>'+st.n+'</b></div>'+(st.n===2?'<p class="mini">Estimativa inicial baseada em apenas dois intervalos. Ainda não há dados suficientes para avaliar a variação.</p>':'')+'</div>':'<div class="empty">Ainda sem intervalos completos válidos. Cada novo início de menstruação registrado ajuda a formar o histórico.</div>';
@@ -51,3 +51,8 @@ return `<div class="hd"><div><h1>Meus registros</h1><p class="sub">Só você vê
 function vDlg(){if(!iniOpen)return '';const t=iso(today()),dq=n=>iso(addD(today(),-n)),d=iniD||t,diff=Math.round((parse(t)-parse(d))/DAY),
 hint=d>S.last?(Math.round((parse(d)-parse(S.last))/DAY)<15?'⚠️ Faz menos de 15 dias do último início ('+fd(S.last)+'). Confira a data.':'Novo ciclo a partir de '+fd(d)+(diff>0?' (há '+diff+(diff===1?' dia':' dias')+')':' (hoje)')+'.'):d===S.last?'Esse início já está registrado.':'Essa data é anterior ao último início ('+fd(S.last)+'): será salva como um ciclo passado.';
 return `<div class="ov" id="dov"></div><div class="sheet" role="dialog" aria-label="Início da menstruação"><div class="grip"></div><h2 style="margin:0 0 4px">Quando a menstruação começou?</h2><p class="sub" style="margin:0 0 12px">Escolha o primeiro dia. Pode ser um dia que já passou.</p><div class="chips">${[['Hoje',0],['Ontem',1],['Anteontem',2]].map(x=>`<button class="chip" aria-pressed="${d===dq(x[1])}" data-dq="${x[1]}">${x[0]}</button>`).join('')}</div><label for="dsd">Ou escolha no calendário</label><input type="date" id="dsd" value="${d}" max="${t}"><p class="mini" style="margin:8px 0 12px">${hint}</p><button class="cta" id="dok">Confirmar início</button><button class="ghost" id="dcan" style="width:100%;margin-top:8px;padding:12px">Cancelar</button></div>`}
+
+
+const MS=[7,30,50,100,150,200,300,365,500,730,1000,1500,2000,2500,3000],dDias=()=>Math.max(0,Math.round((today()-parse(S.since))/DAY));
+function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
+return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
