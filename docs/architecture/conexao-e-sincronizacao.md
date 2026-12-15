@@ -1,6 +1,6 @@
 # Arquitetura de conexão e sincronização do casal
 
-> **Status:** especificação técnica inicial. Ainda não representa tabelas ou políticas implantadas no Supabase.
+ > **Status:** arquitetura em implementação. A fundação do banco e a RPC atômica de criação do casal já estão implantadas; autenticação do cliente, convites e sincronização ainda não estão ativos.
 
 ## 1. Objetivo e regras do produto
 
@@ -172,3 +172,14 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - https://supabase.com/docs/guides/database/postgres/row-level-security
 - https://supabase.com/docs/guides/realtime/authorization
 - https://supabase.com/docs/guides/realtime/postgres-changes
+
+## 7. Implementação já implantada
+
+- As seis tabelas-base estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_records`, `couple_settings` e `couple_audit`.
+- A função `public.create_couple()` cria o casal, associa a identidade autenticada como `owner` na vaga 1 e inicializa `couple_settings` em uma única transação.
+- A função obtém a identidade exclusivamente de `auth.uid()`; não aceita ID de usuário enviado pelo cliente.
+- Um bloqueio transacional por identidade e os índices únicos impedem criação concorrente de mais de um casal ativo pela mesma identidade.
+- A RPC é executável por `authenticated`, não por `anon`; a função privilegiada interna fica no schema não exposto `private`.
+- Teste transacional com identidade anônima simulada confirmou a criação da associação e a rejeição de uma segunda criação. O teste foi revertido integralmente; nenhum dado de teste foi mantido.
+- O app ainda não chama essa RPC e ainda não inicia sessão automaticamente. A ativação de Anonymous Sign-Ins no Supabase e a integração do cliente serão verificadas antes da conexão real.
+
