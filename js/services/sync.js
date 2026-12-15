@@ -232,15 +232,15 @@ function ccSyncSamePending(outbox,id,pending){
     JSON.stringify(current.data||{})===JSON.stringify(pending.data||{});
 }
 function ccSyncAcknowledge(id,pending,revision){
-  const outboxKey=ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE);
   const revisionKey=ccSyncStorageKey(CC_SYNC_REVISION_STORAGE);
-  const outbox=ccSyncReadJson(outboxKey,{});
-  if(!ccSyncSamePending(outbox,id,pending))return;
-  const revisions=ccSyncReadJson(revisionKey,{});
   if(Number.isInteger(Number(revision))&&Number(revision)>0){
+    const revisions=ccSyncReadJson(revisionKey,{});
     revisions[id]=Number(revision);
     if(!ccSyncWriteJson(revisionKey,revisions))throw new Error('O servidor confirmou o registro, mas não foi possível salvar a revisão local. A pendência foi preservada.');
   }
+  const outboxKey=ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE);
+  const outbox=ccSyncReadJson(outboxKey,{});
+  if(!ccSyncSamePending(outbox,id,pending))return;
   delete outbox[id];
   if(!ccSyncWriteJson(outboxKey,outbox))throw new Error('O servidor confirmou o registro, mas não foi possível atualizar a fila local. A pendência será reconciliada na próxima sincronização.');
 }
