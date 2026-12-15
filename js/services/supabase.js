@@ -168,7 +168,10 @@ async function ccSaveDeviceName(name){
 
 async function ccLoadDeviceNames(){
   if(CC_CLOUD_STATE.phase!=='linked')return [];
+  const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
   const result=await ccInviteAction('get_device_names');
+  // Não aplique nomes retornados por uma sessão/vínculo que já mudou.
+  if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.userId!==userId||CC_CLOUD_STATE.coupleId!==coupleId)return [];
   const devices=Array.isArray(result.devices)?result.devices:[];
   const own=devices.find(x=>x.is_current);
   CC_CLOUD_STATE={...CC_CLOUD_STATE,devices,deviceName:own?.name||''};
