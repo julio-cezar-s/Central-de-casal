@@ -114,7 +114,7 @@ async function ccInviteAction(action,payload={}){
 async function ccGenerateInvite(){
   if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.slot!==1)throw new Error('Somente o responsável pode gerar um convite.');
   const result=await ccInviteAction('create_invite');
-  CC_CLOUD_STATE={...CC_CLOUD_STATE,invite:result,requests:[],error:''};
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,invite:result,error:''};
   return result;
 }
 
@@ -156,6 +156,7 @@ async function ccReviewInviteRequest(requestId,approve){
 async function ccCancelInvite(inviteId){
   await ccInviteAction('cancel_invite',{invite_id:inviteId});
   CC_CLOUD_STATE={...CC_CLOUD_STATE,invite:null,error:''};
+  await ccRefreshInviteRequests();
   return CC_CLOUD_STATE;
 }
 
