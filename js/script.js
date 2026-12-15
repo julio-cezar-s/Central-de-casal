@@ -2,8 +2,8 @@ let S=loadState();
 if(!S){const d=today();d.setDate(d.getDate()-11);S={last:iso(d),cycle:28,period:5,alerts:[]}}
 const save=()=>persistState(S);
 initializeState(S,today,iso);
-let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
-let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
+let evT='',evS='',evD='',evN='';
+let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
@@ -169,5 +169,6 @@ bindCoupleNotes();
 bindCoupleIdeas();
 bindCalendar();
 bindCycleRecords();
+bindWellbeingRecords();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;

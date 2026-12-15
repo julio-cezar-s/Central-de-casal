@@ -18,6 +18,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/features/wellbeing/suggestions.js`: sugestões de apoio e bem-estar a partir dos registros.
 - `js/features/wellbeing/mood-patterns.js`: apresentação de sintomas e alertas, check-in de humor, histórico, padrões por fase do ciclo e análise da libido por fase.
 - `js/features/wellbeing/partner-wellbeing.js`: telas de bem-estar do parceiro e histórico dos registros.
+- `js/features/wellbeing/wellbeing-records.js`: eventos de seleção e gravação de sintomas, envio de alertas e confirmação de leitura dos registros.
 - `js/features/intimacy/intimacy.js`: apresentação da área de intimidade, proteção visual por PIN e visões de libido de hoje e dos últimos sete dias.
 - `js/features/privacy/discreet-mode.js`: apresentação do modo discreto e da tela neutra; estado e eventos permanecem no controlador.
 - `js/features/settings/settings-view.js`: apresentação da área Opções, preferências, lembretes, contagem de dias, informações do aparelho e versão.
