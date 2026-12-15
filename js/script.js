@@ -161,15 +161,6 @@ if(q('#dtd'))q('#dtd').onchange=e=>{dD=e.target.value};
 if(q('#dtr'))q('#dtr').onchange=e=>{dR=e.target.checked};
 if(q('#dtsave'))q('#dtsave').onclick=()=>{const ti=dTn.trim();if((dTp==='niv'||dTp==='out')&&!ti){toast('Escreva o nome');return}if(!dD){toast('Escolha a data');return}S.dt.push({id:Date.now(),t:dTp,ti,date:dD,rep:dTp==='out'?dR:true});save();dTn='';dD='';render();toast('Data salva 🎉')};
 document.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=()=>{S.dt=S.dt.filter(x=>String(x.id)!==b.dataset.dtx);save();render()});
-document.querySelectorAll('[data-idc]').forEach(b=>b.onclick=()=>{ideC=b.dataset.idc;render()});
-document.querySelectorAll('[data-idf]').forEach(b=>b.onclick=()=>{ideF=b.dataset.idf;render()});
-document.querySelectorAll('[data-idw]').forEach(b=>b.onclick=()=>{ideW=ideW===b.dataset.idw?'':b.dataset.idw;render()});
-if(q('#iti'))q('#iti').oninput=e=>{ideT=e.target.value};
-if(q('#ino'))q('#ino').oninput=e=>{ideN=e.target.value};
-if(q('#isave'))q('#isave').onclick=()=>{const ti=ideT.trim();if(!ti){toast('Escreva a ideia');return}S.ideas.push({id:Date.now(),c:ideC,ti,note:ideN.trim(),who:ideW,done:false});save();ideT='';ideN='';ideW='';render();toast('Ideia salva 💡')};
-document.querySelectorAll('[data-idd]').forEach(b=>b.onclick=()=>{const x=S.ideas.find(y=>String(y.id)===b.dataset.idd);if(x){x.done=!x.done;save();render()}});
-document.querySelectorAll('[data-idx]').forEach(b=>b.onclick=()=>{S.ideas=S.ideas.filter(y=>String(y.id)!==b.dataset.idx);save();render()});
-document.querySelectorAll('[data-ida]').forEach(b=>b.onclick=()=>{const x=S.ideas.find(y=>String(y.id)===b.dataset.ida);if(!x)return;agT='ati';agTi=x.ti;agE='';agH='';selD=iso(today());tab='cal';render();scrollTo(0,0);toast('Escolha o dia no calendário e toque em Adicionar',5000)});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();scrollTo(0,0)});
 document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{graF=b.dataset.gf;render()});
 if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
@@ -196,5 +187,6 @@ if(q('#obnx'))q('#obnx').onclick=()=>{if(!ob)return;obSync();const e=obCheck(ob.
 if(!S.setup)document.querySelectorAll('#app input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'&&i.type!=='checkbox'){e.preventDefault();const n=q('#obnx');if(n)n.click()}});
 if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
 bindCoupleNotes();
+bindCoupleIdeas();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;

@@ -22,3 +22,17 @@ if(q('#rcin'))q('#rcin').onkeydown=e=>{if(e.key==='Enter')q('#rsend').click()};
 document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const x=S.rec.find(y=>String(y.id)===b.dataset.rv);if(x){x.seen=true;save();render()}});
 document.querySelectorAll('[data-ru]').forEach(b=>b.onclick=()=>{S.rec=S.rec.filter(y=>String(y.id)!==b.dataset.ru);save();render()});
 }
+
+
+function bindCoupleIdeas(){
+const q=s=>document.querySelector(s);
+document.querySelectorAll('[data-idc]').forEach(b=>b.onclick=()=>{ideC=b.dataset.idc;render()});
+document.querySelectorAll('[data-idf]').forEach(b=>b.onclick=()=>{ideF=b.dataset.idf;render()});
+document.querySelectorAll('[data-idw]').forEach(b=>b.onclick=()=>{ideW=ideW===b.dataset.idw?'':b.dataset.idw;render()});
+if(q('#iti'))q('#iti').oninput=e=>{ideT=e.target.value};
+if(q('#ino'))q('#ino').oninput=e=>{ideN=e.target.value};
+if(q('#isave'))q('#isave').onclick=()=>{const ti=ideT.trim();if(!ti){toast('Escreva a ideia');return}S.ideas.push({id:Date.now(),c:ideC,ti,note:ideN.trim(),who:ideW,done:false});save();ideT='';ideN='';ideW='';render();toast('Ideia salva 💡')};
+document.querySelectorAll('[data-idd]').forEach(b=>b.onclick=()=>{const x=S.ideas.find(y=>String(y.id)===b.dataset.idd);if(x){x.done=!x.done;save();render()}});
+document.querySelectorAll('[data-idx]').forEach(b=>b.onclick=()=>{S.ideas=S.ideas.filter(y=>String(y.id)!==b.dataset.idx);save();render()});
+document.querySelectorAll('[data-ida]').forEach(b=>b.onclick=()=>{const x=S.ideas.find(y=>String(y.id)===b.dataset.ida);if(!x)return;agT='ati';agTi=x.ti;agE='';agH='';selD=iso(today());tab='cal';render();scrollTo(0,0);toast('Escolha o dia no calendário e toque em Adicionar',5000)});
+}
