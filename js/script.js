@@ -284,7 +284,7 @@ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.datase
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lvl=+b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.l===lvl))});
 if(q('#send'))q('#send').onclick=()=>{if(!sel.length){toast('Escolha pelo menos um sintoma');return}const n=new Date();S.alerts.unshift({sint:sel,lvl,note:q('#nt').value.trim(),date:iso(n),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});save();sel=[];lvl=1;tab='hoje';render();toast('Aviso enviado 💌')};
 document.querySelectorAll('[data-seen]').forEach(b=>b.onclick=()=>{S.alerts[+b.dataset.seen].seen=true;save();render()});
-if(q('#sv'))q('#sv').onclick=()=>{const l=q('#l1').value,c=+q('#l2').value,p=+q('#l3').value;if(!l||c<21||c>40||p<2||p>9||p>=c-14){toast('Confira os valores');return}S.last=l;S.cycle=c;S.period=p;S.pill=q('#l4').checked;save();tab='hoje';render();toast('Ajustes salvos')}
+if(q('#sv'))q('#sv').onclick=()=>{const l=q('#l1').value,c=+q('#l2').value,p=+q('#l3').value;if(!l||c<21||c>40||p<2||p>9||p>=c-14){toast('Confira os valores');return}if(l>iso(today())){toast('A data não pode ser no futuro');return}const previous=S.last;S.last=l;S.cycle=c;S.period=p;S.pill=q('#l4').checked;S.auto=false;save();tab='hoje';render();toast(previous!==l?'Data e ajustes salvos. Cálculo automático desativado.':'Ajustes salvos. Cálculo automático desativado.')}
 document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();render()});
 if(q('#nh'))q('#nh').oninput=e=>{S.her=e.target.value.trim().slice(0,20);save()};
 if(q('#nm'))q('#nm').oninput=e=>{S.him=e.target.value.trim().slice(0,20);save()};
