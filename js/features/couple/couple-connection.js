@@ -1,5 +1,13 @@
 function bindCoupleConnection(){
 const q=s=>document.querySelector(s);
+document.querySelectorAll('[data-cc-conflict-local]').forEach(button=>button.onclick=()=>{
+  try{ccSyncResolveConflict(button.dataset.ccConflictLocal,'local');render();toast('Versão deste aparelho mantida. Toque em sincronizar novamente para enviá-la.')}
+  catch(error){toast(error&&error.message?error.message:'Não foi possível resolver o conflito.')}
+});
+document.querySelectorAll('[data-cc-conflict-remote]').forEach(button=>button.onclick=()=>{
+  try{ccSyncResolveConflict(button.dataset.ccConflictRemote,'remote');render();toast('Versão recebida aplicada neste aparelho.')}
+  catch(error){toast(error&&error.message?error.message:'Não foi possível resolver o conflito.')}
+});
 if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
   if(CC_CLOUD_STATE.syncing)return;
   CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:true,syncError:''};
