@@ -9,3 +9,17 @@ function vReconf(){return `<h2 style="margin-top:26px">👤 Este aparelho</h2><p
 function vPers(){const R=S.rem,pm='Notification'in window?Notification.permission:'denied',ck=(i,v,t)=>`<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="${i}" style="width:auto" ${v?'checked':''}>${t}</label>`;
 return `<h2 style="margin-top:26px">Nomes e tema</h2><label for="nh">Nome dela</label><input id="nh" maxlength="20" value="${esc(S.her||'')}" placeholder="Ex.: Ana"><label for="nm">Nome dele</label><input id="nm" maxlength="20" value="${esc(S.him||'')}" placeholder="Ex.: João"><label>Tema</label><div class="seg">${[['auto','Automático'],['light','Claro'],['dark','Escuro']].map(x=>`<button aria-pressed="${S.theme===x[0]}" data-th="${x[0]}">${x[1]}</button>`).join('')}</div><h2 style="margin-top:22px">Lembretes</h2><p class="sub" style="margin-top:0">Os lembretes aparecem enquanto o app estiver aberto. Se o celular não permitir notificação, o aviso aparece aqui dentro.</p>${ck('rpm',R.pm,'Avisar antes da menstruação')}<label for="rd">Quantos dias antes</label><input type="number" id="rd" min="1" max="7" value="${R.days}" style="width:100px">${ck('rpl',R.pl,'Lembrar da pílula (quem registra)')}<label for="rt">Horário da pílula</label><input type="time" id="rt" value="${R.pt}" style="width:140px">${ck('rck',R.ck,'Lembrar do check-in de humor (quem registra)')}<label for="rct">Horário do check-in</label><input type="time" id="rct" value="${R.ct||'21:00'}" style="width:140px">${ck('ral',R.al,'Avisar quando chegar alerta, registro ou recado do outro')}<button class="ghost" id="rbt" style="margin-top:14px;width:100%;padding:12px">${pm==='granted'?'🔔 Notificações ativadas · testar':'🔔 Ativar notificações do celular'}</button>`+vSince()+vDis()+vReconf()+vVer()}
 function vCfg(){return `<div class="hd"><div><h1>Opções</h1><p class="sub">Nomes, tema e conexão.</p></div><button class="ghost" id="sw">Trocar</button></div>`+vPers()+ccCloudPanel()}
+
+// Eventos das preferências e dos lembretes da área Opções.
+// Dependências globais: S, save, checkRem, toast, notify, render.
+function bindSettingsPreferences(){
+const q=s=>document.querySelector(s);
+if(q('#nh'))q('#nh').oninput=e=>{S.her=e.target.value.trim().slice(0,20);save()};
+if(q('#nm'))q('#nm').oninput=e=>{S.him=e.target.value.trim().slice(0,20);save()};
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();render()});
+[['rpm','pm'],['rpl','pl'],['ral','al'],['rck','ck']].forEach(([i,k])=>{if(q('#'+i))q('#'+i).onchange=e=>{S.rem[k]=e.target.checked;save();checkRem()}});
+if(q('#rd'))q('#rd').onchange=e=>{S.rem.days=Math.min(7,Math.max(1,+e.target.value||2));save()};
+if(q('#rt'))q('#rt').onchange=e=>{S.rem.pt=e.target.value||'20:00';save()};
+if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
+if(q('#rbt'))q('#rbt').onclick=async()=>{if(!('Notification'in window)){toast('Este navegador não permite notificações');return}try{await Notification.requestPermission()}catch(e){}notify('Nosso Ciclo','Pronto! Os lembretes vão aparecer assim.');render()};
+}
