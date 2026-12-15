@@ -191,6 +191,12 @@ async function ccSyncRequireMembership(){
   }
   return {client,coupleId:CC_CLOUD_STATE.coupleId,userId:data.user.id};
 }
+function ccSyncAssertCurrentLink(userId,coupleId){
+  if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||
+    CC_CLOUD_STATE.userId!==userId||CC_CLOUD_STATE.coupleId!==coupleId){
+    throw new Error('A sessão ou o vínculo mudou durante a sincronização. Nenhuma resposta antiga será aplicada.');
+  }
+}
 function ccSyncAllowedType(type){
   return Object.values(CC_SYNC_RECORD_TYPES).includes(type);
 }
@@ -229,7 +235,8 @@ async function ccSyncFetchOne(client,coupleId,pending){
   return data||null;
 }
 async function ccSyncPush(){
-  const {client,coupleId}=await ccSyncRequireMembership();
+  const {client,coupleId,userId}=await ccSyncRequireMembership();
+  ccSyncAssertCurrentLink(userId,coupleId);
   if(!ccSyncImportApproved())return {sent:0,conflicts:0,failed:0,skipped:ccSyncQueueStatus().pending,awaitingImportApproval:true};
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const ids=Object.keys(outbox),results={sent:0,conflicts:0,failed:0,skipped:0};
@@ -242,6 +249,7 @@ async function ccSyncPush(){
     const queuedAt=pending.queued_at;
     try{
       const remote=await ccSyncFetchOne(client,coupleId,pending);
+      ccSyncAssertCurrentLink(userId,coupleId);
       const safeData=ccSyncSafeRemoteData(pending.record_type,pending.data);
       if(!safeData&&!pending.deleted){results.skipped++;continue}
       const payload={data:safeData||{},deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
@@ -250,10 +258,12 @@ async function ccSyncPush(){
         const {data,error}=await client.from('couple_records')
           .insert({couple_id:coupleId,record_type:pending.record_type,record_key:pending.record_key,data:payload.data})
           .select('revision').maybeSingle();
+        ccSyncAssertCurrentLink(userId,coupleId);
         if(!error&&data){
           ccSyncAcknowledge(id,pending,data.revision);results.sent++;continue;
         }
         const latest=await ccSyncFetchOne(client,coupleId,pending);
+        ccSyncAssertCurrentLink(userId,coupleId);
         if(latest){
           const latestData=ccSyncSafeRemoteData(pending.record_type,latest.data);
           if(!latest.deleted_at&&JSON.stringify(latestData)===JSON.stringify(payload.data)){
@@ -281,13 +291,16 @@ async function ccSyncPush(){
         .eq('record_key',pending.record_key)
         .eq('revision',expectedRevision)
         .select('revision').maybeSingle();
+      ccSyncAssertCurrentLink(userId,coupleId);
       if(error)throw error;
       if(!data){
         const latest=await ccSyncFetchOne(client,coupleId,pending);
+        ccSyncAssertCurrentLink(userId,coupleId);
         ccSyncMarkConflict(id,pending,latest,'revision_conflict');results.conflicts++;continue;
       }
       ccSyncAcknowledge(id,pending,data.revision);results.sent++;
     }catch(error){
+      if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.userId!==userId||CC_CLOUD_STATE.coupleId!==coupleId)throw error;
       results.failed++;
       const current=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
       if(current[id]&&current[id].queued_at===queuedAt){
@@ -300,7 +313,8 @@ async function ccSyncPush(){
   return results;
 }
 async function ccSyncPull(){
-  const {client,coupleId}=await ccSyncRequireMembership();
+  const {client,coupleId,userId}=await ccSyncRequireMembership();
+  ccSyncAssertCurrentLink(userId,coupleId);
   const types=Object.values(CC_SYNC_RECORD_TYPES);
   const rows=[];
   for(let offset=0;;offset+=500){
@@ -309,6 +323,7 @@ async function ccSyncPull(){
       .eq('couple_id',coupleId).in('record_type',types)
       .order('updated_at',{ascending:true}).range(offset,offset+499);
     if(error)throw error;
+    ccSyncAssertCurrentLink(userId,coupleId);
     const page=Array.isArray(data)?data:[];
     rows.push(...page);
     if(page.length<500)break;
@@ -321,6 +336,7 @@ async function ccSyncPull(){
   const localRecords=ccSyncBuildRecords(typeof S!=='undefined'?S:{});
   const localById={};
   localRecords.forEach(record=>localById[ccSyncRecordId(record)]=JSON.stringify(record));
+  ccSyncAssertCurrentLink(userId,coupleId);
   rows.forEach(row=>{
     if(!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
     const id=row.record_type+':'+row.record_key;
@@ -519,12 +535,17 @@ async function ccSyncRun(){
   if(CC_SYNC_RUNNING)return {skipped:true,pending:ccSyncQueueStatus().pending};
   CC_SYNC_RUNNING=true;
   try{
+    const active=await ccSyncRequireMembership();
+    ccSyncAssertCurrentLink(active.userId,active.coupleId);
     // Descobre chaves legadas antes de enfileirar novos registros por data.
     const initialPull=await ccSyncPull();
+    ccSyncAssertCurrentLink(active.userId,active.coupleId);
     const reconciled=ccSyncReconcileDateQueue();
     ccSyncQueueState(S);
     const pushed=await ccSyncPush();
+    ccSyncAssertCurrentLink(active.userId,active.coupleId);
     const pulled=await ccSyncPull();
+    ccSyncAssertCurrentLink(active.userId,active.coupleId);
     const applied=ccSyncApplyRemote(S);
     if(typeof render==='function')render();
     return {initialPull,reconciled,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
