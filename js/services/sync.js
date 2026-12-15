@@ -367,11 +367,15 @@ function ccSyncApplyRemote(state){
   return {applied:Object.keys(remote).length,pending:Object.keys(outbox).length};
 }
 async function ccSyncRun(){
-  const pushed=await ccSyncPush();
-  const pulled=await ccSyncPull();
-  const applied=ccSyncApplyRemote(S);
-  if(typeof render==='function')render();
-  return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+  if(CC_SYNC_RUNNING)return {skipped:true,pending:ccSyncQueueStatus().pending};
+  CC_SYNC_RUNNING=true;
+  try{
+    const pushed=await ccSyncPush();
+    const pulled=await ccSyncPull();
+    const applied=ccSyncApplyRemote(S);
+    if(typeof render==='function')render();
+    return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+  }finally{CC_SYNC_RUNNING=false}
 }
 
 function ccSyncConflicts(){
@@ -405,4 +409,32 @@ function ccSyncResolveConflict(id,choice){
     throw new Error('Não foi possível registrar a resolução do conflito.');
   }
   return {choice,remaining:Object.keys(conflicts).length};
+}
+
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false;
+function ccSyncEnsurePolling(){
+  const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId;
+  if(!linked){
+    if(CC_SYNC_POLL_TIMER!==null)clearInterval(CC_SYNC_POLL_TIMER);
+    CC_SYNC_POLL_TIMER=null;CC_SYNC_POLL_COUPLE='';
+    return;
+  }
+  if(CC_SYNC_POLL_TIMER!==null&&CC_SYNC_POLL_COUPLE===CC_CLOUD_STATE.coupleId)return;
+  if(CC_SYNC_POLL_TIMER!==null)clearInterval(CC_SYNC_POLL_TIMER);
+  CC_SYNC_POLL_COUPLE=CC_CLOUD_STATE.coupleId;
+  const tick=async()=>{
+    if(document.hidden||CC_SYNC_RUNNING||CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.coupleId!==CC_SYNC_POLL_COUPLE)return;
+    try{
+      const result=await ccSyncRun();
+      if(result&&!result.skipped){
+        CC_CLOUD_STATE={...CC_CLOUD_STATE,syncResult:result,syncError:''};
+        if(typeof render==='function'&&tab==='cfg')render();
+      }
+    }catch(error){
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,syncError:error&&error.message?error.message:'Falha na sincronização automática.'};
+      if(typeof render==='function'&&tab==='cfg')render();
+    }
+  };
+  CC_SYNC_POLL_TIMER=setInterval(tick,45000);
+  tick();
 }
