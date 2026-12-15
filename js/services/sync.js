@@ -481,9 +481,9 @@ function ccSyncReconcileDateQueue(){
   currentRecords.forEach(record=>{
     if(!['mood','cycle_history','libido'].includes(record.record_type))return;
     const id=ccSyncRecordId(record),serialized=JSON.stringify(record);
-    snapshot[id]=serialized;
+    const previousSnapshot=snapshot[id];
     const pending=outbox[id];
-    if(pending&&(pending.deleted||JSON.stringify(pending.data||{})!==JSON.stringify(record.data||{}))){
+    if(previousSnapshot!==serialized||(pending&&(pending.deleted||JSON.stringify(pending.data||{})!==JSON.stringify(record.data||{})))){
       outbox[id]={
         record_type:record.record_type,
         record_key:record.record_key,
@@ -492,6 +492,7 @@ function ccSyncReconcileDateQueue(){
         queued_at:Date.now()
       };
     }
+    snapshot[id]=serialized;
   });
 
   if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),snapshot)||
