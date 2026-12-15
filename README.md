@@ -28,6 +28,19 @@ A arquitetura planejada para QR Code, link, código e solicitação de acesso es
 
 As quatro formas usarão o mesmo mecanismo seguro de convite, com validade, uso único, confirmação dos participantes e limite de duas identidades por casal. Os dados só serão sincronizados depois da autorização do servidor.
 
+### Banco de dados
+
+A fundação inicial do Supabase foi implantada e versionada em `supabase/migrations/`:
+
+- `couples`: espaço compartilhado do casal.
+- `couple_members`: até duas identidades ativas, com controle de vaga e revogação.
+- `couple_invites`: hashes de convites; acesso direto pelo cliente bloqueado.
+- `couple_records`: registros compartilhados com revisão, autoria e exclusão lógica.
+- `couple_settings`: configurações compartilhadas.
+- `couple_audit`: trilha de autoria sem duplicar o conteúdo sensível.
+
+Todas as tabelas estão com RLS ativado. O aplicativo ainda não está conectado a essas tabelas; criação do casal, autenticação e fluxo de convites serão implementados nas próximas etapas.
+
 ## Como executar
 
 Abra `index.html` em um navegador ou publique o repositório em um serviço de hospedagem estática.
