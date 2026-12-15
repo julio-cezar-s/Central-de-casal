@@ -1,6 +1,6 @@
 # Arquitetura de conexão e sincronização do casal
 
- > **Status:** implementação em andamento. A fundação do banco, a RPC de criação do casal, a primeira integração de identidade anônima e a tabela privada de pedidos de entrada já estão implantadas. A emissão, validação e aprovação de convites ainda não estão ativas; sincronização também permanece desativada.
+ > **Status:** implementação em andamento. Fundação do banco, identidade anônima, pedidos privados, Edge Function autenticada de convites e controles iniciais na tela Opções já estão implantados. O fluxo precisa ser validado ao vivo com dois aparelhos; QR Code e sincronização dos registros ainda não estão ativos.
 
 ## 1. Objetivo e regras do produto
 
@@ -170,11 +170,11 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - Front-end: HTML, CSS e JavaScript Vanilla, com scripts tradicionais.
 - Persistência atual: localStorage na chave ciclo-v1.
 - Supabase: projeto ativo e saudável, PostgreSQL 17.
-- As sete tabelas atuais do schema `public` estão implantadas com RLS, além das cinco migrations versionadas no repositório.
+- As oito tabelas atuais do schema `public` estão implantadas com RLS e há dez migrations versionadas no repositório.
 - Anonymous Sign-Ins está habilitado no Supabase.
 - A tela Opções já carrega o cliente Supabase v2, permite criar/retomar a identidade anônima persistente e iniciar a criação do espaço pela RPC.
 - A RPC `public.create_couple()` está implantada e testada.
-- A tabela privada `couple_invite_requests` já está implantada; a emissão/validação de convites, a solicitação e aprovação via interface, recuperação de identidade, sincronização de registros, Realtime, fila offline e migração de `ciclo-v1` ainda não estão implementados.
+- As tabelas privadas `couple_invite_requests` e `couple_invite_attempt_limits` estão implantadas. A Edge Function `couple-invites` está ativa e a tela Opções já permite gerar convites temporários, solicitar entrada por código/link, listar pedidos, aprovar/recusar e cancelar. O fluxo real entre dois aparelhos ainda não foi validado. QR Code, recuperação de identidade, sincronização de registros, Realtime, fila offline e migração de `ciclo-v1` ainda não estão implementados.
 
 ## Referências técnicas oficiais
 
@@ -186,7 +186,7 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 
 ## 11. Implementação já implantada
 
-- As sete tabelas estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_invite_requests`, `couple_records`, `couple_settings` e `couple_audit`.
+- As oito tabelas estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_invite_requests`, `couple_invite_attempt_limits`, `couple_records`, `couple_settings` e `couple_audit`.
 - A função `public.create_couple()` cria o casal, associa a identidade autenticada como `owner` na vaga 1 e inicializa `couple_settings` em uma única transação.
 - A função obtém a identidade exclusivamente de `auth.uid()`; não aceita ID de usuário enviado pelo cliente.
 - Um bloqueio transacional por identidade e os índices únicos impedem criação concorrente de mais de um casal ativo pela mesma identidade.
@@ -200,3 +200,17 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - Antes da abertura pública, aplicar proteção contra abuso/CAPTCHA recomendada pela documentação do Supabase para criação de usuários anônimos.
 - Após habilitar Anonymous Sign-Ins, o Security Advisor passou a sinalizar as políticas RLS que se aplicam ao papel `authenticated`. Isso é esperado nesta arquitetura porque usuários anônimos do Supabase também recebem esse papel. A autorização efetiva continua condicionada a `private.is_active_couple_member(couple_id)`; uma identidade anônima sem vínculo foi testada e recebeu zero linhas em casais, membros, registros, configurações e auditoria, e sua tentativa de inserir registro foi bloqueada. A tabela de convites mantém política explícita de negação e não concede acesso direto ao cliente. O aviso do Advisor deve continuar sendo acompanhado, não simplesmente ignorado.
 
+
+## 12. Convites e pedidos de entrada já implantados
+
+- A Edge Function `couple-invites` está ativa no Supabase. Ela usa `createSupabaseContext` com autenticação de usuário; a verificação JWT do gateway fica desativada para compatibilidade com as chaves publishable atuais, mas a própria função valida a sessão antes de executar qualquer ação.
+- A chave administrativa é obtida apenas do contexto server-side do Supabase e nunca é enviada ao navegador.
+- Ações implementadas: `create_invite`, `request_join`, `list_requests`, `review_request` e `cancel_invite`.
+- Convites usam token aleatório de 256 bits e código numérico de oito dígitos, com validade de 30 minutos. O banco recebe apenas SHA-256 dos valores; texto puro é retornado uma vez ao aparelho responsável.
+- O código/token não concede acesso automaticamente. O segundo aparelho precisa estar autenticado e enviar pedido; a pessoa responsável precisa aprovar.
+- A busca de convite é limitada a dez tentativas por identidade em janela de 15 minutos. Esse limite não substitui CAPTCHA/anti-abuso na criação de identidades anônimas; isso deve ser configurado antes da divulgação pública.
+- A criação do pedido valida e bloqueia o convite dentro de uma RPC; cancelamento e aprovação usam a mesma ordem de bloqueio para evitar deadlocks.
+- A aprovação revalida status, expiração, identidade responsável, vínculo prévio e vaga disponível. A associação slot 2, consumo do convite e atualização do pedido ocorrem em uma única transação.
+- O cliente já exibe código, link, botão de cópia, formulário para código/link, pedidos pendentes e ações de aprovar/recusar/cancelar. QR Code visual ainda não foi adicionado.
+- Testes transacionais com identidades temporárias confirmaram aprovação, consumo do convite, cancelamento, recusa, idempotência do pedido e bloqueio da 11ª tentativa. Todos foram revertidos; não foram mantidos usuários, convites ou registros de teste.
+- A execução real da Edge Function com sessão autenticada e a conexão entre dois aparelhos ainda precisam ser testadas em ambiente real. A sincronização de registros permanece desligada.
