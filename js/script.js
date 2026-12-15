@@ -121,12 +121,6 @@ document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{graF=b.dataset.
 if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
 document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.ck;if(S.ck[k]===v)delete S.ck[k];else S.ck[k]=v;save();render();if(S.ck[k])toast('Humor registrado '+MOOD[v-1][0])});
 drawDsc();drawDlg();
-if(q('#fab'))q('#fab').onclick=()=>{hidden=true;askPin=false;render()};
-if(q('#dnow'))q('#dnow').onclick=()=>{hidden=true;askPin=false;render()};
-if(q('#dscT'))q('#dscT').onclick=()=>{const n=Date.now();hdTaps=n-hdT<700?hdTaps+1:1;hdT=n;if(hdTaps>=3){hdTaps=0;if(S.pin){askPin=true;render();const i=q('#dpin');if(i)i.focus()}else{hidden=false;render()}}};
-if(q('#dpin'))q('#dpin').onkeydown=e=>{if(e.key!=='Enter')return;const now=Date.now(),v=e.target.value;if(now<lkT){e.target.value='';return}if(S.pin&&hp(v,S.pin.s)===S.pin.h){hidden=false;askPin=false;lkN=0;render()}else{lkN++;if(lkN>=5){lkN=0;lkT=now+30000}e.target.value=''}};
-if(q('#dnm'))q('#dnm').oninput=e=>{S.dis.name=e.target.value.trim().slice(0,20);save();document.title=dName()};
-[['dfab','fab'],['dauto','auto'],['dnt','nt']].forEach(([i,k])=>{if(q('#'+i))q('#'+i).onchange=e=>{S.dis[k]=e.target.checked;save();if(k==='fab')render()}});
 if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())){S.since=v;save();render();toast('Contagem ajustada')}};
 document.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.lb,L=S.lib[k]||(S.lib[k]={});if(L[S.role]===v)delete L[S.role];else L[S.role]=v;if(!Object.keys(L).length)delete S.lib[k];save();render()});
 if(q('#lsh'))q('#lsh').onchange=e=>{S.libSh[S.role]=e.target.checked;save();render()};
@@ -147,5 +141,6 @@ bindCalendar();
 bindCycleRecords();
 bindWellbeingRecords();
 bindIntimacy();
+bindDiscreetMode();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;
