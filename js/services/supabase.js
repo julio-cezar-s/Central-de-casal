@@ -136,7 +136,9 @@ async function ccInviteAction(action,payload={}){
       couple_full:'O espaço já possui duas pessoas vinculadas.',
       rate_limit_unavailable:'Não foi possível verificar o limite de tentativas. Tente novamente.',
       invite_creation_failed:'Não foi possível gerar o convite. Tente novamente.',
-      request_not_created:'Não foi possível registrar o pedido. Verifique o convite e tente novamente.'
+      request_not_created:'Não foi possível registrar o pedido. Verifique o convite e tente novamente.',
+      last_member_cannot_leave:'O último participante não pode sair sozinho. Transfira o espaço antes.',
+      not_linked:'Este aparelho não está vinculado a um espaço.'
     };
     throw new Error(messages[code]||'Não foi possível concluir a operação ('+code+').');
   }
@@ -206,6 +208,13 @@ async function ccCancelInvite(inviteId){
   return CC_CLOUD_STATE;
 }
 
+async function ccLeaveCouple(){
+  if(CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId)throw new Error('Este aparelho não está vinculado a um espaço.');
+  await ccInviteAction('leave_couple');
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,invite:null,requests:[],requestStatus:'',requestId:'',error:''};
+  return CC_CLOUD_STATE;
+}
+
 function ccCloudPanel(){
   const s=CC_CLOUD_STATE;
   const requests=Array.isArray(s.requests)?s.requests:[];
@@ -252,6 +261,7 @@ function ccCloudPanel(){
       </div>
       ${requests.length?requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
     </div>`:''}
+    ${s.phase==='linked'?'<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px"><button class="ghost" id="cc-leave-couple" style="width:100%;color:var(--danger,#c44);border-color:var(--danger,#c44)">Desvincular este aparelho</button><p class="mini">Se o responsável sair, a outra pessoa assume a sala. Os registros e dados não serão apagados.</p></div>':''}
     ${s.phase==='connecting'||s.phase==='creating'?`<button class="ghost" disabled style="width:100%">Aguarde…</button>`:''}
     <p class="mini" style="margin:10px 0 0">A identidade é anônima e fica salva neste navegador/aparelho. Se os dados do navegador forem apagados ou o aparelho for perdido antes de configurar recuperação, essa identidade poderá ser perdida. Nenhum registro pessoal foi enviado ao banco nesta etapa.</p>
     ${s.phase==='linked'?`<p class="mini" style="margin:8px 0 0">O espaço já existe, mas a sincronização dos registros ainda não foi ativada.</p>`:''}
