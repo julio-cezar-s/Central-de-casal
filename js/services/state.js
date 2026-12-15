@@ -14,6 +14,13 @@ const parts=value.split('-').map(Number),date=new Date(parts[0],parts[1]-1,parts
 return date.getFullYear()===parts[0]&&date.getMonth()===parts[1]-1&&date.getDate()===parts[2];
 };
 if(!validDate(S.last)){const fallback=today();fallback.setDate(fallback.getDate()-11);S.last=iso(fallback)}
+const normalizeDate=value=>validDate(value)?value:S.last;
+S.ev=S.ev.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,type:'',sub:'',date:S.last,note:''},item,{date:normalizeDate(item.date)}));
+S.ag=S.ag.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,t:'ati',ti:'',date:S.last,end:'',h:'',done:false},item,{date:normalizeDate(item.date),end:item.end?normalizeDate(item.end):'',ti:typeof item.ti==='string'?item.ti:'',h:typeof item.h==='string'?item.h:''}));
+S.int=S.int.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,date:S.last,t:'',sub:'',r:0,tags:[],who:'',note:'',idea:''},item,{date:normalizeDate(item.date),tags:Array.isArray(item.tags)?item.tags.filter(value=>typeof value==='string'):[],r:Number.isInteger(Number(item.r))&&Number(item.r)>=0&&Number(item.r)<=5?Number(item.r):0}));
+S.dt=S.dt.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,t:'out',ti:'',date:S.last,rep:false},item,{date:normalizeDate(item.date),ti:typeof item.ti==='string'?item.ti:'',rep:!!item.rep}));
+S.ideas=S.ideas.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,c:'out',ti:'',note:'',who:'',done:false},item,{ti:typeof item.ti==='string'?item.ti:'',note:typeof item.note==='string'?item.note:'',who:typeof item.who==='string'?item.who:''}));
+S.rec=S.rec.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({id:0,from:'',txt:'',date:S.last,time:'12:00',seen:false},item,{txt:typeof item.txt==='string'?item.txt:'',date:normalizeDate(item.date),time:typeof item.time==='string'?item.time:'12:00'}));
 const cycle=Number(S.cycle);
 S.cycle=Number.isInteger(cycle)&&cycle>=21&&cycle<=45?cycle:28;
 const period=Number(S.period);
