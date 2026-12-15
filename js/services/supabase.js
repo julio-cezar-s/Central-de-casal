@@ -1,7 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:''};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:''};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -55,7 +55,8 @@ async function ccConnectIdentity(){
       invite:null,
       requests:[],
       requestStatus:'',
-      requestId:''
+      requestId:'',
+      joinInput:CC_CLOUD_STATE.joinInput||''
     };
     return CC_CLOUD_STATE;
   }catch(error){
@@ -192,10 +193,10 @@ function ccCloudPanel(){
     ${s.phase==='linked'?`<p class="mini">Identificador do espaço: ${esc(s.coupleId)}</p>`:''}
     ${s.error?`<p role="alert" style="color:var(--danger,#c44);margin:8px 0">${esc(s.error)}</p>`:''}
     ${s.phase==='idle'||s.phase==='error'?`<button class="cta" id="cc-connect" style="width:100%">Conectar este aparelho</button>`:''}
-    ${s.phase==='idle'||s.phase==='error'?`<div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px"><h3 style="margin:0 0 6px">Entrar em um espaço existente</h3><p class="mini">Primeiro toque em Conectar este aparelho. Depois da conexão, o campo será liberado para informar o código ou link.</p><label for="cc-invite-preview">Código ou link recebido</label><input id="cc-invite-preview" type="text" value="${esc(incomingToken)}" placeholder="Conecte o aparelho para continuar" disabled></div>`:''}`
+    ${s.phase==='idle'||s.phase==='error'?`<div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px"><h3 style="margin:0 0 6px">Entrar em um espaço existente</h3><p class="mini">Primeiro toque em Conectar este aparelho. Depois da conexão, o campo será liberado para informar o código ou link.</p><label for="cc-invite-preview">Código ou link recebido</label><input id="cc-invite-preview" type="text" value="${esc(s.joinInput||incomingToken)}" placeholder="Código de 8 dígitos ou link recebido"></div>`:''}`
     ${s.phase==='identity'?`<button class="cta" id="cc-create" style="width:100%">Criar espaço do casal</button>
       <label for="cc-invite-input" style="margin-top:14px">Entrar em um espaço existente</label>
-      <input id="cc-invite-input" type="text" autocomplete="off" maxlength="128" value="${esc(incomingToken)}" placeholder="Código de 8 dígitos ou link/token do convite">
+      <input id="cc-invite-input" type="text" autocomplete="off" maxlength="128" value="${esc(s.joinInput||incomingToken)}" placeholder="Código de 8 dígitos ou link/token do convite">
       <button class="ghost" id="cc-request-join" style="width:100%;margin-top:8px">Solicitar entrada</button>
       ${s.requestStatus==='pending'?`<p class="mini" role="status">Pedido enviado. Aguarde a aprovação de quem criou o convite.</p><button class="ghost" id="cc-check-request" style="width:100%;margin-top:6px">Verificar aprovação</button>`:''}
       ${s.requestStatus==='rejected'||s.requestStatus==='canceled'?`<p class="mini" role="status">O pedido foi ${s.requestStatus==='rejected'?'recusado':'cancelado'}. Você pode usar outro convite.</p>`:''}`:''}
