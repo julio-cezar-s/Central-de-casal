@@ -1,0 +1,16 @@
+const DAY=864e5,MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SINT=[['🤕','Dor de cabeça'],['😣','Estresse'],['🩸','Cólica'],['😴','Cansaço'],['🎈','Inchaço'],['😢','Choro fácil'],['😠','Irritação'],['🍫','Desejo de doce']];
+const DICA={'Dor de cabeça':'Ofereça água, um ambiente com pouca luz e silêncio.','Estresse':'Pergunte se ela quer conversar ou prefere um tempo sozinha.','Cólica':'Bolsa de água quente e um chá ajudam. Se precisar, ofereça-se para ir à farmácia.','Cansaço':'Ajude com as tarefas do dia e deixe-a descansar.','Inchaço':'Evite comentários sobre o corpo e ofereça algo leve para comer.','Choro fácil':'Escute com carinho, sem tentar resolver tudo.','Irritação':'Respire fundo, tenha paciência e dê espaço se ela pedir.','Desejo de doce':'Leve o doce favorito dela. 🍫'};
+const SB=[['🤕','Dor de cabeça'],['🦴','Dor nas costas'],['💪','Dor muscular'],['😣','Estresse'],['😰','Ansiedade'],['😴','Cansaço'],['🌙','Sono ruim'],['😠','Irritação'],['😔','Tristeza']];
+const MOT=['Trabalho','Faculdade','Dinheiro','Família','Relacionamento','Saúde','Sono','Outro'];
+const NEC=[['🤗','Um abraço','Dê um abraço apertado e fique um pouco junto.'],['💬','Conversar','Escute sem interromper e sem tentar resolver tudo.'],['🤫','Espaço e silêncio','Dê um tempo sozinho a ele e volte a conversar depois.'],['💞','Carinho','Um gesto de carinho já ajuda.'],['🤝','Ajuda com algo','Pergunte no que você pode ajudar.'],['⏰','Tempo juntos','Separe um tempo só para vocês dois.'],['🎁','Uma surpresa','Um bilhete ou um mimo simples já alegra.'],['📞','Uma ligação','Ligue só para saber como ele está.']];
+const RT={ele:['hoje','cal','al'],ela:['hoje','cal','sint','dele','reg','aj'],eu:['meu','hist']};
+RT.ele.push('meu','hist','gra','ide','int','cfg');RT.eu.push('cfg');RT.ela.splice(5,0,'gra','ide','int');
+const EV=[['sex','💕','Relação sexual'],['pil','💊','Tomei a pílula'],['esq','⏳','Esqueci a pílula'],['dia','🚨','Pílula do dia seguinte'],['san','🩸','Sangramento fora de época'],['doe','🤒','Doença ou febre'],['rem','💉','Remédio novo'],['est','😣','Estresse forte'],['via','✈️','Viagem ou mudança de rotina'],['son','🌙','Sono desregulado'],['tes','🧪','Teste de gravidez']];
+const SUBS={sex:['Com camisinha','Sem proteção','Outro método'],tes:['Negativo','Positivo']};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d.getDate()+' de '+MESES[d.getMonth()];
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
