@@ -20,8 +20,11 @@ function ccSupabase(){
   });
   if(!CC_SUPABASE_AUTH_SUBSCRIPTION){
     const {data}=CC_SUPABASE_CLIENT.auth.onAuthStateChange((event,session)=>{
-      if(event!=='SIGNED_OUT')return;
-      // A interface e o polling não podem continuar tratando a sessão encerrada como vinculada.
+      const signedOut=event==='SIGNED_OUT';
+      const identityChanged=event==='SIGNED_IN'&&CC_CLOUD_STATE.phase==='linked'&&
+        !!CC_CLOUD_STATE.userId&&!!session&&!!session.user&&session.user.id!==CC_CLOUD_STATE.userId;
+      if(!signedOut&&!identityChanged)return;
+      // Uma sessão encerrada ou substituída invalida o vínculo mantido apenas em memória.
       CC_CLOUD_FLOW_ID++;
       CC_CLOUD_STATE={
         ...CC_CLOUD_STATE,
@@ -30,7 +33,8 @@ function ccSupabase(){
         devices:[],deviceName:'',syncResult:null,syncError:'',error:'',
         joinInput:CC_CLOUD_STATE.joinInput||''
       };
-      if(typeof render==='function')render();
+      // Sai do callback do Auth antes de renderizar e iniciar qualquer consulta.
+      setTimeout(()=>{if(typeof render==='function')render()},0);
     });
     CC_SUPABASE_AUTH_SUBSCRIPTION=data&&data.subscription?data.subscription:null;
   }
