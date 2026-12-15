@@ -1,6 +1,6 @@
 /* Motor de cálculos do ciclo menstrual.
  * Responsabilidade: estimativas, histórico, fases, padrões e classificações do ciclo.
- * Dependências globais: S (estado inicializado em js/script.js), DAY, iso, parse, today, addD.
+ * Dependências globais: S (estado inicializado em js/script.js), DAY, iso, parse, today, addD, save.
  * Este módulo não renderiza telas nem registra eventos de interface.
  */
 const FX={est:2,doe:3,rem:2,via:2,son:1,esq:3,dia:3};
@@ -31,3 +31,8 @@ function nextPeriod(){const l=parse(S.last),h=shiftOf(l);return addD(l,S.cycle+h
 const col=k=>k==='p'?'var(--per)':k==='o'?'var(--ovu)':k==='f'?'var(--fer)':'var(--ln)';
 
 function syncAutoCycle(){if(!S.auto)return;const st=stats();if(st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
+
+function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last||S.hist.includes(d))return 'dup';
+if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d}
+else S.hist.push(d);
+syncAutoCycle();save();return 'ok'}
