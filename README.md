@@ -9,7 +9,8 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/core/`: constantes e configuração central.
 - `js/utils/`: funções utilitárias e acesso ao DOM.
 - `js/services/`: persistência local, estado, notificações, feedback, diagnóstico, tema, ciclo de vida e conexão Supabase.
-- `js/script.js`: lógica principal da interface.
+- `js/features/onboarding/onboarding.js`: fluxo de boas-vindas, configuração inicial, validação e gravação dos dados do onboarding.
+- `js/script.js`: controlador principal da aplicação e funcionalidades ainda em processo de modularização.
 
 ## Tecnologias
 
