@@ -123,7 +123,9 @@ function ccSyncQueueState(state){
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
   const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.libidoShareEnabled===true);
   if(!canShareLibido){
-    Object.keys(outbox).forEach(id=>{if(outbox[id]&&outbox[id].record_type==='libido')delete outbox[id]});
+    let removedLibidoPending=false;
+    Object.keys(outbox).forEach(id=>{if(outbox[id]&&outbox[id].record_type==='libido'){delete outbox[id];removedLibidoPending=true}});
+    if(removedLibidoPending&&!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox))throw new Error('O consentimento foi atualizado, mas não foi possível limpar a fila pendente de libido. A fila foi preservada para nova tentativa.');
   }
   if(cloud&&cloud.phase==='linked'&&!ccSyncImportApproved()){
     const baseline={};
