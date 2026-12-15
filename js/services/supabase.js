@@ -110,9 +110,14 @@ async function ccRequestJoin(value){
   if(CC_CLOUD_STATE.coupleId)throw new Error('Este aparelho já está vinculado a um espaço.');
   const raw=String(value||'').trim();
   if(!raw)throw new Error('Informe o código ou abra o link de convite.');
-  const result=/^\\d{8}$/.test(raw)
-    ?await ccInviteAction('request_join',{code:raw})
-    :await ccInviteAction('request_join',{token:raw});
+  let candidate=raw;
+  try{
+    const parsed=new URL(raw,location.href);
+    candidate=parsed.searchParams.get('convite')||raw;
+  }catch(error){}
+  const result=/^\\d{8}$/.test(candidate)
+    ?await ccInviteAction('request_join',{code:candidate})
+    :await ccInviteAction('request_join',{token:candidate});
   CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',error:''};
   return result;
 }
