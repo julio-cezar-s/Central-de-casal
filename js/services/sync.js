@@ -122,6 +122,18 @@ function ccSyncQueueState(state){
   const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
   const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.libidoShareEnabled===true);
+  if(canShareLibido){
+    Object.keys(outbox).forEach(id=>{
+      const pending=outbox[id];
+      if(pending&&pending.record_type==='libido'&&(!pending.data||pending.data.role!==cloud.personRole))delete outbox[id];
+    });
+    Object.keys(snapshot).forEach(id=>{
+      if(!id.startsWith('libido:'))return;
+      let previous=null;
+      try{previous=JSON.parse(snapshot[id])}catch(error){}
+      if(!previous||!previous.data||previous.data.role!==cloud.personRole)delete snapshot[id];
+    });
+  }
   if(!canShareLibido){
     let removedLibidoPending=false;
     Object.keys(outbox).forEach(id=>{if(outbox[id]&&outbox[id].record_type==='libido'){delete outbox[id];removedLibidoPending=true}});
