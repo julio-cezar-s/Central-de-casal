@@ -20,7 +20,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 
 A aplicação ainda funciona com armazenamento local no aparelho. A integração com Supabase, a autenticação individual, a conexão entre duas pessoas e a sincronização ainda estão em desenvolvimento. Não há migração automática dos dados locais.
 
-O projeto Supabase está ativo, mas a inspeção de 15/12/2026 confirmou que ainda não existem tabelas, migrations ou Edge Functions implantadas para a aplicação.
+O projeto Supabase está ativo. A fundação do banco e a operação segura de criação do espaço do casal já foram implantadas e testadas.
 
 ## Conexão e sincronização
 
@@ -30,7 +30,7 @@ As quatro formas usarão o mesmo mecanismo seguro de convite, com validade, uso 
 
 ### Banco de dados
 
-A fundação inicial do Supabase foi implantada e versionada em `supabase/migrations/`:
+A fundação do Supabase e a RPC atômica de criação do casal foram implantadas e versionadas em `supabase/migrations/`:
 
 - `couples`: espaço compartilhado do casal.
 - `couple_members`: até duas identidades ativas, com controle de vaga e revogação.
@@ -39,7 +39,7 @@ A fundação inicial do Supabase foi implantada e versionada em `supabase/migrat
 - `couple_settings`: configurações compartilhadas.
 - `couple_audit`: trilha de autoria sem duplicar o conteúdo sensível.
 
-Todas as tabelas estão com RLS ativado. O aplicativo ainda não está conectado a essas tabelas; criação do casal, autenticação e fluxo de convites serão implementados nas próximas etapas.
+Todas as tabelas estão com RLS ativado. A RPC `public.create_couple()` cria o espaço, registra o primeiro participante como responsável e inicializa as configurações em uma única transação. O aplicativo ainda não está conectado ao Supabase: autenticação anônima, interface de criação do casal, convites e sincronização permanecem nas próximas etapas.
 
 ## Como executar
 
