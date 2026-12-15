@@ -594,7 +594,7 @@ function ccSyncResolveConflict(id,choice){
   return {choice,remaining:Object.keys(conflicts).length};
 }
 
-let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false;
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_RETRY_ONLINE=false;
 function ccSyncEnsurePolling(){
   const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
@@ -622,6 +622,15 @@ function ccSyncEnsurePolling(){
       if(!stillSameLink())return;
       CC_CLOUD_STATE={...CC_CLOUD_STATE,syncError:error&&error.message?error.message:'Falha na sincronização automática.'};
       if(typeof render==='function'&&tab==='cfg')render();
+    }finally{
+      // Se a internet voltou enquanto uma tentativa anterior ainda terminava,
+      // agenda uma nova tentativa assim que a trava de concorrência for liberada.
+      if(CC_SYNC_RETRY_ONLINE){
+        CC_SYNC_RETRY_ONLINE=false;
+        if(!document.hidden&&stillSameLink()){
+          setTimeout(()=>{if(typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK()},0);
+        }
+      }
     }
   };
   CC_SYNC_POLL_TICK=tick;
@@ -633,6 +642,7 @@ function ccSyncEnsurePolling(){
   }
   if(!CC_SYNC_ONLINE_BOUND){
     window.addEventListener('online',()=>{
+      if(CC_SYNC_RUNNING){CC_SYNC_RETRY_ONLINE=true;return}
       if(typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
     });
     CC_SYNC_ONLINE_BOUND=true;
