@@ -115,7 +115,8 @@ function ccSyncQueueState(state){
     const old=outbox[id];
     const split=id.indexOf(':');
     if(split<1)return;
-    outbox[id]={record_type:id.slice(0,split),record_key:id.slice(split+1),data:null,deleted:true,queued_at:Date.now()};
+    const previous=typeof snapshot[id]==='string'?(()=>{try{return JSON.parse(snapshot[id])}catch(error){return null}})():null;
+    outbox[id]={record_type:id.slice(0,split),record_key:id.slice(split+1),data:previous&&previous.data&&typeof previous.data==='object'?previous.data:{},deleted:true,queued_at:Date.now()};
   });
   if(!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox))throw new Error('Não foi possível gravar a fila local de sincronização.');
   if(!ccSyncWriteJson(CC_SYNC_SNAPSHOT_STORAGE,current))throw new Error('Não foi possível atualizar o estado local da fila de sincronização.');
@@ -192,7 +193,7 @@ async function ccSyncPush(){
     const queuedAt=pending.queued_at;
     try{
       const remote=await ccSyncFetchOne(client,coupleId,pending);
-      const payload={data:pending.deleted?{}:pending.data,deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
+      const payload={data:pending.data&&typeof pending.data==='object'&&!Array.isArray(pending.data)?pending.data:{},deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
       if(!remote){
         if(pending.deleted){ccSyncAcknowledge(id,queuedAt,0);results.sent++;continue}
         const {data,error}=await client.from('couple_records')
@@ -211,12 +212,17 @@ async function ccSyncPush(){
       if(localData&&localDeleted){
         ccSyncAcknowledge(id,queuedAt,remote.revision);results.sent++;continue;
       }
+      const knownRevisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+      const expectedRevision=Number(knownRevisions[id]);
+      if(!Number.isInteger(expectedRevision)||expectedRevision<1||expectedRevision!==Number(remote.revision)){
+        ccSyncMarkConflict(id,pending,remote,'remote_changed_since_last_pull',queuedAt);results.conflicts++;continue;
+      }
       const {data,error}=await client.from('couple_records')
         .update(payload)
         .eq('couple_id',coupleId)
         .eq('record_type',pending.record_type)
         .eq('record_key',pending.record_key)
-        .eq('revision',remote.revision)
+        .eq('revision',expectedRevision)
         .select('revision').maybeSingle();
       if(error)throw error;
       if(!data){
@@ -239,12 +245,17 @@ async function ccSyncPush(){
 async function ccSyncPull(){
   const {client,coupleId}=await ccSyncRequireMembership();
   const types=Object.values(CC_SYNC_RECORD_TYPES);
-  const {data,error}=await client.from('couple_records')
-    .select('record_type,record_key,data,revision,deleted_at,updated_at')
-    .eq('couple_id',coupleId).in('record_type',types)
-    .order('updated_at',{ascending:true});
-  if(error)throw error;
-  const rows=Array.isArray(data)?data:[];
+  const rows=[];
+  for(let offset=0;;offset+=500){
+    const {data,error}=await client.from('couple_records')
+      .select('record_type,record_key,data,revision,deleted_at,updated_at')
+      .eq('couple_id',coupleId).in('record_type',types)
+      .order('updated_at',{ascending:true}).range(offset,offset+499);
+    if(error)throw error;
+    const page=Array.isArray(data)?data:[];
+    rows.push(...page);
+    if(page.length<500)break;
+  }
   const remote={};
   const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
   rows.forEach(row=>{
@@ -327,16 +338,16 @@ function ccSyncApplyRemote(state){
       }
     }else if(type==='mood'){
       const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
-      if(deleted)delete state.ck[data.date||''];
+      if(deleted){const date=data.date||Object.keys(keys).find(key=>key.startsWith('ck:')&&keys[key]===row.record_key)?.slice(3);if(date)delete state.ck[date];}
       else if(data.date&&data.value)state.ck[data.date]=data.value;
     }else if(type==='cycle_history'){
       const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
-      if(deleted)state.hist=(Array.isArray(state.hist)?state.hist:[]).filter(date=>date!==data.date);
+      if(deleted){const date=data.date||Object.keys(keys).find(key=>key.startsWith('hist:')&&keys[key]===row.record_key)?.slice(5);if(date)state.hist=(Array.isArray(state.hist)?state.hist:[]).filter(value=>value!==date);}
       else if(data.date&&!state.hist.includes(data.date))state.hist.push(data.date);
     }else if(type==='libido'){
       const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
       if(!state.lib||typeof state.lib!=='object'||Array.isArray(state.lib))state.lib={};
-      if(deleted){if(state.lib[data.date]){delete state.lib[data.date][data.role];if(!Object.keys(state.lib[data.date]).length)delete state.lib[data.date]}}
+      if(deleted){let date=data.date,role=data.role;if(!date||!role){const entry=Object.entries(keys).find(([key,value])=>key.startsWith('lib:')&&value===row.record_key);if(entry){const parts=entry[0].split(':');role=parts[1];date=parts.slice(2).join(':')}}if(date&&role&&state.lib[date]){delete state.lib[date][role];if(!Object.keys(state.lib[date]).length)delete state.lib[date]}}
       else{state.lib[data.date]=state.lib[data.date]||{};state.lib[data.date][data.role]=data.value}
     }
   });
