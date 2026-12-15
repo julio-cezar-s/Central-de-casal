@@ -8,7 +8,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `css/base/`, `css/components/` e `css/pages/`: estilos organizados por responsabilidade.
 - `js/core/`: constantes e configuração central.
 - `js/utils/`: funções utilitárias e acesso ao DOM.
-- `js/services/`: persistência local, estado, notificações, feedback, diagnóstico, tema, ciclo de vida e conexão Supabase.
+- `js/services/`: persistência local, estado, notificações, lembretes, feedback, diagnóstico, tema, ciclo de vida e conexão Supabase.
 - `js/features/onboarding/onboarding.js`: fluxo de boas-vindas, configuração inicial, validação e gravação dos dados do onboarding.
 - `js/features/cycle/cycle-engine.js`: cálculos do ciclo, histórico, fases, previsões, variação e padrões dos registros.
 - `js/features/calendar/calendar.js`: renderização do calendário, navegação mensal, agenda de atividades e datas especiais.
@@ -18,6 +18,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/features/wellbeing/partner-wellbeing.js`: telas de bem-estar do parceiro e histórico dos registros.
 - `js/features/intimacy/intimacy.js`: apresentação da área de intimidade, proteção visual por PIN e resumo de libido dos últimos sete dias.
 - `js/features/privacy/discreet-mode.js`: apresentação do modo discreto e da tela neutra; estado e eventos permanecem no controlador.
+- `js/services/reminders.js`: avaliação dos lembretes de ciclo, humor, pílula, datas especiais, atividades e novidades do parceiro; a entrega permanece integrada ao controlador.
 - `js/script.js`: controlador principal da aplicação e funcionalidades ainda em processo de modularização.
 
 ## Tecnologias
