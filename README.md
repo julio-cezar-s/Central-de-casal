@@ -12,7 +12,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 - `js/features/onboarding/onboarding.js`: fluxo de boas-vindas, configuração inicial, validação e gravação dos dados do onboarding.
 - `js/features/cycle/cycle-engine.js`: cálculos do ciclo, histórico, fases, previsões, variação, padrões dos registros e atualização da duração automática.
 - `js/features/cycle/cycle-views.js`: apresentação da tela Hoje, ajustes, histórico dos ciclos, previsões, avisos, registros pessoais, diálogo de início e contagem de dias juntos.
-- `js/features/calendar/calendar.js`: renderização do calendário, navegação mensal, agenda de atividades e datas especiais.
+- `js/features/calendar/calendar.js`: renderização e eventos do calendário, navegação mensal, seleção de dias, agenda de atividades e datas especiais.
 - `js/features/couple/couple-notes.js`: modelos e exibição de recados, eventos de envio, visualização e exclusão; lista de ideias e eventos de adicionar, filtrar, concluir, excluir e agendar ideias.
 - `js/features/wellbeing/suggestions.js`: sugestões de apoio e bem-estar a partir dos registros.
 - `js/features/wellbeing/mood-patterns.js`: apresentação de sintomas e alertas, check-in de humor, histórico, padrões por fase do ciclo e análise da libido por fase.

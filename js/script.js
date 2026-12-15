@@ -128,14 +128,6 @@ if(q('#rbt'))q('#rbt').onclick=async()=>{if(!('Notification'in window)){toast('E
 if(q('#au'))q('#au').onchange=e=>{if(e.target.checked&&stats().n<2){e.target.checked=false;toast('Registre pelo menos 2 intervalos válidos para ativar a média automática');return}S.auto=e.target.checked;syncAutoCycle();save();render()};
 if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){toast('Escolha uma data até hoje');return}if(S.hist.includes(v)||v===S.last){toast('Esse início já está registrado');return}S.hist.push(v);syncAutoCycle();save();render();toast('Ciclo adicionado')};
 document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const d=b.dataset.hd;if(!S.hist.includes(d))return;if(!confirm('Remover o início de '+fd(d)+' do histórico? Isso recalculará a média e poderá alterar as previsões.'))return;S.hist=S.hist.filter(x=>x!==d);syncAutoCycle();save();render();toast('Registro removido; média e previsões atualizadas.')});
-document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selD=b.dataset.day;agE='';render();const h=document.getElementById('agp');if(h)h.scrollIntoView({behavior:'smooth',block:'nearest'})});
-document.querySelectorAll('[data-agt]').forEach(b=>b.onclick=()=>{agT=b.dataset.agt;render()});
-if(q('#agti'))q('#agti').oninput=e=>{agTi=e.target.value};
-if(q('#agte'))q('#agte').onchange=e=>{agE=e.target.value};
-if(q('#agth'))q('#agth').onchange=e=>{agH=e.target.value};
-if(q('#agsave'))q('#agsave').onclick=()=>{const ti=agTi.trim();if(!ti){toast('Escreva o que é');return}const e=agT==='via'&&agE&&agE>=selD?agE:'';S.ag.push({id:Date.now(),t:agT,ti,date:selD,end:e,h:agT==='via'?'':agH,done:false});save();agTi='';agE='';agH='';render();toast('Adicionado ao calendário')};
-document.querySelectorAll('[data-agd]').forEach(b=>b.onclick=()=>{const x=S.ag.find(y=>String(y.id)===b.dataset.agd);if(x){x.done=!x.done;save();render()}});
-document.querySelectorAll('[data-agx]').forEach(b=>b.onclick=()=>{S.ag=S.ag.filter(y=>String(y.id)!==b.dataset.agx);save();render()});
 if(q('#mn'))q('#mn').onclick=()=>{menuOpen=!menuOpen;render()};
 if(q('#ov'))q('#ov').onclick=()=>{menuOpen=false;render()};
 if(q('#sw2'))q('#sw2').onclick=()=>{if(S.setup)return;S.role=null;menuOpen=false;save();render()};
@@ -155,12 +147,6 @@ if(q('#lkfg'))q('#lkfg').onclick=()=>{if(!confirm('Apagar TODOS os momentos da a
 if(q('#pset'))q('#pset').onclick=()=>{const v=q('#pn').value;if(!/^\d{4,6}$/.test(v)){toast('Use de 4 a 6 números');return}const sl=Math.random().toString(36).slice(2,8);S.pin={s:sl,h:hp(v,sl)};intOk=true;save();render();toast('PIN salvo 🔒')};
 if(q('#prem'))q('#prem').onclick=()=>{S.pin=null;save();render();toast('PIN removido')};
 if(q('#plock'))q('#plock').onclick=()=>{intOk=false;render()};
-document.querySelectorAll('[data-dtt]').forEach(b=>b.onclick=()=>{dTp=b.dataset.dtt;render()});
-if(q('#dtn'))q('#dtn').oninput=e=>{dTn=e.target.value};
-if(q('#dtd'))q('#dtd').onchange=e=>{dD=e.target.value};
-if(q('#dtr'))q('#dtr').onchange=e=>{dR=e.target.checked};
-if(q('#dtsave'))q('#dtsave').onclick=()=>{const ti=dTn.trim();if((dTp==='niv'||dTp==='out')&&!ti){toast('Escreva o nome');return}if(!dD){toast('Escolha a data');return}S.dt.push({id:Date.now(),t:dTp,ti,date:dD,rep:dTp==='out'?dR:true});save();dTn='';dD='';render();toast('Data salva 🎉')};
-document.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=()=>{S.dt=S.dt.filter(x=>String(x.id)!==b.dataset.dtx);save();render()});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();scrollTo(0,0)});
 document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{graF=b.dataset.gf;render()});
 if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
@@ -188,5 +174,6 @@ if(!S.setup)document.querySelectorAll('#app input').forEach(i=>i.onkeydown=e=>{i
 if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
 bindCoupleNotes();
 bindCoupleIdeas();
+bindCalendar();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;

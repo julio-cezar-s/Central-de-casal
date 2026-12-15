@@ -32,3 +32,22 @@ const ad=new Set(S.alerts.map(a=>a.date)),ed=new Set(S.role==='ela'?S.ev.filter(
 for(let d=1;d<=dias;d++){const dt=new Date(y,m,d),I=info(dt),k=kind(I.n,I.pre),s=iso(dt);h+=`<div data-day="${s}" class="${k} ${s===t?'t':''} ${s===selD?'sd':''} ${wset.has(s)?'w':''} ${ad.has(s)?'a':''} ${ed.has(s)?'e':''}">${d}${agMk(s)}</div>`}
 return `<h1>Calendário</h1><p class="sub">${cycleEstimateBasis()}</p><div class="mh"><button id="pv" aria-label="Mês anterior">‹</button><h2 style="margin:0">${MESES[m]} ${y}</h2><button id="nx" aria-label="Próximo mês">›</button></div><div class="cal">${h}</div>
 <div class="leg"><span><i style="background:var(--rose)"></i>Menstruação</span><span><i style="background:color-mix(in srgb,var(--sage) 45%,var(--bg))"></i>Janela fértil estimada</span><span><i style="background:var(--sage)"></i>Ovulação estimada</span><span><i style="background:repeating-linear-gradient(135deg,rgba(217,58,75,.5) 0 3px,transparent 3px 6px);border:1px solid var(--ln)"></i>Início possível</span><span><i style="background:var(--lil)"></i>Teve alerta</span>${S.role==='ela'?'<span><i style="background:var(--ink)"></i>Registro seu</span>':''}<span><i style="background:var(--pl)"></i>Agenda</span><span><i style="background:#d6479a"></i>Data especial</span></div>`+vAg()+vDt()}
+
+
+function bindCalendar(){
+const q=s=>document.querySelector(s);
+document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selD=b.dataset.day;agE='';render();const h=document.getElementById('agp');if(h)h.scrollIntoView({behavior:'smooth',block:'nearest'})});
+document.querySelectorAll('[data-agt]').forEach(b=>b.onclick=()=>{agT=b.dataset.agt;render()});
+if(q('#agti'))q('#agti').oninput=e=>{agTi=e.target.value};
+if(q('#agte'))q('#agte').onchange=e=>{agE=e.target.value};
+if(q('#agth'))q('#agth').onchange=e=>{agH=e.target.value};
+if(q('#agsave'))q('#agsave').onclick=()=>{const ti=agTi.trim();if(!ti){toast('Escreva o que é');return}const e=agT==='via'&&agE&&agE>=selD?agE:'';S.ag.push({id:Date.now(),t:agT,ti,date:selD,end:e,h:agT==='via'?'':agH,done:false});save();agTi='';agE='';agH='';render();toast('Adicionado ao calendário')};
+document.querySelectorAll('[data-agd]').forEach(b=>b.onclick=()=>{const x=S.ag.find(y=>String(y.id)===b.dataset.agd);if(x){x.done=!x.done;save();render()}});
+document.querySelectorAll('[data-agx]').forEach(b=>b.onclick=()=>{S.ag=S.ag.filter(y=>String(y.id)!==b.dataset.agx);save();render()});
+document.querySelectorAll('[data-dtt]').forEach(b=>b.onclick=()=>{dTp=b.dataset.dtt;render()});
+if(q('#dtn'))q('#dtn').oninput=e=>{dTn=e.target.value};
+if(q('#dtd'))q('#dtd').onchange=e=>{dD=e.target.value};
+if(q('#dtr'))q('#dtr').onchange=e=>{dR=e.target.checked};
+if(q('#dtsave'))q('#dtsave').onclick=()=>{const ti=dTn.trim();if((dTp==='niv'||dTp==='out')&&!ti){toast('Escreva o nome');return}if(!dD){toast('Escolha a data');return}S.dt.push({id:Date.now(),t:dTp,ti,date:dD,rep:dTp==='out'?dR:true});save();dTn='';dD='';render();toast('Data salva 🎉')};
+document.querySelectorAll('[data-dtx]').forEach(b=>b.onclick=()=>{S.dt=S.dt.filter(x=>String(x.id)!==b.dataset.dtx);save();render()});
+}
