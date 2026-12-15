@@ -129,7 +129,7 @@ async function ccRequestJoin(value){
     const parsed=new URL(raw,location.href);
     candidate=parsed.searchParams.get('convite')||raw;
   }catch(error){}
-  const result=/^\\d{8}$/.test(candidate)
+  const result=/^\d{8}$/.test(candidate)
     ?await ccInviteAction('request_join',{code:candidate})
     :await ccInviteAction('request_join',{token:candidate});
   CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',requestId:result.request_id||CC_CLOUD_STATE.requestId,error:''};
