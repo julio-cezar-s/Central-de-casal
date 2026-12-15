@@ -279,6 +279,8 @@ document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div
 let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=hh;bind()}
 function bind(){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(S.setup)return;S.role=b.dataset.r;tab=S.role==='eu'?'meu':'hoje';save();render()});const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{if(S.setup)return;S.role=null;save();render()};const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;menuOpen=false;render();scrollTo(0,0)});
 const q=s=>document.querySelector(s);
+const ccJoinPreview=q('#cc-invite-preview');
+if(ccJoinPreview)ccJoinPreview.oninput=e=>{CC_CLOUD_STATE={...CC_CLOUD_STATE,joinInput:e.target.value};};
 const ccQr=q('#cc-invite-qr');
 if(ccQr){
   const fallback=q('#cc-qr-fallback');
