@@ -86,6 +86,17 @@ Deno.serve(async (req: Request) => {
       return reply(409, { error: "couple_unavailable" });
     }
 
+    const { data: secondMember, error: secondMemberError } = await admin
+      .from("couple_members")
+      .select("user_id")
+      .eq("couple_id", member.couple_id)
+      .eq("slot", 2)
+      .is("revoked_at", null)
+      .maybeSingle();
+
+    if (secondMemberError) return reply(503, { error: "membership_check_failed" });
+    if (secondMember) return reply(409, { error: "couple_full" });
+
     const token = randomToken();
     const code = randomCode();
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
