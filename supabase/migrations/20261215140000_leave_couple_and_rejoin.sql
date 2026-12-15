@@ -110,11 +110,31 @@ as $function$
 declare
   v_request public.couple_invite_requests%rowtype;
   v_invite public.couple_invites%rowtype;
+  v_invite_id uuid;
   v_couple_status text;
   v_member_count integer;
 begin
   if p_request_id is null or p_actor_id is null or p_approve is null then
     raise exception 'invalid_request' using errcode = '22023';
+  end if;
+
+  select r.invite_id
+    into v_invite_id
+    from public.couple_invite_requests r
+   where r.id = p_request_id;
+
+  if not found then
+    raise exception 'request_unavailable' using errcode = 'P0002';
+  end if;
+
+  select i.*
+    into v_invite
+    from public.couple_invites i
+   where i.id = v_invite_id
+   for update;
+
+  if not found then
+    raise exception 'invite_unavailable' using errcode = 'P0002';
   end if;
 
   select r.*
@@ -123,18 +143,8 @@ begin
    where r.id = p_request_id
    for update;
 
-  if not found or v_request.status <> 'pending' then
+  if not found or v_request.status <> 'pending' or v_request.invite_id <> v_invite.id then
     raise exception 'request_unavailable' using errcode = 'P0002';
-  end if;
-
-  select i.*
-    into v_invite
-    from public.couple_invites i
-   where i.id = v_request.invite_id
-   for update;
-
-  if not found then
-    raise exception 'invite_unavailable' using errcode = 'P0002';
   end if;
 
   perform pg_catalog.pg_advisory_xact_lock(
