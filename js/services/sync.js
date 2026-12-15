@@ -263,7 +263,12 @@ async function ccSyncPull(){
     const id=row.record_type+':'+row.record_key;
     remote[id]=row;
     if(Number.isInteger(Number(row.revision))&&Number(row.revision)>0)revisions[id]=Number(row.revision);
+    const recordData=row.data&&typeof row.data==='object'?row.data:{};
+    if(row.record_type==='mood'&&ccSyncDate(recordData.date))keys['ck:'+recordData.date]=row.record_key;
+    if(row.record_type==='cycle_history'&&ccSyncDate(recordData.date))keys['hist:'+recordData.date]=row.record_key;
+    if(row.record_type==='libido'&&ccSyncDate(recordData.date)&&['ela','ele'].includes(recordData.role))keys['lib:'+recordData.role+':'+recordData.date]=row.record_key;
   });
+  if(!ccSyncWriteJson(CC_SYNC_KEYS_STORAGE,keys))throw new Error('Não foi possível atualizar as chaves remotas recebidas.');
   if(!ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions))throw new Error('Não foi possível salvar as revisões recebidas.');
   if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote))throw new Error('Não foi possível salvar a cópia remota recebida.');
   return {received:Object.keys(remote).length,deleted:rows.filter(row=>!!row.deleted_at).length};
@@ -337,15 +342,15 @@ function ccSyncApplyRemote(state){
         list.push(Object.assign({id:row.record_key,_ccSyncId:row.record_key},data));
       }
     }else if(type==='mood'){
-      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      const data=ccSyncSafeRemoteData(type,row.data)||{};
       if(deleted){const date=data.date||Object.keys(keys).find(key=>key.startsWith('ck:')&&keys[key]===row.record_key)?.slice(3);if(date)delete state.ck[date];}
       else if(data.date&&data.value)state.ck[data.date]=data.value;
     }else if(type==='cycle_history'){
-      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      const data=ccSyncSafeRemoteData(type,row.data)||{};
       if(deleted){const date=data.date||Object.keys(keys).find(key=>key.startsWith('hist:')&&keys[key]===row.record_key)?.slice(5);if(date)state.hist=(Array.isArray(state.hist)?state.hist:[]).filter(value=>value!==date);}
       else if(data.date&&!state.hist.includes(data.date))state.hist.push(data.date);
     }else if(type==='libido'){
-      const data=ccSyncSafeRemoteData(type,row.data);if(!data)return;
+      const data=ccSyncSafeRemoteData(type,row.data)||{};
       if(!state.lib||typeof state.lib!=='object'||Array.isArray(state.lib))state.lib={};
       if(deleted){let date=data.date,role=data.role;if(!date||!role){const entry=Object.entries(keys).find(([key,value])=>key.startsWith('lib:')&&value===row.record_key);if(entry){const parts=entry[0].split(':');role=parts[1];date=parts.slice(2).join(':')}}if(date&&role&&state.lib[date]){delete state.lib[date][role];if(!Object.keys(state.lib[date]).length)delete state.lib[date]}}
       else{state.lib[data.date]=state.lib[data.date]||{};state.lib[data.date][data.role]=data.value}
