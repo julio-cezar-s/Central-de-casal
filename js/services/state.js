@@ -3,7 +3,25 @@ const lists=['alerts','me','ev','hist','ag','int','dt','ideas','rec'];
 lists.forEach(key=>{if(!Array.isArray(S[key]))S[key]=[]});
 S.alerts=S.alerts.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({sint:[],lvl:1,note:'',date:S.last,time:'12:00',seen:false},item,{sint:Array.isArray(item.sint)?item.sint.filter(value=>typeof value==='string'):[]}));
 S.me=S.me.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map(item=>Object.assign({sint:[],mot:[],need:[],lvl:0,note:'',date:S.last,time:'12:00',seen:false},item,{sint:Array.isArray(item.sint)?item.sint.filter(value=>typeof value==='string'):[],mot:Array.isArray(item.mot)?item.mot.filter(value=>typeof value==='string'):[],need:Array.isArray(item.need)?item.need.filter(value=>typeof value==='string'):[]}));
-const objectDefaults={ck:{},dis:{auto:false,nt:false,name:'',fab:true},lib:{},libSh:{ela:true,ele:true},fired:{},rem:{pm:false,days:2,pl:false,pt:'20:00',al:true}};
+const objectDefaults={ck:{},dis:{auto:false,nt:false,name:'',fab:true},lib:{},libSh:{ela:true,ele:true},fired:{},rem:{pm:false,days:2,pl:false,pt:'20:00',al:true,ck:false,ct:'21:00'}};
+Object.keys(objectDefaults).forEach(key=>{
+const current=S[key];
+S[key]=current&&typeof current==='object'&&!Array.isArray(current)?Object.assign({},objectDefaults[key],current):Object.assign({},objectDefaults[key]);
+});
+const validTime=value=>typeof value==='string'&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+S.ck=Object.fromEntries(Object.entries(S.ck).filter(([date,value])=>/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5));
+S.lib=Object.fromEntries(Object.entries(S.lib).filter(([date,values])=>/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&values&&typeof values==='object'&&!Array.isArray(values)).map(([date,values])=>[date,Object.fromEntries(Object.entries(values).filter(([role,value])=>(role==='ela'||role==='ele')&&Number.isInteger(Number(value))&&Number(value)>=1&&Number(value)<=5).map(([role,value])=>[role,Number(value)]))]).filter(([,values])=>Object.keys(values).length));
+['ela','ele'].forEach(role=>{S.libSh[role]=S.libSh[role]!==false});
+S.dis.auto=!!S.dis.auto;S.dis.nt=!!S.dis.nt;S.dis.fab=S.dis.fab!==false;S.dis.name=typeof S.dis.name==='string'?S.dis.name.slice(0,20):'';
+S.rem.pm=!!S.rem.pm;S.rem.pl=!!S.rem.pl;S.rem.al=S.rem.al!==false;S.rem.ck=!!S.rem.ck;
+S.rem.days=Number.isFinite(Number(S.rem.days))?Math.min(7,Math.max(1,Math.round(Number(S.rem.days)))):2;
+S.rem.pt=validTime(S.rem.pt)?S.rem.pt:'20:00';S.rem.ct=validTime(S.rem.ct)?S.rem.ct:'21:00';
+S.fired=Object.fromEntries(Object.entries(S.fired).filter(([key,value])=>typeof key==='string'&&!!value));
+if(S.pin&&!(typeof S.pin==='object'&&!Array.isArray(S.pin)&&typeof S.pin.s==='string'&&S.pin.s.length>0&&typeof S.pin.h==='string'&&S.pin.h.length>0))S.pin=null;
+if(!['ela','ele','eu'].includes(S.role))S.role=null;
+if(S.adult!==undefined)S.adult=!!S.adult;
+if(S.setup!==undefined)S.setup=!!S.setup;
+if(S.auto!==undefined)S.auto=!!S.auto;
 Object.keys(objectDefaults).forEach(key=>{
 const current=S[key];
 S[key]=current&&typeof current==='object'&&!Array.isArray(current)?Object.assign({},objectDefaults[key],current):Object.assign({},objectDefaults[key]);
