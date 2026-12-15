@@ -1,6 +1,6 @@
 # Arquitetura de conexão e sincronização do casal
 
- > **Status:** implementação em andamento. A fundação do banco, a RPC de criação do casal e a primeira integração de identidade anônima no cliente já estão implantadas. Convites e sincronização ainda não estão ativos.
+ > **Status:** implementação em andamento. A fundação do banco, a RPC de criação do casal, a primeira integração de identidade anônima e a tabela privada de pedidos de entrada já estão implantadas. A emissão, validação e aprovação de convites ainda não estão ativas; sincronização também permanece desativada.
 
 ## 1. Objetivo e regras do produto
 
@@ -25,14 +25,15 @@ QR Code, link, código e solicitação dentro do app não terão regras própria
 2. O servidor gera um convite aleatório, temporário e de uso único.
 3. O app apresenta o mesmo convite como link e QR Code.
 4. A segunda pessoa abre o link ou lê o QR Code no próprio aparelho.
-5. O servidor valida o convite e mostra quem está convidando e o que será compartilhado.
-6. A segunda pessoa aceita.
-7. O servidor consome o convite atomicamente, confirma que ainda há uma vaga e cria a associação.
-8. Somente depois da confirmação do servidor os dois aparelhos podem carregar e sincronizar os dados.
+5. O servidor valida o convite e apresenta a solicitação de entrada sem revelar registros do casal.
+6. A segunda pessoa confirma que deseja entrar; o servidor registra um pedido pendente associado à identidade autenticada.
+7. A pessoa responsável analisa e aprova ou recusa o pedido.
+8. Na aprovação, o servidor revalida validade, cancelamento, uso único, identidade solicitante e vaga disponível; em uma única transação consome o convite e cria a associação.
+9. Somente depois da associação confirmada pelo servidor os dois aparelhos podem carregar e sincronizar os dados.
 
 ### Código
 
-O código curto será outra representação do mesmo convite. Será aleatório, terá validade curta, uso único, armazenamento apenas como hash e limite de tentativas. O servidor não poderá revelar se um código inválido corresponde a algum casal.
+O código curto será outra representação do mesmo convite. Será aleatório, terá validade curta, uso único e armazenamento apenas como hash. A validação deverá aplicar limite de tentativas por identidade e proteção contra abuso; respostas para códigos inválidos não poderão revelar se um casal ou convite existe.
 
 ### Solicitação dentro do aplicativo
 
@@ -78,6 +79,12 @@ O modelo abaixo será a base da primeira migration; nomes e constraints serão r
 - Nunca armazenar token/código em texto puro.
 - Convite cancelado, expirado ou consumido não poderá ser reutilizado.
 
+### couple_invite_requests
+- Pedido de entrada associado a um convite e à identidade autenticada que o solicitou.
+- Status: `pending`, `approved`, `rejected` ou `canceled`, com data e identidade de quem analisou.
+- No máximo um pedido pendente por convite; a mesma identidade não pode duplicar o pedido para o mesmo convite.
+- A tabela não concede acesso direto a `anon` ou `authenticated`; leitura e decisão serão feitas somente por funções server-side autorizadas.
+
 ### couple_records
 - id, couple_id, record_type e record_key.
 - data em JSONB, validado por tipo no servidor.
@@ -99,8 +106,9 @@ Histórico mínimo de ações: casal, participante, ação, tipo/ID do registro 
 - Ativar RLS em todas as tabelas expostas.
 - A autorização será baseada na identidade autenticada e em associação ativa em couple_members; nunca em metadados editáveis pelo usuário.
 - Ambos os membros ativos terão acesso aos registros do casal.
-- Convites não concedem acesso aos dados antes da associação ativa.
-- Operações de criar/consumir convite e entrar no casal serão atômicas no servidor.
+- Convites e pedidos não concedem acesso aos dados antes da associação ativa.
+- A tabela de pedidos de entrada tem RLS habilitado, nenhuma policy e nenhum privilégio direto para `anon` ou `authenticated`.
+- Operações de criar convite, registrar pedido, aprovar/recusar e consumir convite serão atômicas no servidor.
 - A validação de duas vagas ocorrerá no banco, sob transação/bloqueio, não apenas no JavaScript.
 - Tabelas internas de convite e auditoria terão acesso direto ao cliente bloqueado; operações necessárias passarão por funções/RPC ou Edge Functions com validação explícita.
 - Qualquer função privilegiada terá escopo mínimo, validação de identidade e execução concedida apenas aos papéis necessários.
@@ -162,11 +170,11 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - Front-end: HTML, CSS e JavaScript Vanilla, com scripts tradicionais.
 - Persistência atual: localStorage na chave ciclo-v1.
 - Supabase: projeto ativo e saudável, PostgreSQL 17.
-- As seis tabelas do schema `public` estão implantadas com RLS, além das quatro migrations versionadas no repositório.
+- As sete tabelas atuais do schema `public` estão implantadas com RLS, além das cinco migrations versionadas no repositório.
 - Anonymous Sign-Ins está habilitado no Supabase.
 - A tela Opções já carrega o cliente Supabase v2, permite criar/retomar a identidade anônima persistente e iniciar a criação do espaço pela RPC.
 - A RPC `public.create_couple()` está implantada e testada.
-- Convites QR/link/código, recuperação de identidade, sincronização de registros, Realtime, fila offline e migração de `ciclo-v1` ainda não estão implementados.
+- A tabela privada `couple_invite_requests` já está implantada; a emissão/validação de convites, a solicitação e aprovação via interface, recuperação de identidade, sincronização de registros, Realtime, fila offline e migração de `ciclo-v1` ainda não estão implementados.
 
 ## Referências técnicas oficiais
 
@@ -178,7 +186,7 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 
 ## 11. Implementação já implantada
 
-- As seis tabelas-base estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_records`, `couple_settings` e `couple_audit`.
+- As sete tabelas estão implantadas com RLS: `couples`, `couple_members`, `couple_invites`, `couple_invite_requests`, `couple_records`, `couple_settings` e `couple_audit`.
 - A função `public.create_couple()` cria o casal, associa a identidade autenticada como `owner` na vaga 1 e inicializa `couple_settings` em uma única transação.
 - A função obtém a identidade exclusivamente de `auth.uid()`; não aceita ID de usuário enviado pelo cliente.
 - Um bloqueio transacional por identidade e os índices únicos impedem criação concorrente de mais de um casal ativo pela mesma identidade.
