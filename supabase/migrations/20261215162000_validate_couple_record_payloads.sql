@@ -129,9 +129,9 @@ begin
     end if;
 
   elsif new.record_type = 'note' then
-    if pg_catalog.jsonb_typeof(new.data->'from') <> 'string'
+    if pg_catalog.jsonb_typeof(new.data->'from') is distinct from 'string'
        or new.data->>'from' not in ('ela','ele')
-       or pg_catalog.jsonb_typeof(new.data->'txt') <> 'string'
+       or pg_catalog.jsonb_typeof(new.data->'txt') is distinct from 'string'
        or pg_catalog.char_length(new.data->>'txt') not between 1 and 500 then
       raise exception 'Invalid note record payload' using errcode = '22023';
     end if;
@@ -140,9 +140,9 @@ begin
     end if;
 
   elsif new.record_type = 'idea' then
-    if pg_catalog.jsonb_typeof(new.data->'c') <> 'string'
+    if pg_catalog.jsonb_typeof(new.data->'c') is distinct from 'string'
        or new.data->>'c' not in ('fil','lug','pre','com','out')
-       or pg_catalog.jsonb_typeof(new.data->'ti') <> 'string'
+       or pg_catalog.jsonb_typeof(new.data->'ti') is distinct from 'string'
        or pg_catalog.char_length(new.data->>'ti') not between 1 and 60 then
       raise exception 'Invalid idea record payload' using errcode = '22023';
     end if;
@@ -163,12 +163,12 @@ begin
     end if;
 
   elsif new.record_type in ('mood','cycle_history','libido') then
-    if pg_catalog.jsonb_typeof(new.data->'date') <> 'string'
+    if pg_catalog.jsonb_typeof(new.data->'date') is distinct from 'string'
        or not private.cc_is_valid_iso_date(new.data->>'date') then
       raise exception 'Invalid shared record date' using errcode = '22023';
     end if;
     if new.record_type = 'mood' or new.record_type = 'libido' then
-      if pg_catalog.jsonb_typeof(new.data->'value') <> 'number'
+      if pg_catalog.jsonb_typeof(new.data->'value') is distinct from 'number'
          or (new.data->>'value')::numeric <> pg_catalog.trunc((new.data->>'value')::numeric)
          or (new.data->>'value')::numeric < 1
          or (new.data->>'value')::numeric > 5 then
@@ -176,7 +176,7 @@ begin
       end if;
     end if;
     if new.record_type = 'libido' and (
-      pg_catalog.jsonb_typeof(new.data->'role') <> 'string'
+      pg_catalog.jsonb_typeof(new.data->'role') is distinct from 'string'
       or new.data->>'role' not in ('ela','ele')
     ) then
       raise exception 'Invalid libido role' using errcode = '22023';
@@ -192,7 +192,7 @@ begin
     end if;
     if new.data ? 'time' then
       v_time := new.data->>'time';
-      if pg_catalog.jsonb_typeof(new.data->'time') <> 'string'
+      if pg_catalog.jsonb_typeof(new.data->'time') is distinct from 'string'
          or v_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then
         raise exception 'Invalid shared record time' using errcode = '22023';
       end if;
