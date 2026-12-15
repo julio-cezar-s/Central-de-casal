@@ -67,10 +67,11 @@ const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
 function vVer(){return versionInfoMarkup(VER,esc)}
 
-function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last)return 'dup';
-if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d;const st=stats();if(S.auto&&st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
-else{if(S.hist.includes(d))return 'dup';S.hist.push(d)}
-save();return 'ok'}
+function syncAutoCycle(){if(!S.auto)return;const st=stats();if(st.n>=2)S.cycle=Math.min(40,Math.max(21,st.avg))}
+function setStart(d){const t=iso(today());if(!d||d>t)return 'inv';if(d===S.last||S.hist.includes(d))return 'dup';
+if(d>S.last){if(!S.hist.includes(S.last))S.hist.push(S.last);S.last=d}
+else S.hist.push(d);
+syncAutoCycle();save();return 'ok'}
 function vDlg(){if(!iniOpen)return '';const t=iso(today()),dq=n=>iso(addD(today(),-n)),d=iniD||t,diff=Math.round((parse(t)-parse(d))/DAY),
 hint=d>S.last?(Math.round((parse(d)-parse(S.last))/DAY)<15?'⚠️ Faz menos de 15 dias do último início ('+fd(S.last)+'). Confira a data.':'Novo ciclo a partir de '+fd(d)+(diff>0?' (há '+diff+(diff===1?' dia':' dias')+')':' (hoje)')+'.'):d===S.last?'Esse início já está registrado.':'Essa data é anterior ao último início ('+fd(S.last)+'): será salva como um ciclo passado.';
 return `<div class="ov" id="dov"></div><div class="sheet" role="dialog" aria-label="Início da menstruação"><div class="grip"></div><h2 style="margin:0 0 4px">Quando a menstruação começou?</h2><p class="sub" style="margin:0 0 12px">Escolha o primeiro dia. Pode ser um dia que já passou.</p><div class="chips">${[['Hoje',0],['Ontem',1],['Anteontem',2]].map(x=>`<button class="chip" aria-pressed="${d===dq(x[1])}" data-dq="${x[1]}">${x[0]}</button>`).join('')}</div><label for="dsd">Ou escolha no calendário</label><input type="date" id="dsd" value="${d}" max="${t}"><p class="mini" style="margin:8px 0 12px">${hint}</p><button class="cta" id="dok">Confirmar início</button><button class="ghost" id="dcan" style="width:100%;margin-top:8px;padding:12px">Cancelar</button></div>`}
@@ -291,9 +292,9 @@ if(q('#nm'))q('#nm').oninput=e=>{S.him=e.target.value.trim().slice(0,20);save()}
 if(q('#rd'))q('#rd').onchange=e=>{S.rem.days=Math.min(7,Math.max(1,+e.target.value||2));save()};
 if(q('#rt'))q('#rt').onchange=e=>{S.rem.pt=e.target.value||'20:00';save()};
 if(q('#rbt'))q('#rbt').onclick=async()=>{if(!('Notification'in window)){toast('Este navegador não permite notificações');return}try{await Notification.requestPermission()}catch(e){}notify('Nosso Ciclo','Pronto! Os lembretes vão aparecer assim.');render()};
-if(q('#au'))q('#au').onchange=e=>{S.auto=e.target.checked;save()};
-if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){toast('Escolha uma data até hoje');return}if(!S.hist.includes(v)&&v!==S.last)S.hist.push(v);save();render();toast('Ciclo adicionado')};
-document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{S.hist=S.hist.filter(x=>x!==b.dataset.hd);save();render()});
+if(q('#au'))q('#au').onchange=e=>{S.auto=e.target.checked;syncAutoCycle();save();render()};
+if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){toast('Escolha uma data até hoje');return}if(S.hist.includes(v)||v===S.last){toast('Esse início já está registrado');return}S.hist.push(v);syncAutoCycle();save();render();toast('Ciclo adicionado')};
+document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{S.hist=S.hist.filter(x=>x!==b.dataset.hd);syncAutoCycle();save();render()});
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selD=b.dataset.day;agE='';render();const h=document.getElementById('agp');if(h)h.scrollIntoView({behavior:'smooth',block:'nearest'})});
 document.querySelectorAll('[data-agt]').forEach(b=>b.onclick=()=>{agT=b.dataset.agt;render()});
 if(q('#agti'))q('#agti').oninput=e=>{agTi=e.target.value};
