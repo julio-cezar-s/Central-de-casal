@@ -413,6 +413,20 @@ function ccSyncReconcileDateQueue(){
   const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   const snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const remote=Object.values(ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{}));
+  const hasRemote=(type,date,role)=>remote.some(row=>{
+    if(!row||row.record_type!==type||!row.data||row.data.date!==date)return false;
+    return type!=='libido'||row.data.role===role;
+  });
+  Object.keys(keys).forEach(scope=>{
+    let match=scope.match(/^ck:(\\d{4}-\\d{2}-\\d{2})$/);
+    if(match&&!hasRemote('mood',match[1]))keys[scope]='cc1:mood:all:'+match[1];
+    match=scope.match(/^hist:(\\d{4}-\\d{2}-\\d{2})$/);
+    if(match&&!hasRemote('cycle_history',match[1]))keys[scope]='cc1:cycle_history:all:'+match[1];
+    match=scope.match(/^lib:(ela|ele):(\\d{4}-\\d{2}-\\d{2})$/);
+    if(match&&!hasRemote('libido',match[2],match[1]))keys[scope]='cc1:libido:'+match[1]+':'+match[2];
+  });
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível atualizar as chaves determinísticas.');
   const scopeFor=record=>{
     if(!record||!record.data||!ccSyncDate(record.data.date))return '';
     if(record.record_type==='mood')return 'ck:'+record.data.date;
