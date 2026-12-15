@@ -389,9 +389,18 @@ function ccSyncResolveConflict(id,choice){
   const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
   if(!outbox[id])throw new Error('A alteração local pendente não foi encontrada.');
   if(choice==='remote'){
+    if(!conflict.remote)throw new Error('A versão remota mais recente não está disponível. Sincronize novamente antes de escolher.');
+    const remote=ccSyncReadJson(CC_SYNC_REMOTE_STORAGE,{});
+    remote[id]=conflict.remote;
+    const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+    const revision=Number(conflict.remote.revision);
+    if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
     delete outbox[id];
     delete conflicts[id];
-    if(!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||!ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
+    if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote)||
+       !ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions)||
+       !ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||
+       !ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
       throw new Error('Não foi possível registrar a resolução do conflito.');
     }
     ccSyncApplyRemote(S);
