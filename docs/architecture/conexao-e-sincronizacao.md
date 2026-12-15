@@ -1,6 +1,6 @@
 # Arquitetura de conexão e sincronização do casal
 
- > **Status:** implementação em andamento. Fundação do banco, identidade anônima, pedidos privados, Edge Function autenticada de convites e controles iniciais na tela Opções já estão implantados. O fluxo precisa ser validado ao vivo com dois aparelhos; QR Code e sincronização dos registros ainda não estão ativos.
+ > **Status:** implementação em andamento. Fundação do banco, identidade anônima, pedidos privados, Edge Function autenticada de convites e controles iniciais na tela Opções já estão implantados. QR Code, link e código estão disponíveis na interface. O fluxo precisa ser validado ao vivo com dois aparelhos; sincronização dos registros ainda não está ativa.
 
 ## 1. Objetivo e regras do produto
 
@@ -211,6 +211,6 @@ O estado atual está em localStorage, chave ciclo-v1, como um objeto global. Nã
 - A busca de convite é limitada a dez tentativas por identidade em janela de 15 minutos. Esse limite não substitui CAPTCHA/anti-abuso na criação de identidades anônimas; isso deve ser configurado antes da divulgação pública.
 - A criação do pedido valida e bloqueia o convite dentro de uma RPC; cancelamento e aprovação usam a mesma ordem de bloqueio para evitar deadlocks.
 - A aprovação revalida status, expiração, identidade responsável, vínculo prévio e vaga disponível. A associação slot 2, consumo do convite e atualização do pedido ocorrem em uma única transação.
-- O cliente já exibe código, link, botão de cópia, formulário para código/link, pedidos pendentes e ações de aprovar/recusar/cancelar. QR Code visual ainda não foi adicionado.
+- O cliente já exibe QR Code, código, link, botões de cópia, formulário para código/link, pedidos pendentes e ações de aprovar/recusar/cancelar. Se o CDN do gerador de QR Code estiver indisponível, o código e o link continuam disponíveis.
 - Testes transacionais com identidades temporárias confirmaram aprovação, consumo do convite, cancelamento, recusa, idempotência do pedido e bloqueio da 11ª tentativa. Todos foram revertidos; não foram mantidos usuários, convites ou registros de teste.
 - A execução real da Edge Function com sessão autenticada e a conexão entre dois aparelhos ainda precisam ser testadas em ambiente real. A sincronização de registros permanece desligada.
