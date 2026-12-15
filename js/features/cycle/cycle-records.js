@@ -21,4 +21,11 @@ if(q('#au'))q('#au').onchange=e=>{if(e.target.checked&&stats().n<2){e.target.che
 if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){toast('Escolha uma data até hoje');return}if(S.hist.includes(v)||v===S.last){toast('Esse início já está registrado');return}S.hist.push(v);syncAutoCycle();save();render();toast('Ciclo adicionado')};
 document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const d=b.dataset.hd;if(!S.hist.includes(d))return;if(!confirm('Remover o início de '+fd(d)+' do histórico? Isso recalculará a média e poderá alterar as previsões.'))return;S.hist=S.hist.filter(x=>x!==d);syncAutoCycle();save();render();toast('Registro removido; média e previsões atualizadas.')});
 
+const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};
+document.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{iniD=iso(addD(today(),-(+b.dataset.dq)));render()});
+if(q('#dsd'))q('#dsd').onchange=e=>{iniD=e.target.value;render()};
+if(q('#dov'))q('#dov').onclick=()=>{iniOpen=false;render()};
+if(q('#dcan'))q('#dcan').onclick=()=>{iniOpen=false;render()};
+if(q('#dok'))q('#dok').onclick=()=>{const d=iniD||iso(today()),r=setStart(d);if(r==='inv'){toast('Escolha uma data até hoje');return}if(r==='dup'){toast('Esse início já está registrado');return}iniOpen=false;render();toast('Início registrado: '+fd(d)+(d===iso(today())?' (hoje)':''))};
+
 }

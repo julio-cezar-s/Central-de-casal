@@ -20,7 +20,7 @@ const bd=x=>x[0]==='al'?nv:x[0]==='dele'?nd:0,dot=n=>n?`<i class="dot">${n}</i>`
 document.getElementById('nav').innerHTML=pri.map(btn).join('')+`<button id="mn" aria-expanded="${menuOpen}" aria-haspopup="dialog" ${rest.some(x=>x[0]===tab)||menuOpen?'aria-current="true"':''}><i>☰</i>Menu${dot(rest.reduce((a,x)=>a+bd(x),0))}</button>`;
 document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grip"></div><div class="mg">${T.map(x=>`<button class="mi" data-t="${x[0]}" ${tab===x[0]?'aria-current="true"':''}><i>${x[1]}</i>${x[2]}${dot(bd(x))}</button>`).join('')}</div>${S.setup?'':'<button class="ghost" id="sw2" style="width:100%;padding:12px">🔄 Trocar de modo</button>'}</div>`:'';
 let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=(S.setup&&S.role?'<button class="refresh-control" id="refresh-view" type="button" aria-label="Atualizar esta área" title="Atualizar esta área">↻</button>':'')+hh;bind()}
-function bind(){const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};
+function bind(){
 const q=s=>document.querySelector(s);
 bindNavigation();
 bindCoupleConnection();
@@ -37,11 +37,11 @@ drawDsc();drawDlg();
 if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())){S.since=v;save();render();toast('Contagem ajustada')}};
 document.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.lb,L=S.lib[k]||(S.lib[k]={});if(L[S.role]===v)delete L[S.role];else L[S.role]=v;if(!Object.keys(L).length)delete S.lib[k];save();render()});
 if(q('#lsh'))q('#lsh').onchange=e=>{S.libSh[S.role]=e.target.checked;save();render()};
-document.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{iniD=iso(addD(today(),-(+b.dataset.dq)));render()});
-if(q('#dsd'))q('#dsd').onchange=e=>{iniD=e.target.value;render()};
-if(q('#dov'))q('#dov').onclick=()=>{iniOpen=false;render()};
-if(q('#dcan'))q('#dcan').onclick=()=>{iniOpen=false;render()};
-if(q('#dok'))q('#dok').onclick=()=>{const d=iniD||iso(today()),r=setStart(d);if(r==='inv'){toast('Escolha uma data até hoje');return}if(r==='dup'){toast('Esse início já está registrado');return}iniOpen=false;render();toast('Início registrado: '+fd(d)+(d===iso(today())?' (hoje)':''))};
+
+
+
+
+
 bindOnboarding();
 if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
 bindCoupleNotes();
