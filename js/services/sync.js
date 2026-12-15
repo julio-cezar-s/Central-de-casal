@@ -155,6 +155,7 @@ function ccSyncQueueStatus(){
 const CC_SYNC_REVISION_STORAGE='cc-sync-revisions-v1';
 const CC_SYNC_REMOTE_STORAGE='cc-sync-remote-v1';
 const CC_SYNC_CONFLICT_STORAGE='cc-sync-conflicts-v1';
+const CC_SYNC_RESOLUTION_STORAGE='cc-sync-resolutions-v1';
 const CC_SYNC_IMPORT_STORAGE='cc-sync-import-approved-v1';
 
 function ccSyncStorageKey(base){
@@ -231,22 +232,26 @@ function ccSyncSamePending(outbox,id,pending){
     JSON.stringify(current.data||{})===JSON.stringify(pending.data||{});
 }
 function ccSyncAcknowledge(id,pending,revision){
-  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
-  if(ccSyncSamePending(outbox,id,pending)){
-    delete outbox[id];
-    ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox);
+  const outboxKey=ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE);
+  const revisionKey=ccSyncStorageKey(CC_SYNC_REVISION_STORAGE);
+  const outbox=ccSyncReadJson(outboxKey,{});
+  if(!ccSyncSamePending(outbox,id,pending))return;
+  const revisions=ccSyncReadJson(revisionKey,{});
+  if(Number.isInteger(Number(revision))&&Number(revision)>0){
+    revisions[id]=Number(revision);
+    if(!ccSyncWriteJson(revisionKey,revisions))throw new Error('O servidor confirmou o registro, mas não foi possível salvar a revisão local. A pendência foi preservada.');
   }
-  const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
-  if(Number.isInteger(Number(revision))&&Number(revision)>0)revisions[id]=Number(revision);
-  ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions);
+  delete outbox[id];
+  if(!ccSyncWriteJson(outboxKey,outbox))throw new Error('O servidor confirmou o registro, mas não foi possível atualizar a fila local. A pendência será reconciliada na próxima sincronização.');
 }
 function ccSyncMarkConflict(id,pending,remote,reason){
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   if(!ccSyncSamePending(outbox,id,pending))return;
   const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
   conflicts[id]={record_type:pending.record_type,record_key:pending.record_key,local:pending,remote:remote||null,reason:String(reason||'revision_conflict'),detected_at:Date.now()};
-  ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts);
-  outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox);
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts))throw new Error('Não foi possível salvar o conflito local; a pendência foi preservada.');
+  outbox[id].status='conflict';outbox[id].conflict_at=Date.now();
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox))throw new Error('O conflito foi salvo, mas não foi possível atualizar o status da fila. Ele será reconciliado na próxima sincronização.');
 }
 async function ccSyncFetchOne(client,coupleId,pending){
   const {data,error}=await client.from('couple_records')
@@ -559,6 +564,8 @@ async function ccSyncRun(){
   try{
     const active=await ccSyncRequireMembership();
     ccSyncAssertCurrentLink(active.userId,active.coupleId);
+    ccSyncRecoverResolutions();
+    ccSyncAssertCurrentLink(active.userId,active.coupleId);
     // Descobre chaves legadas antes de enfileirar novos registros por data.
     const initialPull=await ccSyncPull();
     ccSyncAssertCurrentLink(active.userId,active.coupleId);
@@ -577,6 +584,46 @@ async function ccSyncRun(){
 function ccSyncConflicts(){
   return Object.entries(ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{}));
 }
+function ccSyncRecoverResolutions(){
+  const journalKey=ccSyncStorageKey(CC_SYNC_RESOLUTION_STORAGE);
+  const journal=ccSyncReadJson(journalKey,{});
+  for(const [id,operation] of Object.entries(journal)){
+    if(!operation||!['local','remote'].includes(operation.choice)||!operation.conflict)throw new Error('A operação de resolução local está inválida e foi preservada para recuperação.');
+    const conflictsKey=ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE);
+    const outboxKey=ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE);
+    const revisionsKey=ccSyncStorageKey(CC_SYNC_REVISION_STORAGE);
+    const conflicts=ccSyncReadJson(conflictsKey,{});
+    const outbox=ccSyncReadJson(outboxKey,{});
+    const revisions=ccSyncReadJson(revisionsKey,{});
+    if(operation.choice==='remote'){
+      if(!operation.conflict.remote)throw new Error('A versão remota necessária para recuperar o conflito não está disponível.');
+      const remoteKey=ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE);
+      const remote=ccSyncReadJson(remoteKey,{});
+      remote[id]=operation.conflict.remote;
+      if(!ccSyncWriteJson(remoteKey,remote))throw new Error('Não foi possível recuperar a versão remota do conflito.');
+      const revision=Number(operation.conflict.remote.revision);
+      if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
+      if(!ccSyncWriteJson(revisionsKey,revisions))throw new Error('Não foi possível recuperar a revisão do conflito.');
+      delete outbox[id];
+      if(!ccSyncWriteJson(outboxKey,outbox))throw new Error('Não foi possível concluir a fila da resolução remota.');
+      ccSyncApplyRemote(S);
+    }else{
+      const revision=Number(operation.conflict.remote&&operation.conflict.remote.revision);
+      if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
+      else delete revisions[id];
+      if(!outbox[id])throw new Error('A pendência local necessária para recuperar o conflito não foi encontrada.');
+      outbox[id].status='queued';
+      delete outbox[id].conflict_at;
+      delete outbox[id].last_error;
+      if(!ccSyncWriteJson(revisionsKey,revisions))throw new Error('Não foi possível recuperar a revisão-base do conflito.');
+      if(!ccSyncWriteJson(outboxKey,outbox))throw new Error('Não foi possível reativar a pendência local do conflito.');
+    }
+    delete conflicts[id];
+    if(!ccSyncWriteJson(conflictsKey,conflicts))throw new Error('A resolução foi aplicada, mas não foi possível atualizar a lista de conflitos.');
+    delete journal[id];
+    if(!ccSyncWriteJson(journalKey,journal))throw new Error('A resolução foi aplicada, mas o marcador de recuperação permanece salvo.');
+  }
+}
 function ccSyncResolveConflict(id,choice){
   if(choice!=='local'&&choice!=='remote')throw new Error('Escolha de resolução inválida.');
   const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
@@ -584,36 +631,14 @@ function ccSyncResolveConflict(id,choice){
   if(!conflict)throw new Error('Este conflito já foi resolvido ou não existe.');
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   if(!outbox[id])throw new Error('A alteração local pendente não foi encontrada.');
-  if(choice==='remote'){
-    if(!conflict.remote)throw new Error('A versão remota mais recente não está disponível. Sincronize novamente antes de escolher.');
-    const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
-    remote[id]=conflict.remote;
-    const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
-    const revision=Number(conflict.remote.revision);
-    if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
-    delete outbox[id];
-    delete conflicts[id];
-    if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),remote)||
-       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions)||
-       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)||
-       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts)){
-      throw new Error('Não foi possível registrar a resolução do conflito.');
-    }
-    ccSyncApplyRemote(S);
-    return {choice,remaining:Object.keys(conflicts).length};
-  }
-  const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
-  if(conflict.remote&&Number.isInteger(Number(conflict.remote.revision))&&Number(conflict.remote.revision)>0){
-    revisions[id]=Number(conflict.remote.revision);
-  }else delete revisions[id];
-  outbox[id].status='queued';
-  delete outbox[id].conflict_at;
-  delete outbox[id].last_error;
-  delete conflicts[id];
-  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions)||!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)||!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts)){
-    throw new Error('Não foi possível registrar a resolução do conflito.');
-  }
-  return {choice,remaining:Object.keys(conflicts).length};
+  if(choice==='remote'&&!conflict.remote)throw new Error('A versão remota mais recente não está disponível. Sincronize novamente antes de escolher.');
+  const journalKey=ccSyncStorageKey(CC_SYNC_RESOLUTION_STORAGE);
+  const journal=ccSyncReadJson(journalKey,{});
+  journal[id]={choice,conflict};
+  if(!ccSyncWriteJson(journalKey,journal))throw new Error('Não foi possível registrar a operação de resolução. O conflito continua preservado.');
+  ccSyncRecoverResolutions();
+  const remaining=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
+  return {choice,remaining:Object.keys(remaining).length};
 }
 
 let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_RETRY_ONLINE=false;
