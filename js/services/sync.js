@@ -413,7 +413,7 @@ function ccSyncResolveConflict(id,choice){
 
 let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false;
 function ccSyncEnsurePolling(){
-  const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId;
+  const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
     if(CC_SYNC_POLL_TIMER!==null)clearInterval(CC_SYNC_POLL_TIMER);
     CC_SYNC_POLL_TIMER=null;CC_SYNC_POLL_COUPLE='';
