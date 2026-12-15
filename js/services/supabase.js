@@ -1,6 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
+let CC_SUPABASE_AUTH_SUBSCRIPTION=null;
 let CC_CLOUD_FLOW_ID=0;
 let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
 
@@ -17,6 +18,22 @@ function ccSupabase(){
       storageKey:'central-de-casal-auth-v1'
     }
   });
+  if(!CC_SUPABASE_AUTH_SUBSCRIPTION){
+    const {data}=CC_SUPABASE_CLIENT.auth.onAuthStateChange((event,session)=>{
+      if(event!=='SIGNED_OUT')return;
+      // A interface e o polling não podem continuar tratando a sessão encerrada como vinculada.
+      CC_CLOUD_FLOW_ID++;
+      CC_CLOUD_STATE={
+        ...CC_CLOUD_STATE,
+        phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',
+        slot:null,invite:null,requests:[],requestStatus:'',requestId:'',
+        devices:[],deviceName:'',syncResult:null,syncError:'',error:'',
+        joinInput:CC_CLOUD_STATE.joinInput||''
+      };
+      if(typeof render==='function')render();
+    });
+    CC_SUPABASE_AUTH_SUBSCRIPTION=data&&data.subscription?data.subscription:null;
+  }
   return CC_SUPABASE_CLIENT;
 }
 
