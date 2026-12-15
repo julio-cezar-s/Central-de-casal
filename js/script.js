@@ -303,6 +303,33 @@ if(q('#cc-create'))q('#cc-create').onclick=async()=>{
     toast('Não foi possível criar o espaço. Confira a mensagem exibida.');
   }
 };
+const ccRun=async(task,message)=>{
+  render();
+  try{await task;render();toast(message)}
+  catch(error){CC_CLOUD_STATE={...CC_CLOUD_STATE,error:error&&error.message?error.message:'Falha na operação.'};render();toast(CC_CLOUD_STATE.error)}
+};
+if(q('#cc-create-invite'))q('#cc-create-invite').onclick=()=>ccRun(ccGenerateInvite(),'Convite criado. Compartilhe o código ou link.');
+if(q('#cc-request-join'))q('#cc-request-join').onclick=()=>{
+  const value=q('#cc-invite-input')?.value||'';
+  return ccRun(ccRequestJoin(value),'Pedido enviado. Aguarde a aprovação.');
+};
+if(q('#cc-refresh-requests'))q('#cc-refresh-requests').onclick=()=>ccRun(ccRefreshInviteRequests(),'Pedidos atualizados.');
+if(q('#cc-cancel-invite'))q('#cc-cancel-invite').onclick=()=>{
+  if(!confirm('Cancelar este convite? Ele não poderá mais ser utilizado.'))return;
+  return ccRun(ccCancelInvite(CC_CLOUD_STATE.invite?.invite_id),'Convite cancelado.');
+};
+if(q('#cc-copy-code'))q('#cc-copy-code').onclick=async()=>{
+  try{await navigator.clipboard.writeText(CC_CLOUD_STATE.invite.code);toast('Código copiado.')}
+  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o código.')}
+};
+if(q('#cc-copy-link'))q('#cc-copy-link').onclick=async()=>{
+  const link=location.origin+location.pathname+'?convite='+encodeURIComponent(CC_CLOUD_STATE.invite?.token||'');
+  try{await navigator.clipboard.writeText(link);toast('Link copiado.')}
+  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o link.')}
+};
+document.querySelectorAll('[data-cc-approve]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccApprove,true),'Entrada aprovada. O segundo aparelho já pode se vincular.'));
+document.querySelectorAll('[data-cc-reject]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccReject,false),'Pedido recusado.'));
+
 const tg=(a,get,set)=>document.querySelectorAll('['+a+']').forEach(b=>b.onclick=()=>{const v=b.getAttribute(a),c=get();set(c.includes(v)?c.filter(x=>x!==v):[...c,v]);b.setAttribute('aria-pressed',get().includes(v))});
 tg('data-bs',()=>bs,v=>bs=v);tg('data-bm',()=>bm,v=>bm=v);tg('data-bn',()=>bn,v=>bn=v);
 document.querySelectorAll('[data-bl]').forEach(b=>b.onclick=()=>{bl=+b.dataset.bl;document.querySelectorAll('[data-bl]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.bl===bl))});
