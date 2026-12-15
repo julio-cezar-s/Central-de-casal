@@ -229,9 +229,10 @@ async function ccCancelInvite(inviteId){
 
 async function ccLeaveCouple(){
   if(CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId)throw new Error('Este aparelho não está vinculado a um espaço.');
-  await ccInviteAction('leave_couple');
   const syncSuspended=typeof ccSyncSuspendCurrentScope==='function'&&ccSyncSuspendCurrentScope();
-  CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,invite:null,requests:[],requestStatus:'',requestId:'',error:syncSuspended?'':'Não foi possível suspender a autorização de sincronização deste espaço.'};
+  if(!syncSuspended)throw new Error('Não foi possível suspender a sincronização local. O aparelho não foi desvinculado; tente novamente.');
+  await ccInviteAction('leave_couple');
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,invite:null,requests:[],requestStatus:'',requestId:'',error:''};
   return CC_CLOUD_STATE;
 }
 
