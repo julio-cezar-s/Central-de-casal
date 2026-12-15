@@ -44,4 +44,7 @@ if(q('#lkfg'))q('#lkfg').onclick=()=>{if(!confirm('Apagar TODOS os momentos da a
 if(q('#pset'))q('#pset').onclick=()=>{const v=q('#pn').value;if(!/^\d{4,6}$/.test(v)){toast('Use de 4 a 6 números');return}const sl=Math.random().toString(36).slice(2,8);S.pin={s:sl,h:hp(v,sl)};intOk=true;save();render();toast('PIN salvo 🔒')};
 if(q('#prem'))q('#prem').onclick=()=>{S.pin=null;save();render();toast('PIN removido')};
 if(q('#plock'))q('#plock').onclick=()=>{intOk=false;render()};
+document.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.lb,L=S.lib[k]||(S.lib[k]={});if(L[S.role]===v)delete L[S.role];else L[S.role]=v;if(!Object.keys(L).length)delete S.lib[k];save();render()});
+if(q('#lsh'))q('#lsh').onchange=e=>{S.libSh[S.role]=e.target.checked;save();render()};
+
 }
