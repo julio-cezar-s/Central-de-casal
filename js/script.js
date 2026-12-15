@@ -7,7 +7,7 @@ let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e
 
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
-function drawDlg(){const e=document.getElementById('dlg');if(e)e.innerHTML=vDlg()}
+
 function rtOf(){return (RT[S.role]||[]).filter(x=>x!=='int'||S.adult!==false)}
 const dName=()=>((S.dis&&S.dis.name)||'').trim()||'Nosso Ciclo';
 function notify(t,b){deliverNotification(dName(),b,(message,duration)=>toast(message,duration),S.dis.nt)}

@@ -56,3 +56,6 @@ return `<div class="ov" id="dov"></div><div class="sheet" role="dialog" aria-lab
 const MS=[7,30,50,100,150,200,300,365,500,730,1000,1500,2000,2500,3000],dDias=()=>Math.max(0,Math.round((today()-parse(S.since))/DAY));
 function vDias(){const d=dDias(),m=MS.find(x=>x>d),yr=d>0&&d%365===0;
 return `<div class="dias">💞 ${d===0?'Começamos hoje!':'Acompanhando juntos há '+d+(d===1?' dia':' dias')}</div>`+(MS.includes(d)||yr?`<div class="mini" style="margin:-4px 0 8px;font-weight:700">🎉 ${yr?(d/365)+(d===365?' ano':' anos')+' juntos!':d+' dias juntos!'}</div>`:(m?`<div class="mini" style="margin:-4px 0 8px">Próximo marco: ${m} dias (faltam ${m-d})</div>`:''))}
+
+
+function drawDlg(){const e=document.getElementById('dlg');if(e)e.innerHTML=vDlg()}
