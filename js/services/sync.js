@@ -373,3 +373,36 @@ async function ccSyncRun(){
   if(typeof render==='function')render();
   return {pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
 }
+
+function ccSyncConflicts(){
+  return Object.entries(ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{}));
+}
+function ccSyncResolveConflict(id,choice){
+  if(choice!=='local'&&choice!=='remote')throw new Error('Escolha de resolução inválida.');
+  const conflicts=ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{});
+  const conflict=conflicts[id];
+  if(!conflict)throw new Error('Este conflito já foi resolvido ou não existe.');
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  if(!outbox[id])throw new Error('A alteração local pendente não foi encontrada.');
+  if(choice==='remote'){
+    delete outbox[id];
+    delete conflicts[id];
+    if(!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||!ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
+      throw new Error('Não foi possível registrar a resolução do conflito.');
+    }
+    ccSyncApplyRemote(S);
+    return {choice,remaining:Object.keys(conflicts).length};
+  }
+  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  if(conflict.remote&&Number.isInteger(Number(conflict.remote.revision))&&Number(conflict.remote.revision)>0){
+    revisions[id]=Number(conflict.remote.revision);
+  }else delete revisions[id];
+  outbox[id].status='queued';
+  delete outbox[id].conflict_at;
+  delete outbox[id].last_error;
+  delete conflicts[id];
+  if(!ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions)||!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||!ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
+    throw new Error('Não foi possível registrar a resolução do conflito.');
+  }
+  return {choice,remaining:Object.keys(conflicts).length};
+}
