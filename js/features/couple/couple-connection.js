@@ -1,5 +1,21 @@
 function bindCoupleConnection(){
 const q=s=>document.querySelector(s);
+if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
+  if(CC_CLOUD_STATE.syncing)return;
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:true,syncError:''};
+  render();
+  try{
+    const result=await ccSyncRun();
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:false,syncError:'',syncResult:result};
+    render();
+    const total=result.pushed.sent+result.pulled.received;
+    toast('Sincronização concluída. '+total+' registros enviados ou recebidos; '+result.pending+' pendentes.');
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,syncing:false,syncError:error&&error.message?error.message:'Falha ao sincronizar.'};
+    render();
+    toast('Não foi possível sincronizar. Confira o aviso na tela.');
+  }
+};
 const ccJoinPreview=q('#cc-invite-preview');
 if(ccJoinPreview)ccJoinPreview.oninput=e=>{CC_CLOUD_STATE={...CC_CLOUD_STATE,joinInput:e.target.value};};
 const ccQr=q('#cc-invite-qr');
