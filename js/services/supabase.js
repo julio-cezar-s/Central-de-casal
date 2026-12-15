@@ -29,7 +29,7 @@ function ccSupabase(){
       CC_CLOUD_STATE={
         ...CC_CLOUD_STATE,
         phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',
-        slot:null,invite:null,requests:[],requestStatus:'',requestId:'',
+        slot:null,personRole:null,libidoShareEnabled:false,invite:null,requests:[],requestStatus:'',requestId:'',
         devices:[],deviceName:'',syncResult:null,syncError:'',error:'',
         joinInput:CC_CLOUD_STATE.joinInput||''
       };
@@ -132,7 +132,7 @@ async function ccRestoreIdentity(){
     if(error)throw error;
     if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     if(!session||!session.user){
-      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:'',devices:[],deviceName:''};
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,joinInput,error:'',devices:[],deviceName:''};
       return CC_CLOUD_STATE;
     }
     const user=session.user;
@@ -145,7 +145,7 @@ async function ccRestoreIdentity(){
       isAnonymous:!!user.is_anonymous,
       coupleId:membership?membership.couple_id:'',
       memberRole:membership?membership.member_role:'',
-      slot:membership?membership.slot:null,
+      ...ccApplyMembershipState(membership),
       error:'',
       joinInput
     };
@@ -299,7 +299,7 @@ async function ccLeaveCouple(){
   const syncSuspended=typeof ccSyncSuspendCurrentScope==='function'&&ccSyncSuspendCurrentScope();
   if(!syncSuspended)throw new Error('Não foi possível suspender a sincronização local. O aparelho não foi desvinculado; tente novamente.');
   await ccInviteAction('leave_couple');
-  CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,invite:null,requests:[],requestStatus:'',requestId:'',error:''};
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,invite:null,requests:[],requestStatus:'',requestId:'',error:''};
   return CC_CLOUD_STATE;
 }
 
