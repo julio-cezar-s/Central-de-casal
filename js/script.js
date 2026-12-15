@@ -195,11 +195,6 @@ if(q('#obb'))q('#obb').onclick=()=>{if(!ob)return;obSync();ob.step=Math.max(0,ob
 if(q('#obnx'))q('#obnx').onclick=()=>{if(!ob)return;obSync();const e=obCheck(ob.step);if(e){ob.err=e;render();return}if(ob.step>=OBN){obFinish();return}ob.step++;ob.err='';render();scrollTo(0,0)};
 if(!S.setup)document.querySelectorAll('#app input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'&&i.type!=='checkbox'){e.preventDefault();const n=q('#obnx');if(n)n.click()}});
 if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
-const sendRec=t=>{t=(t||'').trim();if(!t)return;const n=new Date();S.rec.push({id:Date.now(),from:S.role,txt:t,date:iso(today()),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});S.rec=S.rec.slice(-50);save();render();toast('Recado enviado 💌')};
-document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>sendRec(RECP[S.role][+b.dataset.rs]));
-if(q('#rsend'))q('#rsend').onclick=()=>sendRec(q('#rcin').value);
-if(q('#rcin'))q('#rcin').onkeydown=e=>{if(e.key==='Enter')q('#rsend').click()};
-document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const x=S.rec.find(y=>String(y.id)===b.dataset.rv);if(x){x.seen=true;save();render()}});
-document.querySelectorAll('[data-ru]').forEach(b=>b.onclick=()=>{S.rec=S.rec.filter(y=>String(y.id)!==b.dataset.ru);save();render()});
+bindCoupleNotes();
 }
 ['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;

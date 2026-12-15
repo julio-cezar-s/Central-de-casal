@@ -11,3 +11,14 @@ return `<div class="hd"><div><h1>Ideias do casal</h1><p class="sub">Filmes, luga
 +`<h2 style="margin-top:22px">Lista</h2><div class="chips"><button class="chip" aria-pressed="${ideF==='all'}" data-idf="all">Todas (${all.length})</button>${IDC.map(y=>`<button class="chip" aria-pressed="${ideF===y[0]}" data-idf="${y[0]}">${y[1]} ${all.filter(x=>x.c===y[0]).length}</button>`).join('')}</div>`
 +(pen.length?pen.map(card).join(''):`<div class="empty">Nenhuma ideia ${ideF==='all'?'ainda':'nesta categoria'}.</div>`)
 +(dn.length?`<h2 style="margin-top:22px">Já feitas ✓</h2>`+dn.map(card).join(''):'')}
+
+
+function bindCoupleNotes(){
+const q=s=>document.querySelector(s);
+const sendRec=t=>{t=(t||'').trim();if(!t)return;const n=new Date();S.rec.push({id:Date.now(),from:S.role,txt:t,date:iso(today()),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});S.rec=S.rec.slice(-50);save();render();toast('Recado enviado 💌')};
+document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>sendRec(RECP[S.role][+b.dataset.rs]));
+if(q('#rsend'))q('#rsend').onclick=()=>sendRec(q('#rcin').value);
+if(q('#rcin'))q('#rcin').onkeydown=e=>{if(e.key==='Enter')q('#rsend').click()};
+document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const x=S.rec.find(y=>String(y.id)===b.dataset.rv);if(x){x.seen=true;save();render()}});
+document.querySelectorAll('[data-ru]').forEach(b=>b.onclick=()=>{S.rec=S.rec.filter(y=>String(y.id)!==b.dataset.ru);save();render()});
+}
