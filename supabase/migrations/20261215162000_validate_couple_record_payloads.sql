@@ -52,10 +52,34 @@ begin
 end;
 $$;
 
+create or replace function private.cc_is_integer_between(
+  p_value jsonb,
+  p_min numeric,
+  p_max numeric
+)
+returns boolean
+language plpgsql
+immutable
+set search_path = ''
+as $
+declare
+  v_number numeric;
+begin
+  if pg_catalog.jsonb_typeof(p_value) is distinct from 'number' then
+    return false;
+  end if;
+  v_number := (p_value #>> '{}')::numeric;
+  return v_number = pg_catalog.trunc(v_number)
+     and v_number between p_min and p_max;
+end;
+$;
+
 revoke all on function private.cc_is_valid_iso_date(text) from public, anon;
 revoke all on function private.cc_is_valid_text_array(jsonb, integer, integer) from public, anon;
+revoke all on function private.cc_is_integer_between(jsonb, numeric, numeric) from public, anon;
 grant execute on function private.cc_is_valid_iso_date(text) to authenticated;
 grant execute on function private.cc_is_valid_text_array(jsonb, integer, integer) to authenticated;
+grant execute on function private.cc_is_integer_between(jsonb, numeric, numeric) to authenticated;
 
 create or replace function private.validate_couple_record_payload()
 returns trigger
@@ -113,12 +137,7 @@ begin
         raise exception 'Invalid need field' using errcode = '22023';
       end if;
     end if;
-    if new.data ? 'lvl' and (
-      pg_catalog.jsonb_typeof(new.data->'lvl') <> 'number'
-      or (new.data->>'lvl')::numeric <> pg_catalog.trunc((new.data->>'lvl')::numeric)
-      or (new.data->>'lvl')::numeric < 0
-      or (new.data->>'lvl')::numeric > 3
-    ) then
+    if new.data ? 'lvl' and not private.cc_is_integer_between(new.data->'lvl',0,3) then
       raise exception 'Invalid lvl field' using errcode = '22023';
     end if;
     if new.data ? 'note' and (
@@ -168,10 +187,7 @@ begin
       raise exception 'Invalid shared record date' using errcode = '22023';
     end if;
     if new.record_type = 'mood' or new.record_type = 'libido' then
-      if pg_catalog.jsonb_typeof(new.data->'value') is distinct from 'number'
-         or (new.data->>'value')::numeric <> pg_catalog.trunc((new.data->>'value')::numeric)
-         or (new.data->>'value')::numeric < 1
-         or (new.data->>'value')::numeric > 5 then
+      if not private.cc_is_integer_between(new.data->'value',1,5) then
         raise exception 'Invalid shared record value' using errcode = '22023';
       end if;
     end if;
