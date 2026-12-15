@@ -3,7 +3,7 @@ const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
 let CC_SUPABASE_AUTH_SUBSCRIPTION=null;
 let CC_CLOUD_FLOW_ID=0;
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -44,12 +44,42 @@ function ccSupabase(){
 async function ccFindMembership(client,userId){
   const {data,error}=await client
     .from('couple_members')
-    .select('couple_id,member_role,slot')
+    .select('couple_id,member_role,slot,person_role,libido_share_enabled')
     .eq('user_id',userId)
     .is('revoked_at',null)
     .limit(1);
   if(error)throw error;
   return data&&data.length?data[0]:null;
+}
+
+function ccApplyMembershipState(membership){
+  return {
+    coupleId:membership?membership.couple_id:'',
+    memberRole:membership?membership.member_role:'',
+    slot:membership?membership.slot:null,
+    personRole:membership&&['ela','ele'].includes(membership.person_role)?membership.person_role:null,
+    libidoShareEnabled:!!(membership&&membership.libido_share_enabled===true)
+  };
+}
+
+async function ccSaveMySharingSettings(personRole,libidoShareEnabled){
+  if(CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId)throw new Error('Conecte este aparelho a um espaço do casal primeiro.');
+  if(personRole!=='ela'&&personRole!=='ele')throw new Error('Confirme se este aparelho representa ela ou ele.');
+  if(typeof libidoShareEnabled!=='boolean')throw new Error('Escolha se deseja ou não compartilhar os registros de libido.');
+  const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
+  const client=ccSupabase();
+  const {data,error}=await client.rpc('set_my_couple_sharing',{
+    p_person_role:personRole,
+    p_libido_share_enabled:libidoShareEnabled
+  });
+  if(error)throw error;
+  if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.userId!==userId||CC_CLOUD_STATE.coupleId!==coupleId){
+    throw new Error('A conexão mudou durante a atualização. Verifique as configurações antes de continuar.');
+  }
+  const membership=await ccFindMembership(client,userId);
+  if(!membership||membership.couple_id!==coupleId)throw new Error('Não foi possível confirmar as configurações no servidor.');
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,...ccApplyMembershipState(membership)};
+  return data;
 }
 
 async function ccConnectIdentity(){
@@ -74,9 +104,7 @@ async function ccConnectIdentity(){
       phase:membership?'linked':'identity',
       userId:user.id,
       isAnonymous:!!user.is_anonymous,
-      coupleId:membership?membership.couple_id:'',
-      memberRole:membership?membership.member_role:'',
-      slot:membership?membership.slot:null,
+      ...ccApplyMembershipState(membership),
       error:'',
       invite:null,
       requests:[],
@@ -139,7 +167,7 @@ async function ccCreateCouple(){
     if(!data)throw new Error('O servidor não retornou a identificação do espaço criado.');
     const membership=await ccFindMembership(client,CC_CLOUD_STATE.userId);
     if(!membership||membership.couple_id!==data)throw new Error('O espaço foi criado, mas não foi possível confirmar a associação. Não tente criar outro; atualize a verificação.');
-    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,error:''};
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',...ccApplyMembershipState(membership),error:''};
     return CC_CLOUD_STATE;
   }catch(error){
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Não foi possível criar o espaço do casal.'};
@@ -228,7 +256,7 @@ async function ccCheckInviteRequest(){
   if(result.status==='approved'){
     const membership=await ccFindMembership(ccSupabase(),CC_CLOUD_STATE.userId);
     if(!membership)throw new Error('O servidor aprovou o pedido, mas a associação ainda não apareceu. Tente verificar novamente.');
-    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,requestStatus:'approved',error:''};
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',...ccApplyMembershipState(membership),requestStatus:'approved',error:''};
   }else{
     CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',error:''};
   }
@@ -248,7 +276,7 @@ async function ccReviewInviteRequest(requestId,approve){
     if(!membership){
       throw new Error('A aprovação foi registrada, mas não conseguimos confirmar o vínculo deste aparelho. Não crie outro espaço. Tente atualizar a verificação da conexão.');
     }
-    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,invite:null,error:''};
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',...ccApplyMembershipState(membership),invite:null,error:''};
   }
   await ccRefreshInviteRequests();
   return CC_CLOUD_STATE;
