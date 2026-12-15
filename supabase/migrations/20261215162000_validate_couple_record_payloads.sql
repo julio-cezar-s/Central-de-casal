@@ -92,7 +92,6 @@ declare
   v_key text;
   v_date text;
   v_time text;
-  v_value jsonb;
 begin
   if new.record_type not in (
     'alert', 'wellbeing', 'note', 'idea', 'mood', 'cycle_history', 'libido'
