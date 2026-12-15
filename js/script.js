@@ -5,8 +5,8 @@ initializeState(S,today,iso);
 let bs=[],bm=[],bn=[],bl=1,evT='',evS='',evD='',evN='';
 let tab='hoje',sel=[],lvl=1,calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='',intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 const FX={est:2,doe:3,rem:2,via:2,son:1,esq:3,dia:3};
-function shiftOf(a){const C=S.cycle,ovB=C-14,pre={},post={};
-S.ev.forEach(e=>{const w=FX[e.type];if(!w)return;const dn=Math.round((parse(e.date)-a)/DAY);if(dn<0||dn>=C+10)return;(dn+1<=ovB?pre:post)[e.type]=w});
+function shiftOf(a){const C=S.cycle,ovB=C-14,pre={},post={},todayIso=iso(today());
+S.ev.forEach(e=>{const w=FX[e.type];if(!w||typeof e.date!=='string'||e.date>todayIso)return;const dn=Math.round((parse(e.date)-a)/DAY);if(dn<0||dn>=C+10)return;(dn+1<=ovB?pre:post)[e.type]=w});
 Object.keys(pre).forEach(k=>delete post[k]);
 const p=Math.min(10,Object.values(pre).reduce((x,y)=>x+y,0)),q=Math.min(10-p,Object.values(post).reduce((x,y)=>x+y,0));
 return{pre:p,post:q,why:[...Object.keys(pre),...Object.keys(post)]}}
