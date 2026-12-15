@@ -58,6 +58,7 @@ async function ccConnectIdentity(){
       requestId:'',
       joinInput:CC_CLOUD_STATE.joinInput||''
     };
+    if(membership)await ccLoadDeviceNames();
     return CC_CLOUD_STATE;
   }catch(error){
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Falha ao conectar com o Supabase.'};
@@ -73,7 +74,8 @@ async function ccRestoreIdentity(){
     if(error)throw error;
     if(!session||!session.user){
       CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:''};
-      return CC_CLOUD_STATE;
+      if(membership)await ccLoadDeviceNames();
+    return CC_CLOUD_STATE;
     }
     const user=session.user;
     const membership=await ccFindMembership(client,user.id);
@@ -283,7 +285,7 @@ function ccCloudPanel(){
       <p class="mini">Cada pessoa escolhe o nome do próprio celular. O nome aparece no aparelho da outra pessoa.</p>
       <label for="cc-device-name">Nome deste aparelho</label>
       <input id="cc-device-name" maxlength="32" value="${esc(s.deviceName||'')}" placeholder="Ex.: Meu celular">
-      <button class="ghost" id="cc-save-device-name" style="width:100%;margin-top:8px">Salvar nome</button>
+      <button class="ghost" id="cc-save-device-name" style="width:100%;margin-top:8px">Salvar nome</button><button class="ghost" id="cc-refresh-device-names" style="width:100%;margin-top:6px">Atualizar nomes dos aparelhos</button>
       <div style="margin-top:12px">${(s.devices||[]).map(d=>`<p class="mini" style="margin:5px 0">${d.is_current?'Este aparelho':'Outro aparelho'}: <b>${esc(d.name)}</b></p>`).join('')}</div>
     </div>`:''}
     ${s.phase==='linked'?'<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px"><button class="ghost" id="cc-leave-couple" style="width:100%;color:var(--danger,#c44);border-color:var(--danger,#c44)">Desvincular este aparelho</button><p class="mini">Se o responsável sair, a outra pessoa assume a sala. Os registros e dados não serão apagados.</p></div>':''}
