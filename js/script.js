@@ -327,6 +327,7 @@ if(q('#cc-request-join'))q('#cc-request-join').onclick=()=>{
   const value=q('#cc-invite-input')?.value||'';
   return ccRun(ccRequestJoin(value),'Pedido enviado. Aguarde a aprovação.');
 };
+if(q('#cc-check-request'))q('#cc-check-request').onclick=()=>ccRun(ccCheckInviteRequest(),'Status do pedido atualizado.');
 if(q('#cc-refresh-requests'))q('#cc-refresh-requests').onclick=()=>ccRun(ccRefreshInviteRequests(),'Pedidos atualizados.');
 if(q('#cc-cancel-invite'))q('#cc-cancel-invite').onclick=()=>{
   if(!confirm('Cancelar este convite? Ele não poderá mais ser utilizado.'))return;
