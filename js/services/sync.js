@@ -184,12 +184,25 @@ async function ccSyncRequireMembership(){
     throw new Error('Vincule este aparelho a um espaço do casal antes de sincronizar.');
   }
   const client=ccSupabase();
+  const expectedUserId=CC_CLOUD_STATE.userId,expectedCoupleId=CC_CLOUD_STATE.coupleId;
   const {data,error}=await client.auth.getUser();
   if(error)throw error;
-  if(!data||!data.user||data.user.id!==CC_CLOUD_STATE.userId){
+  if(!data||!data.user||data.user.id!==expectedUserId){
     throw new Error('A identidade autenticada mudou. Reconecte este aparelho antes de sincronizar.');
   }
-  return {client,coupleId:CC_CLOUD_STATE.coupleId,userId:data.user.id};
+  const membership=await ccFindMembership(client,data.user.id);
+  if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.userId!==expectedUserId||CC_CLOUD_STATE.coupleId!==expectedCoupleId){
+    throw new Error('A sessão ou o vínculo mudou durante a validação. Tente novamente.');
+  }
+  if(!membership||membership.couple_id!==expectedCoupleId){
+    // A associação pode ter sido revogada enquanto o aparelho estava offline.
+    // O escopo local vinculado permanece armazenado, mas deixa de ser sincronizado.
+    CC_CLOUD_FLOW_ID++;
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,devices:[],deviceName:'',syncError:'O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.'};
+    setTimeout(()=>{if(typeof render==='function')render()},0);
+    throw new Error('O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.');
+  }
+  return {client,coupleId:expectedCoupleId,userId:data.user.id};
 }
 function ccSyncAssertCurrentLink(userId,coupleId){
   if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||
