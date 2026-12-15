@@ -1,0 +1,1 @@
+function deliverNotification(title,body,fallback,discreet=false){try{if('Notification'in window&&Notification.permission==='granted'){new Notification(title,{body:discreet?'Você tem uma novidade.':body});return true}}catch(e){}fallback(body,7000);return false}
