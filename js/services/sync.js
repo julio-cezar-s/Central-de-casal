@@ -316,11 +316,24 @@ async function ccSyncPull(){
   const remote={};
   const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
   const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
+  const localRecords=ccSyncBuildRecords(typeof S!=='undefined'?S:{});
+  const localById={};
+  localRecords.forEach(record=>localById[ccSyncRecordId(record)]=JSON.stringify(record));
   rows.forEach(row=>{
     if(!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
     const id=row.record_type+':'+row.record_key;
     remote[id]=row;
-    if(Number.isInteger(Number(row.revision))&&Number(row.revision)>0)revisions[id]=Number(row.revision);
+    // Não avance a revisão-base enquanto houver uma alteração local ainda
+    // não confirmada. Também detecta alterações/exclusões locais que ainda
+    // não chegaram à outbox, para que o push não sobrescreva a versão remota.
+    const localChanged=Object.prototype.hasOwnProperty.call(snapshot,id)
+      ? snapshot[id]!==localById[id]
+      : Object.prototype.hasOwnProperty.call(localById,id);
+    if(!outbox[id]&&!localChanged&&Number.isInteger(Number(row.revision))&&Number(row.revision)>0){
+      revisions[id]=Number(row.revision);
+    }
     const recordData=row.data&&typeof row.data==='object'?row.data:{};
     if(row.record_type==='mood'&&ccSyncDate(recordData.date))keys['ck:'+recordData.date]=row.record_key;
     if(row.record_type==='cycle_history'&&ccSyncDate(recordData.date))keys['hist:'+recordData.date]=row.record_key;
