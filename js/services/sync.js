@@ -55,7 +55,7 @@ function ccSyncRecord(type,key,data){
 function ccSyncBuildRecords(state){
   if(!state||typeof state!=='object')return [];
   ccSyncPrepareState(state);
-  const keys=ccSyncReadJson(CC_SYNC_KEYS_STORAGE,{});
+  const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   const records=[];
   const addList=(stateKey,type,fields)=>{
     const list=Array.isArray(state[stateKey])?state[stateKey]:[];
@@ -98,12 +98,20 @@ function ccSyncBuildRecords(state){
       records.push(ccSyncRecord('libido',ccSyncStableKey('lib:'+role,date,keys),{date,role,value:Number(value)}));
     });
   }
-  if(!ccSyncWriteJson(CC_SYNC_KEYS_STORAGE,keys))throw new Error('Não foi possível salvar as chaves locais de sincronização.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível salvar as chaves locais de sincronização.');
   return records;
 }
 function ccSyncRecordId(record){return record.record_type+':'+record.record_key}
 function ccSyncQueueState(state){
-  const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(CC_SYNC_SNAPSHOT_STORAGE,{}),outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
+  if(cloud&&cloud.phase==='linked'&&!ccSyncImportApproved()){
+    const baseline={};
+    records.forEach(record=>baseline[ccSyncRecordId(record)]=JSON.stringify(record));
+    if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),baseline))throw new Error('Não foi possível preparar a referência local antes da importação.');
+    if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{}))throw new Error('Não foi possível manter a fila isolada antes da autorização.');
+    return 0;
+  }
   const current={};
   records.forEach(record=>{
     const id=ccSyncRecordId(record),serialized=JSON.stringify(record);
@@ -118,12 +126,12 @@ function ccSyncQueueState(state){
     const previous=typeof snapshot[id]==='string'?(()=>{try{return JSON.parse(snapshot[id])}catch(error){return null}})():null;
     outbox[id]={record_type:id.slice(0,split),record_key:id.slice(split+1),data:previous&&previous.data&&typeof previous.data==='object'?previous.data:{},deleted:true,queued_at:Date.now()};
   });
-  if(!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox))throw new Error('Não foi possível gravar a fila local de sincronização.');
-  if(!ccSyncWriteJson(CC_SYNC_SNAPSHOT_STORAGE,current))throw new Error('Não foi possível atualizar o estado local da fila de sincronização.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox))throw new Error('Não foi possível gravar a fila local de sincronização.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),current))throw new Error('Não foi possível atualizar o estado local da fila de sincronização.');
   return Object.keys(outbox).length;
 }
 function ccSyncQueueStatus(){
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   return {pending:Object.keys(outbox).length,networkEnabled:true};
 }
 
@@ -134,6 +142,30 @@ function ccSyncQueueStatus(){
 const CC_SYNC_REVISION_STORAGE='cc-sync-revisions-v1';
 const CC_SYNC_REMOTE_STORAGE='cc-sync-remote-v1';
 const CC_SYNC_CONFLICT_STORAGE='cc-sync-conflicts-v1';
+const CC_SYNC_IMPORT_STORAGE='cc-sync-import-approved-v1';
+
+function ccSyncStorageKey(base){
+  const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
+  const linked=!!(cloud&&cloud.phase==='linked'&&cloud.userId&&cloud.coupleId);
+  const scope=linked?'linked:'+cloud.userId+':'+cloud.coupleId:'local';
+  return base+':'+scope;
+}
+function ccSyncImportApproved(){
+  return ccSyncReadJson(ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE),{}).approved===true;
+}
+function ccSyncImportStatus(){
+  const records=ccSyncBuildRecords(typeof S!=='undefined'?S:{});
+  return {approved:ccSyncImportApproved(),available:records.length,pending:ccSyncQueueStatus().pending};
+}
+async function ccSyncApproveImport(){
+  await ccSyncRequireMembership();
+  if(ccSyncImportApproved())return {approved:true,pending:ccSyncQueueStatus().pending};
+  const key=ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE);
+  if(!ccSyncWriteJson(key,{approved:true,approved_at:Date.now()}))throw new Error('Não foi possível salvar a autorização de importação.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}))throw new Error('Não foi possível preparar a importação com segurança.');
+  const pending=ccSyncQueueState(S);
+  return {approved:true,pending};
+}
 
 async function ccSyncRequireMembership(){
   if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.coupleId||!CC_CLOUD_STATE.userId){
@@ -155,22 +187,22 @@ function ccSyncSamePending(outbox,id,queuedAt){
   return !!current&&current.queued_at===queuedAt;
 }
 function ccSyncAcknowledge(id,queuedAt,revision){
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   if(ccSyncSamePending(outbox,id,queuedAt)){
     delete outbox[id];
-    ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox);
+    ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox);
   }
-  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
   if(Number.isInteger(Number(revision))&&Number(revision)>0)revisions[id]=Number(revision);
-  ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions);
+  ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions);
 }
 function ccSyncMarkConflict(id,pending,remote,reason,queuedAt){
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   if(!ccSyncSamePending(outbox,id,queuedAt))return;
-  const conflicts=ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{});
+  const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
   conflicts[id]={record_type:pending.record_type,record_key:pending.record_key,local:pending,remote:remote||null,reason:String(reason||'revision_conflict'),detected_at:Date.now()};
-  ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts);
-  outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox);
+  ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts);
+  outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox);
 }
 async function ccSyncFetchOne(client,coupleId,pending){
   const {data,error}=await client.from('couple_records')
@@ -182,7 +214,8 @@ async function ccSyncFetchOne(client,coupleId,pending){
 }
 async function ccSyncPush(){
   const {client,coupleId}=await ccSyncRequireMembership();
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  if(!ccSyncImportApproved())return {sent:0,conflicts:0,failed:0,skipped:ccSyncQueueStatus().pending,awaitingImportApproval:true};
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const ids=Object.keys(outbox),results={sent:0,conflicts:0,failed:0,skipped:0};
   for(const id of ids){
     const pending=outbox[id];
@@ -212,7 +245,7 @@ async function ccSyncPush(){
       if(localData&&localDeleted){
         ccSyncAcknowledge(id,queuedAt,remote.revision);results.sent++;continue;
       }
-      const knownRevisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+      const knownRevisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
       const expectedRevision=Number(knownRevisions[id]);
       if(!Number.isInteger(expectedRevision)||expectedRevision<1||expectedRevision!==Number(remote.revision)){
         ccSyncMarkConflict(id,pending,remote,'remote_changed_since_last_pull',queuedAt);results.conflicts++;continue;
@@ -232,11 +265,11 @@ async function ccSyncPush(){
       ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;
     }catch(error){
       results.failed++;
-      const current=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+      const current=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
       if(current[id]&&current[id].queued_at===queuedAt){
         current[id].last_error=String(error&&error.message?error.message:'Falha de sincronização').slice(0,240);
         current[id].last_attempt=Date.now();
-        ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,current);
+        ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),current);
       }
     }
   }
@@ -257,8 +290,8 @@ async function ccSyncPull(){
     if(page.length<500)break;
   }
   const remote={};
-  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
-  const keys=ccSyncReadJson(CC_SYNC_KEYS_STORAGE,{});
+  const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
+  const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   rows.forEach(row=>{
     if(!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
     const id=row.record_type+':'+row.record_key;
@@ -269,9 +302,9 @@ async function ccSyncPull(){
     if(row.record_type==='cycle_history'&&ccSyncDate(recordData.date))keys['hist:'+recordData.date]=row.record_key;
     if(row.record_type==='libido'&&ccSyncDate(recordData.date)&&['ela','ele'].includes(recordData.role))keys['lib:'+recordData.role+':'+recordData.date]=row.record_key;
   });
-  if(!ccSyncWriteJson(CC_SYNC_KEYS_STORAGE,keys))throw new Error('Não foi possível atualizar as chaves remotas recebidas.');
-  if(!ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions))throw new Error('Não foi possível salvar as revisões recebidas.');
-  if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote))throw new Error('Não foi possível salvar a cópia remota recebida.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível atualizar as chaves remotas recebidas.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions))throw new Error('Não foi possível salvar as revisões recebidas.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),remote))throw new Error('Não foi possível salvar a cópia remota recebida.');
   return {received:Object.keys(remote).length,deleted:rows.filter(row=>!!row.deleted_at).length};
 }
 
@@ -305,9 +338,9 @@ function ccSyncSafeRemoteData(type,data){
 }
 function ccSyncApplyRemote(state){
   if(!state||typeof state!=='object')throw new Error('Estado local indisponível para aplicar a sincronização.');
-  const remote=ccSyncReadJson(CC_SYNC_REMOTE_STORAGE,{});
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
-  const keys=ccSyncReadJson(CC_SYNC_KEYS_STORAGE,{});
+  const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   const arrayTypes={alert:['alerts','alerts'],wellbeing:['me','me'],note:['rec','rec'],idea:['ideas','ideas']};
   const currentKeys=()=>{
     const records=ccSyncBuildRecords(state),map={};
@@ -358,10 +391,10 @@ function ccSyncApplyRemote(state){
     }
   });
   if(typeof initializeState==='function'&&typeof today==='function'&&typeof iso==='function')initializeState(state,today,iso);
-  if(!ccSyncWriteJson(CC_SYNC_KEYS_STORAGE,keys))throw new Error('Não foi possível atualizar as chaves locais.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível atualizar as chaves locais.');
   ccSyncPrepareState(state);
   const snapshot=currentKeys();
-  if(!ccSyncWriteJson(CC_SYNC_SNAPSHOT_STORAGE,snapshot))throw new Error('Não foi possível atualizar a referência local da sincronização.');
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),snapshot))throw new Error('Não foi possível atualizar a referência local da sincronização.');
   try{localStorage.setItem('ciclo-v1',JSON.stringify(state))}
   catch(error){throw new Error('Não foi possível salvar os registros recebidos neste aparelho.')}
   return {applied:Object.keys(remote).length,pending:Object.keys(outbox).length};
@@ -379,34 +412,34 @@ async function ccSyncRun(){
 }
 
 function ccSyncConflicts(){
-  return Object.entries(ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{}));
+  return Object.entries(ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{}));
 }
 function ccSyncResolveConflict(id,choice){
   if(choice!=='local'&&choice!=='remote')throw new Error('Escolha de resolução inválida.');
-  const conflicts=ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{});
+  const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
   const conflict=conflicts[id];
   if(!conflict)throw new Error('Este conflito já foi resolvido ou não existe.');
-  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   if(!outbox[id])throw new Error('A alteração local pendente não foi encontrada.');
   if(choice==='remote'){
     if(!conflict.remote)throw new Error('A versão remota mais recente não está disponível. Sincronize novamente antes de escolher.');
-    const remote=ccSyncReadJson(CC_SYNC_REMOTE_STORAGE,{});
+    const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
     remote[id]=conflict.remote;
-    const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+    const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
     const revision=Number(conflict.remote.revision);
     if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
     delete outbox[id];
     delete conflicts[id];
-    if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote)||
-       !ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions)||
-       !ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||
-       !ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
+    if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),remote)||
+       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions)||
+       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)||
+       !ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts)){
       throw new Error('Não foi possível registrar a resolução do conflito.');
     }
     ccSyncApplyRemote(S);
     return {choice,remaining:Object.keys(conflicts).length};
   }
-  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  const revisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
   if(conflict.remote&&Number.isInteger(Number(conflict.remote.revision))&&Number(conflict.remote.revision)>0){
     revisions[id]=Number(conflict.remote.revision);
   }else delete revisions[id];
@@ -414,7 +447,7 @@ function ccSyncResolveConflict(id,choice){
   delete outbox[id].conflict_at;
   delete outbox[id].last_error;
   delete conflicts[id];
-  if(!ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions)||!ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)||!ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts)){
+  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions)||!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox)||!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts)){
     throw new Error('Não foi possível registrar a resolução do conflito.');
   }
   return {choice,remaining:Object.keys(conflicts).length};
