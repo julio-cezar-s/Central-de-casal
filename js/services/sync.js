@@ -139,6 +139,14 @@ function ccSyncQueueState(state){
     current[id]=serialized;
     if(snapshot[id]!==serialized)outbox[id]={record_type:record.record_type,record_key:record.record_key,data:record.data,deleted:false,queued_at:Date.now()};
   });
+  if(!canShareLibido){
+    Object.keys(snapshot).forEach(id=>{
+      if(!id.startsWith('libido:')||current[id]!==undefined)return;
+      let previous=null;
+      try{previous=JSON.parse(snapshot[id])}catch(error){}
+      if(!cloud||!cloud.personRole||!previous||!previous.data||previous.data.role===cloud.personRole)current[id]=snapshot[id];
+    });
+  }
   Object.keys(snapshot).forEach(id=>{
     if(id.startsWith('libido:')&&!canShareLibido)return;
     if(current[id]!==undefined)return;
@@ -431,6 +439,10 @@ function ccSyncApplyRemote(state){
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   const arrayTypes={alert:['alerts','alerts'],wellbeing:['me','me'],note:['rec','rec'],idea:['ideas','ideas']};
+  const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
+  const participantRole=cloud&&cloud.phase==='linked'?cloud.personRole:null;
+  const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.libidoShareEnabled===true);
+  const previousSnapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
   const currentKeys=()=>{
     const records=ccSyncBuildRecords(state),map={};
     records.forEach(record=>map[ccSyncRecordId(record)]=JSON.stringify(record));
@@ -474,6 +486,7 @@ function ccSyncApplyRemote(state){
       else if(data.date&&!state.hist.includes(data.date))state.hist.push(data.date);
     }else if(type==='libido'){
       const data=ccSyncSafeRemoteData(type,row.data)||{};
+      if(!sharingEnabled&&(!participantRole||data.role===participantRole))return;
       if(!state.lib||typeof state.lib!=='object'||Array.isArray(state.lib))state.lib={};
       if(deleted){let date=data.date,role=data.role;if(!date||!role){const entry=Object.entries(keys).find(([key,value])=>key.startsWith('lib:')&&value===row.record_key);if(entry){const parts=entry[0].split(':');role=parts[1];date=parts.slice(2).join(':')}}if(date&&role&&state.lib[date]){delete state.lib[date][role];if(!Object.keys(state.lib[date]).length)delete state.lib[date]}}
       else{state.lib[data.date]=state.lib[data.date]||{};state.lib[data.date][data.role]=data.value}
@@ -483,6 +496,14 @@ function ccSyncApplyRemote(state){
   if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),keys))throw new Error('Não foi possível atualizar as chaves locais.');
   ccSyncPrepareState(state);
   const snapshot=currentKeys();
+  if(!sharingEnabled){
+    Object.keys(previousSnapshot).forEach(id=>{
+      if(!id.startsWith('libido:')||snapshot[id]!==undefined)return;
+      let previous=null;
+      try{previous=JSON.parse(previousSnapshot[id])}catch(error){}
+      if(!participantRole||!previous||!previous.data||previous.data.role===participantRole)snapshot[id]=previousSnapshot[id];
+    });
+  }
   if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),snapshot))throw new Error('Não foi possível atualizar a referência local da sincronização.');
   try{localStorage.setItem('ciclo-v1',JSON.stringify(state))}
   catch(error){throw new Error('Não foi possível salvar os registros recebidos neste aparelho.')}
