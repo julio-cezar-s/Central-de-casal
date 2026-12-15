@@ -37,16 +37,18 @@ if(q('#cc-sync-now'))q('#cc-sync-now').onclick=async()=>{
     toast('Não foi possível sincronizar. Confira o aviso na tela.');
   }
 };
-const ccPersonRole=q('#cc-person-role');
-if(ccPersonRole)ccPersonRole.onchange=()=>{
-  const checkbox=q('#cc-libido-share');
-  if(checkbox)checkbox.disabled=!ccPersonRole.value;
+const ccConfirmRole=q('#cc-confirm-person-role');
+if(ccConfirmRole)ccConfirmRole.onchange=()=>{
+  const checkbox=q('#cc-libido-share'),saveButton=q('#cc-save-libido-sharing');
+  if(checkbox)checkbox.disabled=!ccConfirmRole.checked;
+  if(saveButton)saveButton.disabled=!ccConfirmRole.checked||!!CC_CLOUD_STATE.syncing;
 };
 const ccSaveSharing=q('#cc-save-libido-sharing');
 if(ccSaveSharing)ccSaveSharing.onclick=async()=>{
-  const personRole=CC_CLOUD_STATE.personRole||(q('#cc-person-role')?.value||'');
+  const confirmed=!!(ccConfirmRole&&ccConfirmRole.checked);
+  const personRole=CC_CLOUD_STATE.personRole||(confirmed&&['ela','ele'].includes(S.role)?S.role:'');
   const checkbox=q('#cc-libido-share');
-  if(!personRole){toast('Selecione se este aparelho representa ela ou ele.');return}
+  if(!personRole){toast('Confirme o perfil configurado neste aparelho antes de continuar.');return}
   ccSaveSharing.disabled=true;
   try{
     const enabled=!!(checkbox&&checkbox.checked);
