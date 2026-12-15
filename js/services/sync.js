@@ -246,8 +246,14 @@ async function ccSyncPush(){
           ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;continue;
         }
         const latest=await ccSyncFetchOne(client,coupleId,pending);
-        if(latest){ccSyncMarkConflict(id,pending,latest,'insert_race',queuedAt);results.conflicts++}
-        else{if(error)throw error;throw new Error('O servidor não confirmou a criação do registro.');}
+        if(latest){
+          const latestData=ccSyncSafeRemoteData(pending.record_type,latest.data);
+          if(!latest.deleted_at&&JSON.stringify(latestData)===JSON.stringify(payload.data)){
+            ccSyncAcknowledge(id,queuedAt,latest.revision);results.sent++;
+          }else{
+            ccSyncMarkConflict(id,pending,latest,'insert_race',queuedAt);results.conflicts++;
+          }
+        }else{if(error)throw error;throw new Error('O servidor não confirmou a criação do registro.');}
         continue;
       }
       const localData=JSON.stringify(remote.data||{})===JSON.stringify(payload.data);
