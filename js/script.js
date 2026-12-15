@@ -20,19 +20,17 @@ const bd=x=>x[0]==='al'?nv:x[0]==='dele'?nd:0,dot=n=>n?`<i class="dot">${n}</i>`
 document.getElementById('nav').innerHTML=pri.map(btn).join('')+`<button id="mn" aria-expanded="${menuOpen}" aria-haspopup="dialog" ${rest.some(x=>x[0]===tab)||menuOpen?'aria-current="true"':''}><i>☰</i>Menu${dot(rest.reduce((a,x)=>a+bd(x),0))}</button>`;
 document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grip"></div><div class="mg">${T.map(x=>`<button class="mi" data-t="${x[0]}" ${tab===x[0]?'aria-current="true"':''}><i>${x[1]}</i>${x[2]}${dot(bd(x))}</button>`).join('')}</div>${S.setup?'':'<button class="ghost" id="sw2" style="width:100%;padding:12px">🔄 Trocar de modo</button>'}</div>`:'';
 let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=(S.setup&&S.role?'<button class="refresh-control" id="refresh-view" type="button" aria-label="Atualizar esta área" title="Atualizar esta área">↻</button>':'')+hh;bind()}
-function bind(){document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(S.setup)return;S.role=b.dataset.r;tab=S.role==='eu'?'meu':'hoje';try{sessionStorage.setItem('cc-active-tab',tab)}catch(e){}save();render()});const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{if(S.setup)return;S.role=null;save();render()};const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;try{sessionStorage.setItem('cc-active-tab',tab)}catch(e){}menuOpen=false;render();scrollTo(0,0)});const refreshView=document.getElementById('refresh-view');if(refreshView)refreshView.onclick=()=>{try{sessionStorage.setItem('cc-active-tab',tab)}catch(e){}location.reload()};
+function bind(){const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};
 const q=s=>document.querySelector(s);
+bindNavigation();
 bindCoupleConnection();
 
 
 if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()};q('#nx').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()}}
 
-if(q('#mn'))q('#mn').onclick=()=>{menuOpen=!menuOpen;render()};
-if(q('#ov'))q('#ov').onclick=()=>{menuOpen=false;render()};
-if(q('#sw2'))q('#sw2').onclick=()=>{if(S.setup)return;S.role=null;menuOpen=false;save();render()};
 
-document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{tab=b.dataset.go;render();scrollTo(0,0)});
-document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{graF=b.dataset.gf;render()});
+
+
 
 document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=iso(today()),v=+b.dataset.ck;if(S.ck[k]===v)delete S.ck[k];else S.ck[k]=v;save();render();if(S.ck[k])toast('Humor registrado '+MOOD[v-1][0])});
 drawDsc();drawDlg();
