@@ -1,7 +1,7 @@
 const CC_SUPABASE_URL="https://ffnyzxehgqbmwcxmsydu.supabase.co";
 const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:''};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,error:'',invite:null,requests:[],requestStatus:''};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -79,21 +79,106 @@ async function ccCreateCouple(){
   }
 }
 
+async function ccInviteAction(action,payload={}){
+  const client=ccSupabase();
+  const {data,error}=await client.functions.invoke('couple-invites',{body:{action,...payload}});
+  if(error)throw new Error(error.message||'Não foi possível concluir a operação de convite.');
+  if(data&&data.error){
+    const messages={
+      unauthorized:'Sua sessão expirou. Conecte este aparelho novamente.',
+      owner_membership_required:'Somente o responsável pelo espaço pode gerenciar convites.',
+      invite_unavailable:'Este convite é inválido, expirou, foi cancelado ou já foi utilizado.',
+      too_many_attempts:'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.',
+      identity_already_linked:'Esta identidade já está vinculada a outro espaço.',
+      request_already_processed:'Este pedido já foi processado.',
+      couple_full:'O espaço já possui duas pessoas vinculadas.'
+    };
+    throw new Error(messages[data.error]||'Não foi possível concluir a operação ('+data.error+').');
+  }
+  return data||{};
+}
+
+async function ccGenerateInvite(){
+  if(CC_CLOUD_STATE.phase!=='linked'||CC_CLOUD_STATE.slot!==1)throw new Error('Somente o responsável pode gerar um convite.');
+  const result=await ccInviteAction('create_invite');
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,invite:result,requests:[],error:''};
+  return result;
+}
+
+async function ccRequestJoin(value){
+  if(!CC_CLOUD_STATE.userId)throw new Error('Conecte este aparelho primeiro.');
+  if(CC_CLOUD_STATE.coupleId)throw new Error('Este aparelho já está vinculado a um espaço.');
+  const raw=String(value||'').trim();
+  if(!raw)throw new Error('Informe o código ou abra o link de convite.');
+  const result=/^\\d{8}$/.test(raw)
+    ?await ccInviteAction('request_join',{code:raw})
+    :await ccInviteAction('request_join',{token:raw});
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,requestStatus:result.status||'pending',error:''};
+  return result;
+}
+
+async function ccRefreshInviteRequests(){
+  const result=await ccInviteAction('list_requests');
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,requests:Array.isArray(result.requests)?result.requests:[],error:''};
+  return CC_CLOUD_STATE.requests;
+}
+
+async function ccReviewInviteRequest(requestId,approve){
+  await ccInviteAction('review_request',{request_id:requestId,approve:!!approve});
+  if(approve){
+    const membership=await ccFindMembership(ccSupabase(),CC_CLOUD_STATE.userId);
+    if(membership){
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'linked',coupleId:membership.couple_id,memberRole:membership.member_role,slot:membership.slot,invite:null,error:''};
+    }
+  }
+  await ccRefreshInviteRequests();
+  return CC_CLOUD_STATE;
+}
+
+async function ccCancelInvite(inviteId){
+  await ccInviteAction('cancel_invite',{invite_id:inviteId});
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,invite:null,error:''};
+  return CC_CLOUD_STATE;
+}
+
 function ccCloudPanel(){
   const s=CC_CLOUD_STATE;
   let status='Ainda não conectado neste aparelho.';
   if(s.phase==='connecting')status='Conectando identidade…';
   else if(s.phase==='creating')status='Criando o espaço compartilhado…';
-  else if(s.phase==='identity')status='Identidade segura criada neste aparelho. Falta criar o espaço do casal.';
+  else if(s.phase==='identity')status='Identidade segura criada neste aparelho. Falta criar ou solicitar entrada em um espaço.';
   else if(s.phase==='linked')status='Espaço criado e identidade vinculada como '+(s.memberRole==='owner'?'responsável':'participante')+'.';
   else if(s.phase==='error')status='Não foi possível concluir a operação.';
+  const inviteUrl=s.invite&&s.invite.token?location.origin+location.pathname+'?convite='+encodeURIComponent(s.invite.token):'';
+  const incomingToken=new URLSearchParams(location.search).get('convite')||'';
   return `<section class="box" style="margin-top:24px"><h2>☁️ Conexão do casal</h2>
     <p style="margin:0 0 8px">${status}</p>
     ${s.userId?`<p class="mini" style="overflow-wrap:anywhere;margin:0 0 10px">Identidade deste aparelho: ${esc(s.userId)}</p>`:''}
     ${s.phase==='linked'?`<p class="mini">Identificador do espaço: ${esc(s.coupleId)}</p>`:''}
     ${s.error?`<p role="alert" style="color:var(--danger,#c44);margin:8px 0">${esc(s.error)}</p>`:''}
     ${s.phase==='idle'||s.phase==='error'?`<button class="cta" id="cc-connect" style="width:100%">Conectar este aparelho</button>`:''}
-    ${s.phase==='identity'?`<button class="cta" id="cc-create" style="width:100%">Criar espaço do casal</button>`:''}
+    ${s.phase==='identity'?`<button class="cta" id="cc-create" style="width:100%">Criar espaço do casal</button>
+      <label for="cc-invite-input" style="margin-top:14px">Entrar em um espaço existente</label>
+      <input id="cc-invite-input" type="text" autocomplete="off" maxlength="128" value="${esc(incomingToken)}" placeholder="Código de 8 dígitos ou link/token do convite">
+      <button class="ghost" id="cc-request-join" style="width:100%;margin-top:8px">Solicitar entrada</button>
+      ${s.requestStatus==='pending'?`<p class="mini" role="status">Pedido enviado. Aguarde a aprovação de quem criou o convite.</p>`:''}`:''}
+    ${s.phase==='linked'&&s.slot===1?`<div style="margin-top:14px;border-top:1px solid var(--line,#ddd);padding-top:12px">
+      <h3 style="margin:0 0 8px">Convidar a outra pessoa</h3>
+      ${s.invite?`<p class="mini">Convite válido até ${esc(new Date(s.invite.expires_at).toLocaleString())}.</p>
+        <label for="cc-invite-code">Código de conexão</label>
+        <input id="cc-invite-code" readonly value="${esc(s.invite.code)}" inputmode="numeric">
+        <button class="ghost" id="cc-copy-code" style="width:100%;margin-top:6px">Copiar código</button>
+        <label for="cc-invite-link" style="margin-top:10px">Link de convite</label>
+        <input id="cc-invite-link" readonly value="${esc(inviteUrl)}">
+        <button class="ghost" id="cc-copy-link" style="width:100%;margin-top:6px">Copiar link</button>
+        <button class="ghost" id="cc-cancel-invite" style="width:100%;margin-top:8px">Cancelar convite</button>`
+        :`<button class="cta" id="cc-create-invite" style="width:100%">Gerar convite temporário</button>`}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
+        <h3 style="margin:0">Pedidos de entrada</h3>
+        <button class="ghost" id="cc-refresh-requests">Atualizar</button>
+      </div>
+      ${s.requests.length?s.requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
+    </div>`:''}
     ${s.phase==='connecting'||s.phase==='creating'?`<button class="ghost" disabled style="width:100%">Aguarde…</button>`:''}
     <p class="mini" style="margin:10px 0 0">A identidade é anônima e fica salva neste navegador/aparelho. Se os dados do navegador forem apagados ou o aparelho for perdido antes de configurar recuperação, essa identidade poderá ser perdida. Nenhum registro pessoal foi enviado ao banco nesta etapa.</p>
     ${s.phase==='linked'?`<p class="mini" style="margin:8px 0 0">O espaço já existe, mas a sincronização dos registros ainda não foi ativada.</p>`:''}
