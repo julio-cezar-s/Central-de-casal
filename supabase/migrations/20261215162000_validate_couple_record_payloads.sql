@@ -61,7 +61,7 @@ returns boolean
 language plpgsql
 immutable
 set search_path = ''
-as $
+as $cc$
 declare
   v_number numeric;
 begin
@@ -72,7 +72,7 @@ begin
   return v_number = pg_catalog.trunc(v_number)
      and v_number between p_min and p_max;
 end;
-$;
+$cc$;
 
 revoke all on function private.cc_is_valid_iso_date(text) from public, anon;
 revoke all on function private.cc_is_valid_text_array(jsonb, integer, integer) from public, anon;
