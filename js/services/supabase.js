@@ -229,6 +229,7 @@ async function ccCancelInvite(inviteId){
 
 async function ccLeaveCouple(){
   if(CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.userId)throw new Error('Este aparelho não está vinculado a um espaço.');
+  if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('Aguarde a sincronização terminar antes de desvincular este aparelho.');
   const syncSuspended=typeof ccSyncSuspendCurrentScope==='function'&&ccSyncSuspendCurrentScope();
   if(!syncSuspended)throw new Error('Não foi possível suspender a sincronização local. O aparelho não foi desvinculado; tente novamente.');
   await ccInviteAction('leave_couple');
