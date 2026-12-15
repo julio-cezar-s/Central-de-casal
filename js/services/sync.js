@@ -460,7 +460,7 @@ function ccSyncApplyRemote(state){
   const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
   const arrayTypes={alert:['alerts','alerts'],wellbeing:['me','me'],note:['rec','rec'],idea:['ideas','ideas']};
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
-  const participantRole=cloud&&cloud.phase==='linked'?cloud.personRole:null;
+  const participantRole=cloud&&cloud.phase==='linked'&&cloud.personRole===state.role?cloud.personRole:null;
   const sharingEnabled=!!(cloud&&cloud.phase==='linked'&&cloud.personRole===state.role&&cloud.libidoShareEnabled===true);
   const previousSnapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{});
   const currentKeys=()=>{
