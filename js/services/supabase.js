@@ -65,6 +65,36 @@ async function ccConnectIdentity(){
   }
 }
 
+async function ccRestoreIdentity(){
+  const joinInput=CC_CLOUD_STATE.joinInput||new URLSearchParams(location.search).get('convite')||'';
+  try{
+    const client=ccSupabase();
+    const {data:{session},error}=await client.auth.getSession();
+    if(error)throw error;
+    if(!session||!session.user){
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,joinInput,error:''};
+      return CC_CLOUD_STATE;
+    }
+    const user=session.user;
+    const membership=await ccFindMembership(client,user.id);
+    CC_CLOUD_STATE={
+      ...CC_CLOUD_STATE,
+      phase:membership?'linked':'identity',
+      userId:user.id,
+      isAnonymous:!!user.is_anonymous,
+      coupleId:membership?membership.couple_id:'',
+      memberRole:membership?membership.member_role:'',
+      slot:membership?membership.slot:null,
+      error:'',
+      joinInput
+    };
+    return CC_CLOUD_STATE;
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'error',error:error&&error.message?error.message:'Não foi possível recuperar a conexão salva.',joinInput};
+    throw error;
+  }
+}
+
 async function ccCreateCouple(){
   if(!CC_CLOUD_STATE.userId)throw new Error('Conecte a identidade deste aparelho primeiro.');
   if(CC_CLOUD_STATE.coupleId)return CC_CLOUD_STATE;
