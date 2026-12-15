@@ -126,3 +126,139 @@ function ccSyncQueueStatus(){
   const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
   return {pending:Object.keys(outbox).length,networkEnabled:false};
 }
+
+
+// Transporte remoto preparado, mas executado somente por chamada explícita.
+// O pull é armazenado em cache nesta etapa; a mesclagem no estado local virá
+// depois de validar os mapeamentos e as regras de conflito.
+const CC_SYNC_REVISION_STORAGE='cc-sync-revisions-v1';
+const CC_SYNC_REMOTE_STORAGE='cc-sync-remote-v1';
+const CC_SYNC_CONFLICT_STORAGE='cc-sync-conflicts-v1';
+
+async function ccSyncRequireMembership(){
+  if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.coupleId||!CC_CLOUD_STATE.userId){
+    throw new Error('Vincule este aparelho a um espaço do casal antes de sincronizar.');
+  }
+  const client=ccSupabase();
+  const {data,error}=await client.auth.getUser();
+  if(error)throw error;
+  if(!data||!data.user||data.user.id!==CC_CLOUD_STATE.userId){
+    throw new Error('A identidade autenticada mudou. Reconecte este aparelho antes de sincronizar.');
+  }
+  return {client,coupleId:CC_CLOUD_STATE.coupleId,userId:data.user.id};
+}
+function ccSyncAllowedType(type){
+  return Object.values(CC_SYNC_RECORD_TYPES).includes(type);
+}
+function ccSyncSamePending(outbox,id,queuedAt){
+  const current=outbox[id];
+  return !!current&&current.queued_at===queuedAt;
+}
+function ccSyncAcknowledge(id,queuedAt,revision){
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  if(ccSyncSamePending(outbox,id,queuedAt)){
+    delete outbox[id];
+    ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox);
+  }
+  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  if(Number.isInteger(Number(revision))&&Number(revision)>0)revisions[id]=Number(revision);
+  ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions);
+}
+function ccSyncMarkConflict(id,pending,remote,reason){
+  const conflicts=ccSyncReadJson(CC_SYNC_CONFLICT_STORAGE,{});
+  conflicts[id]={record_type:pending.record_type,record_key:pending.record_key,local:pending,remote:remote||null,reason:String(reason||'revision_conflict'),detected_at:Date.now()};
+  ccSyncWriteJson(CC_SYNC_CONFLICT_STORAGE,conflicts);
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  if(outbox[id]){outbox[id].status='conflict';outbox[id].conflict_at=Date.now();ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,outbox)}
+}
+async function ccSyncFetchOne(client,coupleId,pending){
+  const {data,error}=await client.from('couple_records')
+    .select('record_type,record_key,data,revision,deleted_at,updated_at')
+    .eq('couple_id',coupleId).eq('record_type',pending.record_type)
+    .eq('record_key',pending.record_key).maybeSingle();
+  if(error)throw error;
+  return data||null;
+}
+async function ccSyncPush(){
+  const {client,coupleId}=await ccSyncRequireMembership();
+  const outbox=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+  const ids=Object.keys(outbox),results={sent:0,conflicts:0,failed:0,skipped:0};
+  for(const id of ids){
+    const pending=outbox[id];
+    if(!pending||!ccSyncAllowedType(pending.record_type)||typeof pending.record_key!=='string'||!pending.record_key){
+      results.skipped++;continue;
+    }
+    if(pending.status==='conflict'){results.conflicts++;continue}
+    const queuedAt=pending.queued_at;
+    try{
+      const remote=await ccSyncFetchOne(client,coupleId,pending);
+      const payload={data:pending.deleted?{}:pending.data,deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
+      if(!remote){
+        if(pending.deleted){ccSyncAcknowledge(id,queuedAt,0);results.sent++;continue}
+        const {data,error}=await client.from('couple_records')
+          .insert({couple_id:coupleId,record_type:pending.record_type,record_key:pending.record_key,data:payload.data})
+          .select('revision').maybeSingle();
+        if(!error&&data){
+          ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;continue;
+        }
+        const latest=await ccSyncFetchOne(client,coupleId,pending);
+        if(latest){ccSyncMarkConflict(id,pending,latest,'insert_race');results.conflicts++}
+        else{results.failed++;if(error)throw error}
+        continue;
+      }
+      const localData=JSON.stringify(remote.data||{})===JSON.stringify(payload.data);
+      const localDeleted=!!remote.deleted_at===!!payload.deleted_at;
+      if(localData&&localDeleted){
+        ccSyncAcknowledge(id,queuedAt,remote.revision);results.sent++;continue;
+      }
+      const {data,error}=await client.from('couple_records')
+        .update(payload)
+        .eq('couple_id',coupleId)
+        .eq('record_type',pending.record_type)
+        .eq('record_key',pending.record_key)
+        .eq('revision',remote.revision)
+        .select('revision').maybeSingle();
+      if(error)throw error;
+      if(!data){
+        const latest=await ccSyncFetchOne(client,coupleId,pending);
+        ccSyncMarkConflict(id,pending,latest,'revision_conflict');results.conflicts++;continue;
+      }
+      ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;
+    }catch(error){
+      results.failed++;
+      const current=ccSyncReadJson(CC_SYNC_OUTBOX_STORAGE,{});
+      if(current[id]&&current[id].queued_at===queuedAt){
+        current[id].last_error=String(error&&error.message?error.message:'Falha de sincronização').slice(0,240);
+        current[id].last_attempt=Date.now();
+        ccSyncWriteJson(CC_SYNC_OUTBOX_STORAGE,current);
+      }
+    }
+  }
+  return results;
+}
+async function ccSyncPull(){
+  const {client,coupleId}=await ccSyncRequireMembership();
+  const types=Object.values(CC_SYNC_RECORD_TYPES);
+  const {data,error}=await client.from('couple_records')
+    .select('record_type,record_key,data,revision,deleted_at,updated_at')
+    .eq('couple_id',coupleId).in('record_type',types)
+    .order('updated_at',{ascending:true});
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  const remote={};
+  const revisions=ccSyncReadJson(CC_SYNC_REVISION_STORAGE,{});
+  rows.forEach(row=>{
+    if(!ccSyncAllowedType(row.record_type)||typeof row.record_key!=='string')return;
+    const id=row.record_type+':'+row.record_key;
+    remote[id]=row;
+    if(Number.isInteger(Number(row.revision))&&Number(row.revision)>0)revisions[id]=Number(row.revision);
+  });
+  if(!ccSyncWriteJson(CC_SYNC_REVISION_STORAGE,revisions))throw new Error('Não foi possível salvar as revisões recebidas.');
+  if(!ccSyncWriteJson(CC_SYNC_REMOTE_STORAGE,remote))throw new Error('Não foi possível salvar a cópia remota recebida.');
+  return {received:Object.keys(remote).length,deleted:rows.filter(row=>!!row.deleted_at).length};
+}
+async function ccSyncRun(){
+  const pushed=await ccSyncPush();
+  const pulled=await ccSyncPull();
+  return {pushed,pulled,pending:ccSyncQueueStatus().pending};
+}
