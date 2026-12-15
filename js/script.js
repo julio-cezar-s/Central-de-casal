@@ -335,6 +335,14 @@ if(q('#cc-cancel-invite'))q('#cc-cancel-invite').onclick=()=>{
   if(!confirm('Cancelar este convite? Ele não poderá mais ser utilizado.'))return;
   return ccRun(ccCancelInvite(CC_CLOUD_STATE.invite?.invite_id),'Convite cancelado.');
 };
+if(q('#cc-leave-couple'))q('#cc-leave-couple').onclick=()=>{
+  const owner=CC_CLOUD_STATE.slot===1;
+  const message=owner
+    ?'Desvincular este aparelho? A outra pessoa assumirá a sala como responsável. Os dados e registros serão mantidos.'
+    :'Desvincular este aparelho? O responsável continuará com a sala. Os dados e registros serão mantidos.';
+  if(!confirm(message))return;
+  return ccRun(ccLeaveCouple(),'Aparelho desvinculado. Você já pode entrar em outra sala ou criar um novo espaço.');
+};
 if(q('#cc-copy-code'))q('#cc-copy-code').onclick=async()=>{
   try{await navigator.clipboard.writeText(CC_CLOUD_STATE.invite.code);toast('Código copiado.')}
   catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o código.')}
