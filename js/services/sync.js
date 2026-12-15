@@ -194,13 +194,17 @@ async function ccSyncRequireMembership(){
 function ccSyncAllowedType(type){
   return Object.values(CC_SYNC_RECORD_TYPES).includes(type);
 }
-function ccSyncSamePending(outbox,id,queuedAt){
+function ccSyncSamePending(outbox,id,pending){
   const current=outbox[id];
-  return !!current&&current.queued_at===queuedAt;
+  if(!current||!pending||current.queued_at!==pending.queued_at)return false;
+  // O horário sozinho não identifica uma versão: duas edições podem ocorrer
+  // no mesmo milissegundo enquanto uma requisição remota está em andamento.
+  return !!current.deleted===!!pending.deleted&&
+    JSON.stringify(current.data||{})===JSON.stringify(pending.data||{});
 }
-function ccSyncAcknowledge(id,queuedAt,revision){
+function ccSyncAcknowledge(id,pending,revision){
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
-  if(ccSyncSamePending(outbox,id,queuedAt)){
+  if(ccSyncSamePending(outbox,id,pending)){
     delete outbox[id];
     ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),outbox);
   }
@@ -208,9 +212,9 @@ function ccSyncAcknowledge(id,queuedAt,revision){
   if(Number.isInteger(Number(revision))&&Number(revision)>0)revisions[id]=Number(revision);
   ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),revisions);
 }
-function ccSyncMarkConflict(id,pending,remote,reason,queuedAt){
+function ccSyncMarkConflict(id,pending,remote,reason){
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
-  if(!ccSyncSamePending(outbox,id,queuedAt))return;
+  if(!ccSyncSamePending(outbox,id,pending))return;
   const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
   conflicts[id]={record_type:pending.record_type,record_key:pending.record_key,local:pending,remote:remote||null,reason:String(reason||'revision_conflict'),detected_at:Date.now()};
   ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),conflicts);
@@ -242,20 +246,20 @@ async function ccSyncPush(){
       if(!safeData&&!pending.deleted){results.skipped++;continue}
       const payload={data:safeData||{},deleted_at:pending.deleted?new Date(queuedAt||Date.now()).toISOString():null};
       if(!remote){
-        if(pending.deleted){ccSyncAcknowledge(id,queuedAt,0);results.sent++;continue}
+        if(pending.deleted){ccSyncAcknowledge(id,pending,0);results.sent++;continue}
         const {data,error}=await client.from('couple_records')
           .insert({couple_id:coupleId,record_type:pending.record_type,record_key:pending.record_key,data:payload.data})
           .select('revision').maybeSingle();
         if(!error&&data){
-          ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;continue;
+          ccSyncAcknowledge(id,pending,data.revision);results.sent++;continue;
         }
         const latest=await ccSyncFetchOne(client,coupleId,pending);
         if(latest){
           const latestData=ccSyncSafeRemoteData(pending.record_type,latest.data);
           if(!latest.deleted_at&&JSON.stringify(latestData)===JSON.stringify(payload.data)){
-            ccSyncAcknowledge(id,queuedAt,latest.revision);results.sent++;
+            ccSyncAcknowledge(id,pending,latest.revision);results.sent++;
           }else{
-            ccSyncMarkConflict(id,pending,latest,'insert_race',queuedAt);results.conflicts++;
+            ccSyncMarkConflict(id,pending,latest,'insert_race');results.conflicts++;
           }
         }else{if(error)throw error;throw new Error('O servidor não confirmou a criação do registro.');}
         continue;
@@ -263,12 +267,12 @@ async function ccSyncPush(){
       const localData=JSON.stringify(remote.data||{})===JSON.stringify(payload.data);
       const localDeleted=!!remote.deleted_at===!!payload.deleted_at;
       if(localData&&localDeleted){
-        ccSyncAcknowledge(id,queuedAt,remote.revision);results.sent++;continue;
+        ccSyncAcknowledge(id,pending,remote.revision);results.sent++;continue;
       }
       const knownRevisions=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REVISION_STORAGE),{});
       const expectedRevision=Number(knownRevisions[id]);
       if(!Number.isInteger(expectedRevision)||expectedRevision<1||expectedRevision!==Number(remote.revision)){
-        ccSyncMarkConflict(id,pending,remote,'remote_changed_since_last_pull',queuedAt);results.conflicts++;continue;
+        ccSyncMarkConflict(id,pending,remote,'remote_changed_since_last_pull');results.conflicts++;continue;
       }
       const {data,error}=await client.from('couple_records')
         .update(payload)
@@ -280,9 +284,9 @@ async function ccSyncPush(){
       if(error)throw error;
       if(!data){
         const latest=await ccSyncFetchOne(client,coupleId,pending);
-        ccSyncMarkConflict(id,pending,latest,'revision_conflict',queuedAt);results.conflicts++;continue;
+        ccSyncMarkConflict(id,pending,latest,'revision_conflict');results.conflicts++;continue;
       }
-      ccSyncAcknowledge(id,queuedAt,data.revision);results.sent++;
+      ccSyncAcknowledge(id,pending,data.revision);results.sent++;
     }catch(error){
       results.failed++;
       const current=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
