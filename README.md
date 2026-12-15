@@ -19,7 +19,7 @@ Aplicação web para acompanhamento compartilhado do ciclo, saúde e bem-estar, 
 
 ## Estado atual
 
-A aplicação mantém os registros existentes no armazenamento local (`ciclo-v1`). O cliente Supabase e a autenticação anônima persistente já foram integrados à tela Opções, com ação explícita para conectar cada aparelho e criar o espaço do casal. A sincronização dos registros, os convites e a migração dos dados locais ainda não estão ativos.
+A aplicação mantém os registros existentes no armazenamento local (`ciclo-v1`). O cliente Supabase e a autenticação anônima persistente estão integrados à tela Opções. O servidor já possui operações autenticadas para gerar convites, solicitar entrada, listar pedidos, aprovar, recusar e cancelar. A tela Opções já permite gerar e compartilhar código/link e administrar pedidos. A sincronização dos registros e a migração dos dados locais ainda não estão ativas.
 
 O projeto Supabase está ativo. A fundação do banco e a operação segura de criação do espaço do casal já foram implantadas e testadas.
 
@@ -31,16 +31,18 @@ As quatro formas usarão o mesmo mecanismo seguro de convite, com validade, uso 
 
 ### Banco de dados
 
-A fundação do Supabase e a RPC atômica de criação do casal foram implantadas e versionadas em `supabase/migrations/`:
+A fundação do Supabase, as tabelas de pedidos/limite de tentativas e as RPCs atômicas de criação, solicitação, aprovação e cancelamento foram implantadas e versionadas em `supabase/migrations/`:
 
 - `couples`: espaço compartilhado do casal.
 - `couple_members`: até duas identidades ativas, com controle de vaga e revogação.
 - `couple_invites`: hashes de convites; acesso direto pelo cliente bloqueado.
+- `couple_invite_requests`: pedidos de entrada; acesso direto bloqueado.
+- `couple_invite_attempt_limits`: limite de tentativas por identidade; acesso direto bloqueado.
 - `couple_records`: registros compartilhados com revisão, autoria e exclusão lógica.
 - `couple_settings`: configurações compartilhadas.
 - `couple_audit`: trilha de autoria sem duplicar o conteúdo sensível.
 
-Todas as tabelas estão com RLS ativado. A RPC `public.create_couple()` cria o espaço, registra o primeiro participante como responsável e inicializa as configurações em uma única transação. O aplicativo já carrega o cliente Supabase e permite criar uma identidade anônima persistente e chamar a RPC de criação do casal. A interface ainda não sincroniza registros. Convites, recuperação de identidade e sincronização permanecem nas próximas etapas.
+Todas as oito tabelas estão com RLS ativado. A Edge Function `couple-invites` valida a identidade do Supabase Auth e mantém a chave administrativa somente no servidor. Os tokens e códigos são armazenados como hashes; pedidos são criados sob bloqueio do convite; aprovação consome o convite e cria a segunda associação na mesma transação. A interface já permite gerar convite, solicitar entrada por código/link e aprovar ou recusar pedidos. O fluxo ainda precisa de teste real entre dois aparelhos. QR Code, recuperação de identidade e sincronização dos registros permanecem nas próximas etapas.
 
 ## Como executar
 
