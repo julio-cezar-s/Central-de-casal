@@ -1,7 +1,7 @@
-// Apresentações da área de ciclo: Hoje, ajustes, histórico e avisos.
-// Dependências globais: S, DAY, today, parse, addD, fmt, fd, esc, stats, band,
-// nextPeriod, lateDays, info, kind, kindRaw, fase, col, EV, vDias, dName,
-// vRec, vCk, vLib, vSugHoje, proxDt, proxAg.
+// Apresentações da área de ciclo: Hoje, ajustes, histórico, avisos e registros pessoais.
+// Dependências globais: S, DAY, today, iso, parse, addD, fmt, fd, esc, stats, band,
+// nextPeriod, lateDays, info, kind, kindRaw, fase, col, EV, SUBS, evD, evT, evS, evN,
+// vDias, dName, vRec, vCk, vLib, vSugHoje, proxDt, proxAg.
 
 function vCic(){const st=stats(),h=S.hist.slice().sort().reverse();
 const summary=st.n?'<div class="box k"><div class="kv"><span>'+(st.n===1?'Último intervalo válido':'Média dos últimos intervalos válidos')+'</span><b>'+st.avg+' dias</b></div>'+(st.n>=2?'<div class="kv"><span>Mais curto / mais longo</span><b>'+st.min+' / '+st.max+' dias</b></div>':'')+'<div class="kv"><span>Intervalos válidos usados</span><b>'+st.n+'</b></div>'+(st.n===2?'<p class="mini">Estimativa inicial baseada em apenas dois intervalos. Ainda não há dados suficientes para avaliar a variação.</p>':'')+'</div>':'<div class="empty">Ainda sem intervalos completos válidos. Cada novo início de menstruação registrado ajuda a formar o histórico.</div>';
@@ -41,3 +41,8 @@ if(S.ev.some(e=>e.type==='tes'&&e.sub==='Positivo'&&rc(e,30)))L.push('Você regi
 if(S.ev.some(e=>e.type==='tes'&&e.sub==='Negativo'&&rc(e,30)))L.push('Você registrou um teste negativo. Se ele foi feito cedo demais, pode não descartar gravidez. Se a menstruação não vier, repita em alguns dias; após um segundo resultado negativo e atraso persistente, procure um serviço de saúde.')
 if(S.pill)L.push('Com a pílula, a ovulação costuma ser bloqueada, por isso o período fértil não aparece.')}
 return L.length?`<div class="box"><h2>Atenção</h2>${L.map(x=>`<p style="margin:0 0 8px">${x}</p>`).join('')}</div>`:''}
+
+
+function vReg(){const ed=evD||iso(today()),lst=[...S.ev].filter(e=>!(S.pin&&e.lnk)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,30).map(e=>{const x=EV.find(y=>y[0]===e.type)||['','','Registro'];return `<div class="al"><b>${x[1]} ${x[2]}</b>${e.sub?' ('+esc(e.sub)+')':''}<br><small>${e.date.split('-').reverse().join('/')}</small>${e.note?`<p style="margin:6px 0 0">“${esc(e.note)}”</p>`:''}<p style="margin:8px 0 0"><button class="ghost" data-edel="${e.id}">Excluir</button></p></div>`}).join('');
+return `<div class="hd"><div><h1>Meus registros</h1><p class="sub">Só você vê estes registros. Estresse, doença, remédio novo, viagem, sono ruim, pílula esquecida e pílula do dia seguinte ajustam a previsão do ciclo.</p></div><button class="ghost" id="sw">Trocar</button></div><label for="ed">Dia</label><input type="date" id="ed" value="${ed}" max="${iso(today())}"><label>O que aconteceu?</label><div class="chips">${EV.map(x=>`<button class="chip" aria-pressed="${evT===x[0]}" data-et="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>${SUBS[evT]?`<label>Detalhe</label><div class="seg wrap">${SUBS[evT].map(s=>`<button aria-pressed="${evS===s}" data-es="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}<label for="en">Observação</label><textarea id="en" rows="2" placeholder="Opcional">${esc(evN)}</textarea><button class="cta" id="esave">Salvar registro</button><h2 style="margin-top:22px">Registros recentes</h2>${lst||'<div class="empty">Nenhum registro ainda.</div>'}`}
+
