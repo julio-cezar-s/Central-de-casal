@@ -34,7 +34,7 @@ if(q('#pv')){q('#pv').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMont
 
 
 drawDsc();drawDlg();
-if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())){S.since=v;save();render();toast('Contagem ajustada')}};
+
 
 
 
@@ -43,7 +43,7 @@ if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())
 
 
 bindOnboarding();
-if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
+
 bindCoupleNotes();
 bindCoupleIdeas();
 bindCalendar();

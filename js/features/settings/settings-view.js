@@ -11,7 +11,7 @@ return `<h2 style="margin-top:26px">Nomes e tema</h2><label for="nh">Nome dela</
 function vCfg(){return `<div class="hd"><div><h1>Opções</h1><p class="sub">Nomes, tema e conexão.</p></div><button class="ghost" id="sw">Trocar</button></div>`+vPers()+ccCloudPanel()}
 
 // Eventos das preferências e dos lembretes da área Opções.
-// Dependências globais: S, save, checkRem, toast, notify, render.
+// Dependências globais: S, save, checkRem, toast, notify, render, hp, lkN, lkT, ob, menuOpen, iniOpen.
 function bindSettingsPreferences(){
 const q=s=>document.querySelector(s);
 if(q('#nh'))q('#nh').oninput=e=>{S.her=e.target.value.trim().slice(0,20);save()};
@@ -22,4 +22,7 @@ if(q('#rd'))q('#rd').onchange=e=>{S.rem.days=Math.min(7,Math.max(1,+e.target.val
 if(q('#rt'))q('#rt').onchange=e=>{S.rem.pt=e.target.value||'20:00';save()};
 if(q('#rct'))q('#rct').onchange=e=>{S.rem.ct=e.target.value||'21:00';save()};
 if(q('#rbt'))q('#rbt').onclick=async()=>{if(!('Notification'in window)){toast('Este navegador não permite notificações');return}try{await Notification.requestPermission()}catch(e){}notify('Nosso Ciclo','Pronto! Os lembretes vão aparecer assim.');render()};
+if(q('#dsn'))q('#dsn').onchange=e=>{const v=e.target.value;if(v&&v<=iso(today())){S.since=v;save();render();toast('Contagem ajustada')}};
+if(q('#rcfg'))q('#rcfg').onclick=()=>{const now=Date.now();if(S.pin){if(now<lkT){toast('Aguarde alguns segundos para tentar de novo');return}const v=(q('#rcp')||{}).value||'';if(hp(v,S.pin.s)!==S.pin.h){lkN++;if(lkN>=5){lkN=0;lkT=now+30000}toast('PIN incorreto');return}lkN=0}if(!confirm('Refazer a configuração inicial? Seus registros serão mantidos.'))return;S.setup=false;ob=null;menuOpen=false;iniOpen=false;save();render();scrollTo(0,0)};
+
 }
