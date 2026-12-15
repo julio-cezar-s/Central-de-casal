@@ -11,3 +11,7 @@ function versionInfoMarkup(version,escapeHtml){
 const last=readPersistedError();
 return '<p class="mini" style="margin-top:22px">Versão '+version+(last?'<br>Último erro: '+escapeHtml(last):'')+'</p>';
 }
+function registerDiagnosticListeners(showError){
+window.addEventListener('error',event=>showError((event.message||'erro desconhecido')+(event.lineno?' (linha '+event.lineno+')':'')));
+window.addEventListener('unhandledrejection',event=>showError('Promessa: '+((event.reason&&event.reason.message)||event.reason)));
+}
