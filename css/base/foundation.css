@@ -17,3 +17,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .ring{display:block;margin:0 auto 10px;max-width:300px;width:100%}
 .ph{text-align:center;margin-bottom:18px}.ph b{font-family:'Fraunces',serif;font-size:22px;color:var(--pl)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
+
+.secure-gate{max-width:440px;margin:7vh auto 30px;padding:24px 20px;background:var(--sf);border:1px solid var(--ln);border-radius:22px;box-shadow:0 12px 40px rgba(40,15,35,.08)}
+.secure-gate-mark{text-align:center;font-size:42px;margin-bottom:12px}
+.secure-gate h1{text-align:center}
+.secure-gate .sub{text-align:center;margin:10px 0 20px}
+.secure-gate .cta{margin-top:18px}
+.secure-link{display:block;width:100%;margin-top:12px;padding:11px}
+.secure-error{color:var(--rose);font-size:14px;min-height:20px;margin-top:12px}
+.secure-recovery-code{padding:14px;background:var(--tint);border:1px dashed var(--pl);border-radius:12px;text-align:center;overflow-wrap:anywhere;font:700 15px/1.7 monospace;letter-spacing:.04em;user-select:all}
+.secure-check{display:flex;align-items:center;gap:10px;margin:18px 0}
+.secure-check input{width:20px;height:20px;flex:0 0 auto}
+.secure-gate button:disabled{opacity:.45;cursor:not-allowed}
