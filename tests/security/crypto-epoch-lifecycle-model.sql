@@ -111,6 +111,10 @@ begin
     where couple_id=p_couple and epoch=p_epoch and status='pending') then
     raise exception 'epoch_not_pending';
   end if;
+  if exists(select 1 from lifecycle_model.member_keys
+    where couple_id=p_couple and user_id=p_user and fingerprint=p_fingerprint) then
+    raise exception 'public_key_must_rotate';
+  end if;
   insert into lifecycle_model.member_keys(couple_id,epoch,user_id,fingerprint)
   values(p_couple,p_epoch,p_user,p_fingerprint);
 end $$;
