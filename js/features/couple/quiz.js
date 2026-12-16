@@ -1,6 +1,6 @@
 // Quiz privado entre os dois participantes. Respostas fora de S e da sincronização geral.
 let ccQuizRows=[],ccQuizAnswerRows=[],ccQuizCouple='',ccQuizLoadedCouple='',ccQuizLoading=false;
-let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED';
+let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false;
 let ccQuizView='list',ccQuizOpenId='',ccQuizTitleDraft='',ccQuizQuestionsDraft='',ccQuizAnswerDraft={};
 
 function ccQuizIsLinked(){
@@ -24,7 +24,7 @@ async function ccQuizLoad(renderAfter){
     const client=ccSupabase();
     const [quizzes,answers]=await Promise.all([
       client.from('couple_quizzes')
-        .select('id,couple_id,created_by,recipient_id,title,questions,created_at')
+        .select('id,couple_id,created_by,recipient_id,title,questions,created_at,answers_shared_at')
         .eq('couple_id',coupleId).order('created_at',{ascending:false}),
       client.from('couple_quiz_answers')
         .select('quiz_id,couple_id,responder_id,answers,shared_at,submitted_at,updated_at')
@@ -40,7 +40,7 @@ async function ccQuizLoad(renderAfter){
     ccQuizError=error&&error.message?error.message:'Não foi possível carregar os quizzes.';
   }finally{
     ccQuizLoading=false;
-    if(renderAfter&&typeof render==='function'&&tab==='quiz'&&!ccQuizHasEditor())render();
+    if(renderAfter&&typeof render==='function'&&tab==='quiz'){if(ccQuizHasEditor())ccQuizRenderPending=true;else{ccQuizRenderPending=false;render()}}
   }
 }
 function ccQuizEnsureRealtime(){
@@ -99,7 +99,7 @@ function vQuiz(){
   const userId=CC_CLOUD_STATE.userId;
   const cards=ccQuizRows.map(quiz=>{
     const mine=quiz.created_by===userId,answer=ccQuizAnswerFor(quiz.id);
-    const status=mine?(answer&&answer.shared_at?'Respostas compartilhadas':'Respostas privadas'):(answer?'Você já respondeu':'Aguardando sua resposta');
+    const status=mine?(quiz.answers_shared_at?'Respostas compartilhadas':'Respostas privadas'):(answer?'Você já respondeu':'Aguardando sua resposta');
     return `<article class="quiz-card"><div class="quiz-card-top"><span class="quiz-icon">❓</span><span class="quiz-status">${mine?'Enviado':'Recebido'}</span></div><h3>${esc(quiz.title)}</h3><p>${quiz.questions.length} perguntas · ${ccQuizDate(quiz.created_at)}</p><div class="quiz-card-bottom"><span>${esc(status)}</span><button class="ghost" data-quiz-open="${esc(quiz.id)}">Abrir ›</button></div></article>`;
   }).join('');
   return `<div class="hd"><div><h1>Quiz um para o outro</h1><p class="sub">Uma forma leve e privada de descobrir o que o outro pensa.</p></div></div>
@@ -124,8 +124,8 @@ function vQuizDetail(){
   const userId=CC_CLOUD_STATE.userId,mine=quiz.created_by===userId,answer=ccQuizAnswerFor(quiz.id);
   if(mine){
     return `<div class="hd"><div><h1>${esc(quiz.title)}</h1><p class="sub">${quiz.questions.length} perguntas · Enviado em ${ccQuizDate(quiz.created_at)}</p></div><button class="ghost" id="quiz-back">‹ Voltar</button></div>
-      <section class="quiz-privacy"><span>🔒</span><div><b>${answer&&answer.shared_at?'Respostas compartilhadas':'Respostas privadas'}</b><small>${answer&&answer.shared_at?'A outra pessoa escolheu compartilhar as respostas com você.':'Somente quem respondeu pode consultar as respostas. O criador não tem acesso enquanto elas permanecerem privadas.'}</small></div></section>
-      ${answer&&answer.shared_at?quiz.questions.map((question,index)=>`<article class="quiz-question"><small>Pergunta ${index+1}</small><b>${esc(question.text)}</b><p class="quiz-shared-answer">${esc(answer.answers[question.id]||'')}</p></article>`).join(''):'<div class="empty">As respostas ainda não foram compartilhadas. A decisão de compartilhar pertence exclusivamente a quem respondeu. 💙</div>'}`;
+      <section class="quiz-privacy"><span>🔒</span><div><b>${quiz.answers_shared_at?'Respostas compartilhadas':'Respostas privadas'}</b><small>${quiz.answers_shared_at?'A outra pessoa escolheu compartilhar as respostas com você.':'Somente quem respondeu pode consultar as respostas. O criador não tem acesso enquanto elas permanecerem privadas.'}</small></div></section>
+      ${quiz.answers_shared_at&&answer?quiz.questions.map((question,index)=>`<article class="quiz-question"><small>Pergunta ${index+1}</small><b>${esc(question.text)}</b><p class="quiz-shared-answer">${esc(answer.answers[question.id]||'')}</p></article>`).join(''):'<div class="empty">As respostas ainda não foram compartilhadas. A decisão de compartilhar pertence exclusivamente a quem respondeu. 💙</div>'}`;
   }
   const fields=quiz.questions.map((question,index)=>{
     const value=ccQuizAnswerDraft[question.id]||'';
@@ -135,8 +135,8 @@ function vQuizDetail(){
     <section class="quiz-privacy"><span>🔒</span><div><b>Resposta privada por padrão</b><small>O criador do quiz não consegue ler suas respostas até você tocar em compartilhar.</small></div></section>
     ${fields}
     <button class="cta" id="quiz-answer-save" style="width:100%">Salvar minhas respostas</button>
-    ${answer?`<button class="ghost" id="quiz-share" style="width:100%;margin-top:8px">${answer.shared_at?'Tornar minhas respostas privadas novamente':'Compartilhar respostas com quem criou o quiz'}</button>`:''}
-    ${answer&&answer.shared_at?'<p class="mini">Suas respostas estão compartilhadas. Você pode torná-las privadas novamente a qualquer momento.</p>':''}`;
+    ${answer?`<button class="ghost" id="quiz-share" style="width:100%;margin-top:8px">${quiz.answers_shared_at?'Tornar minhas respostas privadas novamente':'Compartilhar respostas com quem criou o quiz'}</button>`:''}
+    ${quiz.answers_shared_at?'<p class="mini">Suas respostas estão compartilhadas. Você pode torná-las privadas novamente a qualquer momento.</p>':''}`;
 }
 async function ccQuizCreate(){
   if(!ccQuizIsLinked())throw new Error('Conecte os dois aparelhos antes de criar um quiz.');
@@ -182,13 +182,26 @@ async function ccQuizSaveAnswers(){
 }
 async function ccQuizToggleShare(){
   const answer=ccQuizAnswerFor(ccQuizOpenId);
-  if(!answer||answer.responder_id!==CC_CLOUD_STATE.userId)throw new Error('Salve suas respostas antes de compartilhar.');
-  const sharing=!answer.shared_at;
+  const quiz=ccQuizRows.find(item=>item.id===ccQuizOpenId);
+  if(!answer||answer.responder_id!==CC_CLOUD_STATE.userId||!quiz)throw new Error('Salve suas respostas antes de compartilhar.');
+  const sharing=!quiz.answers_shared_at;
   if(sharing&&!confirm('Compartilhar suas respostas com a pessoa que criou este quiz? Você poderá torná-las privadas novamente depois.'))return;
-  const {error}=await ccSupabase().from('couple_quiz_answers')
-    .update({shared_at:sharing?new Date().toISOString():null})
-    .eq('quiz_id',ccQuizOpenId).eq('responder_id',CC_CLOUD_STATE.userId);
-  if(error)throw error;
+  const client=ccSupabase(),timestamp=sharing?new Date().toISOString():null;
+  if(sharing){
+    const answerUpdate=await client.from('couple_quiz_answers')
+      .update({shared_at:timestamp}).eq('quiz_id',ccQuizOpenId).eq('responder_id',CC_CLOUD_STATE.userId);
+    if(answerUpdate.error)throw answerUpdate.error;
+    const visibilityUpdate=await client.from('couple_quizzes')
+      .update({answers_shared_at:timestamp}).eq('id',ccQuizOpenId).eq('recipient_id',CC_CLOUD_STATE.userId);
+    if(visibilityUpdate.error)throw visibilityUpdate.error;
+  }else{
+    const visibilityUpdate=await client.from('couple_quizzes')
+      .update({answers_shared_at:null}).eq('id',ccQuizOpenId).eq('recipient_id',CC_CLOUD_STATE.userId);
+    if(visibilityUpdate.error)throw visibilityUpdate.error;
+    const answerUpdate=await client.from('couple_quiz_answers')
+      .update({shared_at:null}).eq('quiz_id',ccQuizOpenId).eq('responder_id',CC_CLOUD_STATE.userId);
+    if(answerUpdate.error)throw answerUpdate.error;
+  }
   await ccQuizLoad(false);render();
   toast(sharing?'Respostas compartilhadas 💙':'Respostas privadas novamente 🔒');
 }
@@ -205,3 +218,5 @@ function bindQuiz(){
   if(q('#quiz-share'))q('#quiz-share').onclick=async()=>{try{await ccQuizToggleShare()}catch(error){toast(error.message||'Não foi possível alterar o compartilhamento.')}};
   if(q('#quiz-retry'))q('#quiz-retry').onclick=()=>ccQuizLoad(true);
 }
+
+if(!window.__ccQuizFocusBound){document.addEventListener('focusout',()=>{if(!ccQuizRenderPending)return;setTimeout(()=>{if(ccQuizRenderPending&&!ccQuizHasEditor()&&tab==='quiz'){ccQuizRenderPending=false;render()}},120)});window.__ccQuizFocusBound=true}
