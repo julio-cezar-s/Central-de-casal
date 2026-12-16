@@ -80,6 +80,18 @@ if(ccQr){
     fallback.textContent='QR Code indisponível no momento. Use o código ou link abaixo.';
   }
 }
+if(q('#cc-link-google'))q('#cc-link-google').onclick=async()=>{
+  const button=q('#cc-link-google');
+  button.disabled=true;
+  button.textContent='Preparando vinculação…';
+  try{
+    await ccLinkGoogleIdentity();
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,error:error&&error.message?error.message:'Não foi possível iniciar a vinculação Google.'};
+    render();
+    toast(CC_CLOUD_STATE.error);
+  }
+};
 if(q('#cc-connect'))q('#cc-connect').onclick=async()=>{
   const task=ccConnectIdentity();
   render();
