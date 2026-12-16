@@ -157,3 +157,9 @@ body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8
 .reminder-toggle .switch-input:focus-visible+.switch-ui{outline:3px solid var(--lil);outline-offset:3px}
 .reminder-toggle:active .switch-ui::after{width:23px}
 @media(prefers-reduced-motion:reduce){.reminder-toggle .switch-ui,.reminder-toggle .switch-ui::after{transition:none}}
+
+
+/* Pequeno quique no coração tocado na avaliação de intimidade */
+[data-xr].heart-pop{animation:intimacyHeartPop .42s cubic-bezier(.2,.85,.35,1.35)}
+@keyframes intimacyHeartPop{0%,100%{transform:scale(1)}35%{transform:scale(1.38)}65%{transform:scale(.92)}}
+@media(prefers-reduced-motion:reduce){[data-xr].heart-pop{animation:none}}
