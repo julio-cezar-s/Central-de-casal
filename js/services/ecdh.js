@@ -140,18 +140,36 @@
       crypto.subtle.exportKey("jwk", pair.publicKey)
     ]);
     const publicKey = publicJwk(exportedPublic);
+    const fingerprint = await getPublicKeyFingerprint(publicKey, id);
     await storage.put(privateStorageId(id), {
       version: VERSION,
       userId: id,
-      privateKey: privateJwk
+      privateKey: privateJwk,
+      publicKey,
+      fingerprint
     });
     return Object.freeze({
       version: VERSION,
       curve: CURVE,
       userId: id,
       publicKey,
-      fingerprint: await getPublicKeyFingerprint(publicKey, id)
+      fingerprint
     });
+  }
+
+  async function getIdentityPublicKeyFromSecureStorage(userId) {
+    const id = requireId(userId, "Identificador da conta");
+    const stored = await secureStorage().get(privateStorageId(id));
+    if (!stored || stored.version !== VERSION || stored.userId !== id ||
+        !stored.publicKey || !stored.fingerprint) {
+      throw new Error("A chave pública desta identidade não foi encontrada ou está inválida.");
+    }
+    const publicKey = publicJwk(stored.publicKey);
+    const fingerprint = await getPublicKeyFingerprint(publicKey, id);
+    if (fingerprint !== stored.fingerprint) {
+      throw new Error("A impressão digital local não confere. O cadastro foi bloqueado.");
+    }
+    return Object.freeze({ publicKey, fingerprint });
   }
 
   async function unlockIdentityPrivateKeyFromSecureStorage(userId) {
@@ -232,6 +250,7 @@
     unlockIdentityPrivateKey,
     createIdentityKeyPairInSecureStorage,
     unlockIdentityPrivateKeyFromSecureStorage,
+    getIdentityPublicKeyFromSecureStorage,
     getPublicKeyFingerprint,
     deriveCoupleKey
   });
