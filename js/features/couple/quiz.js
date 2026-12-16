@@ -1,6 +1,6 @@
 // Quiz privado entre os dois participantes. Respostas fora de S e da sincronização geral.
 let ccQuizRows=[],ccQuizAnswerRows=[],ccQuizCouple='',ccQuizLoadedCouple='',ccQuizLoading=false;
-let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false,ccQuizReloadPending=false,ccQuizReloadRenderPending=false;
+let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false,ccQuizReloadPending=false,ccQuizReloadRenderPending=false,ccQuizLastTab='';
 let ccQuizView='list',ccQuizOpenId='',ccQuizTitleDraft='',ccQuizQuestionsDraft='',ccQuizAnswerDraft={};
 
 function ccQuizIsLinked(){
@@ -48,12 +48,14 @@ async function ccQuizLoad(renderAfter){
 function ccQuizEnsureRealtime(){
   if(!ccQuizIsLinked()){
     if(ccQuizChannel)ccQuizStopRealtime();
-    ccQuizRows=[];ccQuizAnswerRows=[];ccQuizLoadedCouple='';
+    ccQuizRows=[];ccQuizAnswerRows=[];ccQuizLoadedCouple='';ccQuizLastTab='';
     return;
   }
+  const enteredQuiz=tab==='quiz'&&ccQuizLastTab!=='quiz';
+  ccQuizLastTab=tab;
   const coupleId=CC_CLOUD_STATE.coupleId;
   if(ccQuizChannel&&ccQuizCouple===coupleId){
-    if(tab==='quiz'&&ccQuizLoadedCouple!==coupleId&&!ccQuizLoading)ccQuizLoad(true);
+    if(tab==='quiz'&&(enteredQuiz||ccQuizLoadedCouple!==coupleId)&&!ccQuizLoading)ccQuizLoad(true);
     return;
   }
   ccQuizStopRealtime();
