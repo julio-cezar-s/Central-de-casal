@@ -4,7 +4,9 @@ on:
   push:
     paths:
       - "js/services/crypto.js"
+      - "js/services/key-vault.js"
       - "tests/crypto.test.cjs"
+      - "tests/key-vault.test.cjs"
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
@@ -26,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs
