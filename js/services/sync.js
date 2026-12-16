@@ -242,8 +242,14 @@ async function ccSyncRequireMembership(){
     throw new Error('A sessão ou o vínculo mudou durante a validação. Tente novamente.');
   }
   if(!membership||membership.couple_id!==expectedCoupleId){
-    // A associação pode ter sido revogada enquanto o aparelho estava offline.
-    // O escopo local vinculado permanece armazenado, mas deixa de ser sincronizado.
+    // Suspende a autorização persistente ainda no escopo antigo. Se o
+    // armazenamento falhar, mantém o estado vinculado bloqueado para que
+    // uma reconexão futura não reutilize silenciosamente a autorização.
+    const suspended=typeof ccSyncSuspendCurrentScope==='function'&&ccSyncSuspendCurrentScope();
+    if(!suspended){
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,syncError:'O vínculo não está ativo e não foi possível suspender a autorização local. A sincronização permanece bloqueada; tente novamente quando o armazenamento estiver disponível.'};
+      throw new Error('O vínculo não está mais ativo, mas não foi possível suspender a autorização local. A sincronização foi interrompida.');
+    }
     CC_CLOUD_FLOW_ID++;
     CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,devices:[],deviceName:'',syncError:'O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.'};
     setTimeout(()=>{if(typeof render==='function')render()},0);
