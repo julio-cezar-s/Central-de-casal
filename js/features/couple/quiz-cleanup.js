@@ -1,13 +1,14 @@
 // Preferência individual de limpeza automática dos quizzes.
 // A execução e a autorização ficam no banco; este arquivo só configura e exibe a regra.
 let ccQuizCleanupState={
-  loaded:false,loading:false,saving:false,error:'',
+  loaded:false,loading:false,loadingFor:'',loadedFor:'',saving:false,error:'',
   enabled:false,interval_unit:'day',next_run_at:null,last_run_at:null
 };
 
 function ccQuizCleanupLinked(){
   return !!(typeof CC_CLOUD_STATE!=='undefined'&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.userId&&CC_CLOUD_STATE.coupleId);
 }
+function ccQuizCleanupKey(){return ccQuizCleanupLinked()?CC_CLOUD_STATE.userId+':'+CC_CLOUD_STATE.coupleId:'';}
 function ccQuizCleanupFormatDate(value){
   if(!value)return '';
   const date=new Date(value);
@@ -18,15 +19,17 @@ function ccQuizCleanupIntervalLabel(value){
 }
 async function ccQuizCleanupLoad(force){
   if(!ccQuizCleanupLinked())return;
-  if(ccQuizCleanupState.loading)return;
-  if(ccQuizCleanupState.loaded&&!force)return;
-  ccQuizCleanupState.loading=true;ccQuizCleanupState.error='';
+  const key=ccQuizCleanupKey();
+  if(ccQuizCleanupState.loading&&ccQuizCleanupState.loadingFor===key)return;
+  if(ccQuizCleanupState.loaded&&ccQuizCleanupState.loadedFor===key&&!force)return;
+  ccQuizCleanupState.loading=true;ccQuizCleanupState.loadingFor=key;ccQuizCleanupState.error='';
   try{
     const {data,error}=await ccSupabase().rpc('cc_get_quiz_cleanup_settings');
     if(error)throw error;
     const row=Array.isArray(data)?data[0]:data;
+    if(ccQuizCleanupKey()!==key)return;
     ccQuizCleanupState={
-      ...ccQuizCleanupState,loaded:true,
+      ...ccQuizCleanupState,loaded:true,loadedFor:key,
       enabled:!!(row&&row.enabled),
       interval_unit:row&&['hour','day','month'].includes(row.interval_unit)?row.interval_unit:'day',
       next_run_at:row&&row.next_run_at||null,
@@ -34,16 +37,17 @@ async function ccQuizCleanupLoad(force){
       error:''
     };
   }catch(error){
-    ccQuizCleanupState.error=error&&error.message?error.message:'Não foi possível carregar a configuração.';
+    if(ccQuizCleanupKey()===key)ccQuizCleanupState.error=error&&error.message?error.message:'Não foi possível carregar a configuração.';
   }finally{
-    ccQuizCleanupState.loading=false;
+    if(ccQuizCleanupState.loadingFor===key){ccQuizCleanupState.loading=false;ccQuizCleanupState.loadingFor='';}
     if(typeof tab!=='undefined'&&tab==='cfg'&&typeof ccSettingsSection!=='undefined'&&ccSettingsSection==='quiz-cleanup')render();
   }
 }
 function vQuizCleanup(){
   if(!ccQuizCleanupLinked())return `<h2 style="margin-top:8px">🧹 Limpeza automática de quizzes</h2><p class="sub">Conecte este aparelho ao espaço do casal para configurar a limpeza automática.</p>`;
-  if(!ccQuizCleanupState.loaded&&!ccQuizCleanupState.loading)ccQuizCleanupLoad(false);
-  if(ccQuizCleanupState.loading||!ccQuizCleanupState.loaded)return `<h2 style="margin-top:8px">🧹 Limpeza automática de quizzes</h2><p class="sub">Carregando configuração segura do servidor…</p>`;
+  const key=ccQuizCleanupKey();
+  if((!ccQuizCleanupState.loaded||ccQuizCleanupState.loadedFor!==key)&&ccQuizCleanupState.loadingFor!==key)ccQuizCleanupLoad(false);
+  if(ccQuizCleanupState.loadingFor===key||!ccQuizCleanupState.loaded||ccQuizCleanupState.loadedFor!==key)return `<h2 style="margin-top:8px">🧹 Limpeza automática de quizzes</h2><p class="sub">Carregando configuração segura do servidor…</p>`;
   const s=ccQuizCleanupState;
   return `<h2 style="margin-top:8px">🧹 Limpeza automática de quizzes</h2>
     <p class="sub" style="margin-top:0">Escolha quando o aplicativo deve apagar automaticamente todos os quizzes que você criou.</p>
