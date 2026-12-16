@@ -6,6 +6,13 @@ on:
       - "js/services/crypto.js"
       - "js/services/key-vault.js"
       - "js/services/ecdh.js"
+      - "js/services/secure-storage.js"
+      - "js/services/secure-vault.js"
+      - "js/services/secure-bootstrap.js"
+      - "js/services/storage.js"
+      - "js/services/sync.js"
+      - "index.html"
+      - "css/base/foundation.css"
       - "tests/crypto.test.cjs"
       - "tests/key-vault.test.cjs"
       - "tests/ecdh.test.cjs"
@@ -33,5 +40,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check secure startup and storage syntax
+        run: |
+          node --check js/services/secure-storage.js
+          node --check js/services/secure-vault.js
+          node --check js/services/secure-bootstrap.js
+          node --check js/services/storage.js
+          node --check js/services/sync.js
       - name: Run isolated crypto tests
         run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs
