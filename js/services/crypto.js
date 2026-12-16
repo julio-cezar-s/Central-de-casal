@@ -138,7 +138,7 @@
     if (typeof plaintext !== "string" || typeof context !== "string" || !context.length || context.length > 200) {
       throw new TypeError("Conteúdo ou contexto de criptografia inválido.");
     }
-    const key = dataKey instanceof CryptoKey ? dataKey : await importDataKey(dataKey);
+    const key = root.CryptoKey && dataKey instanceof root.CryptoKey ? dataKey : await importDataKey(dataKey);
     const iv = randomBytes(12);
     const aad = new TextEncoder().encode(DATA_AAD_PREFIX + context);
     const ciphertext = await webCrypto().subtle.encrypt(
