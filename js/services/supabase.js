@@ -204,7 +204,7 @@ async function ccLinkGoogleIdentity(){
   try{
     const result=await client.auth.linkIdentity({
       provider:'google',
-      options:{redirectTo:location.origin+location.pathname+location.search}
+      options:{redirectTo:'https://central-de-casal.pages.dev'+location.pathname+location.search}
     });
     if(result.error)throw result.error;
     return result;
