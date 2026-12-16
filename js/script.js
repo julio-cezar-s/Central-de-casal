@@ -14,12 +14,12 @@ function notify(t,b){deliverNotification(dName(),b,(message,duration)=>toast(mes
 
 
 
-function render(){applyAppTheme(S.theme);document.body.classList.toggle('m',S.role==='ele'||S.role==='eu');document.body.classList.toggle('locked',!!(S.setup&&S.role));document.getElementById('app').classList.toggle('refresh-enabled',!!(S.setup&&S.role));document.querySelector('nav').style.display=(S.setup&&S.role)?'':'none';document.querySelector('nav').classList.toggle('six',(rtOf()||[]).length>5);if(typeof ccSyncEnsurePolling==='function')ccSyncEnsurePolling();if(!S.setup||!S.role){menuOpen=false;iniOpen=false;['mnu','dlg'].forEach(i=>{const e=document.getElementById(i);if(e)e.innerHTML=''});document.getElementById('nav').innerHTML='';document.getElementById('app').innerHTML=vOnb();bind();return}if(!rtOf().includes(tab))tab=rtOf()[0];if(tab!=='int')intOk=false;const nv=S.alerts.filter(a=>!a.seen).length,nd=S.me.filter(e=>!e.seen).length;
-const T=[['hoje','🌸','Hoje'],['cal','📅','Calendário'],['sint','💬','Como estou'],['al','🔔','Alertas'],['dele','💙','Dele'],['meu','📝','Como estou'],['hist','📈','Histórico'],['reg','📓','Registros'],['gra','📊','Padrões'],['ide','💡','Ideias'],['int','💞','Intimidade'],['aj','🌸','Ciclo'],['cfg','⚙️','Opções']].filter(x=>rtOf().includes(x[0]));
+function render(){applyAppTheme(S.theme);document.body.classList.toggle('m',S.role==='ele'||S.role==='eu');document.body.classList.toggle('locked',!!(S.setup&&S.role));document.getElementById('app').classList.toggle('refresh-enabled',!!(S.setup&&S.role));document.querySelector('nav').style.display=(S.setup&&S.role)?'':'none';document.querySelector('nav').classList.toggle('six',(rtOf()||[]).length>5);if(typeof ccSyncEnsurePolling==='function')ccSyncEnsurePolling();if(typeof ccQuizEnsureRealtime==='function')ccQuizEnsureRealtime();if(!S.setup||!S.role){menuOpen=false;iniOpen=false;['mnu','dlg'].forEach(i=>{const e=document.getElementById(i);if(e)e.innerHTML=''});document.getElementById('nav').innerHTML='';document.getElementById('app').innerHTML=vOnb();bind();return}if(!rtOf().includes(tab))tab=rtOf()[0];if(tab!=='int')intOk=false;const nv=S.alerts.filter(a=>!a.seen).length,nd=S.me.filter(e=>!e.seen).length;
+const T=[['hoje','🌸','Hoje'],['cal','📅','Calendário'],['sint','💬','Como estou'],['al','🔔','Alertas'],['dele','💙','Dele'],['meu','📝','Como estou'],['hist','📈','Histórico'],['reg','📓','Registros'],['gra','📊','Padrões'],['ide','💡','Ideias'],['int','💞','Intimidade'],['quiz','❓','Quiz'],['aj','🌸','Ciclo'],['cfg','⚙️','Opções']].filter(x=>rtOf().includes(x[0]));
 const bd=x=>x[0]==='al'?nv:x[0]==='dele'?nd:0,dot=n=>n?`<i class="dot">${n}</i>`:'',pri=T.slice(0,3),rest=T.slice(3),btn=x=>`<button data-t="${x[0]}" ${tab===x[0]?'aria-current="true"':''}><i>${x[1]}</i>${x[2]}${dot(bd(x))}</button>`;
 document.getElementById('nav').innerHTML=pri.map(btn).join('')+`<button id="mn" aria-expanded="${menuOpen}" aria-haspopup="dialog" ${rest.some(x=>x[0]===tab)||menuOpen?'aria-current="true"':''}><i>☰</i>Menu${dot(rest.reduce((a,x)=>a+bd(x),0))}</button>`;
 document.getElementById('mnu').innerHTML=menuOpen?`<div class="ov" id="ov"></div><div class="sheet" role="dialog" aria-label="Menu"><div class="grip"></div><div class="mg">${T.map(x=>`<button class="mi" data-t="${x[0]}" ${tab===x[0]?'aria-current="true"':''}><i>${x[1]}</i>${x[2]}${dot(bd(x))}</button>`).join('')}</div>${S.setup?'':'<button class="ghost" id="sw2" style="width:100%;padding:12px">🔄 Trocar de modo</button>'}</div>`:'';
-let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=(S.setup&&S.role?'<button class="refresh-control" id="refresh-view" type="button" aria-label="Atualizar esta área" title="Atualizar esta área">↻</button>':'')+hh;bind()}
+let hh=({hoje:vHoje,cal:vCal,sint:vSint,al:vAl,aj:vAj,meu:vMeu,hist:vHist,dele:vDele,reg:vReg,cfg:vCfg,int:vIntG,ide:vIde,gra:vGra,quiz:vQuiz})[tab]();if(S.setup)hh=hh.replace(/<button class="ghost" id="sw">Trocar<\/button>/g,'');document.getElementById('app').innerHTML=(S.setup&&S.role?'<button class="refresh-control" id="refresh-view" type="button" aria-label="Atualizar esta área" title="Atualizar esta área">↻</button>':'')+hh;bind()}
 function bind(){
 const q=s=>document.querySelector(s);
 bindNavigation();
@@ -46,6 +46,7 @@ bindOnboarding();
 
 bindCoupleNotes();
 bindCoupleIdeas();
+bindQuiz();
 bindCalendar();
 bindCycleRecords();
 bindMoodCheckin();
