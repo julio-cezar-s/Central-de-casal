@@ -480,6 +480,7 @@ function ccSyncSafeRemoteData(type,data){
   return out;
 }
 function ccSyncApplyRemote(state){
+  if(window.CC_SECURE_MODE===true)throw new Error('A aplicação de dados remotos está bloqueada até a criptografia ponta a ponta ser integrada.');
   if(!state||typeof state!=='object')throw new Error('Estado local indisponível para aplicar a sincronização.');
   const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
@@ -635,6 +636,7 @@ function ccSyncReconcileDateQueue(){
 }
 
 async function ccSyncRun(){
+  if(window.CC_SECURE_MODE===true)return {paused:true,reason:'end_to_end_encryption_pending'};
   if(CC_SYNC_RUNNING)return {skipped:true,pending:ccSyncQueueStatus().pending};
   CC_SYNC_RUNNING=true;
   try{
