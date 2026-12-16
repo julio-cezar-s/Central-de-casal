@@ -145,3 +145,15 @@ body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8
 
 /* Convite indisponível quando o segundo aparelho já ocupa a vaga. */
 .cta:disabled{opacity:.45;filter:grayscale(1);cursor:not-allowed;box-shadow:none;transform:none}
+
+/* Interruptores elásticos dos lembretes; mantém os checkboxes e IDs originais */
+.reminder-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0;padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:var(--sf);cursor:pointer}
+.reminder-toggle-text{flex:1;min-width:0}
+.reminder-toggle .switch-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.reminder-toggle .switch-ui{position:relative;flex:0 0 48px;width:48px;height:28px;border:1px solid var(--ln);border-radius:99px;background:var(--tint);transition:background .24s cubic-bezier(.2,.9,.3,1.25),border-color .24s ease}
+.reminder-toggle .switch-ui::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .34s cubic-bezier(.34,1.56,.64,1),background .2s ease}
+.reminder-toggle .switch-input:checked+.switch-ui{background:var(--sage);border-color:var(--sage)}
+.reminder-toggle .switch-input:checked+.switch-ui::after{transform:translateX(20px);background:#fff}
+.reminder-toggle .switch-input:focus-visible+.switch-ui{outline:3px solid var(--lil);outline-offset:3px}
+.reminder-toggle:active .switch-ui::after{width:23px}
+@media(prefers-reduced-motion:reduce){.reminder-toggle .switch-ui,.reminder-toggle .switch-ui::after{transition:none}}
