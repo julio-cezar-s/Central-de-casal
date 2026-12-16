@@ -126,6 +126,17 @@ Deno.serve(async (req: Request) => {
     if (secondMemberError) return reply(503, { error: "membership_check_failed" });
     if (secondMember) return reply(409, { error: "couple_full" });
 
+    const { data: inviteAllowed, error: inviteLimitError } = await admin.rpc(
+      "register_couple_invite_creation",
+      { p_user_id: userId },
+    );
+    if (inviteLimitError) {
+      return reply(503, { error: "invite_rate_limit_unavailable" });
+    }
+    if (inviteAllowed !== true) {
+      return reply(429, { error: "too_many_invite_creations" });
+    }
+
     const token = randomToken();
     const code = randomCode();
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
