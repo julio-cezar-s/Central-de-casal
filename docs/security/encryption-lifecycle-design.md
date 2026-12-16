@@ -150,3 +150,40 @@ Clientes antigos não podem continuar gravando payloads em claro depois da ativa
 - Nenhum arquivo de execução, tela ou fluxo atual foi alterado por este documento.
 - Nenhum dado foi migrado, apagado ou recriptografado.
 - Os módulos `crypto.js`, `key-vault.js` e `ecdh.js` continuam isolados e não carregados pelo app principal.
+## 10. Refinamentos obrigatórios após inspeção das migrations atuais
+
+Esta seção complementa e prevalece sobre qualquer descrição anterior que trate ECDH como origem direta da chave de dados.
+
+### 10.1 DEK aleatória por época
+
+- Cada época possui uma DEK aleatória própria de 256 bits, gerada no cliente autorizado. ECDH + HKDF-SHA-256 deriva uma chave de encapsulamento (KEK), não a chave de dados.
+- A DEK da época é encapsulada separadamente para cada membro autorizado. O membro solo protege a DEK com sua DEK pessoal; para um segundo membro, o participante ativo usa uma KEK derivada de ECDH após confirmação independente da impressão digital.
+- O envelope da DEK deve usar AAD vinculada a casal, época, remetente, destinatário e versões das chaves públicas. A chave privada ECDH permanece cifrada pelo cofre pessoal.
+- Cada participante precisa de um envelope local da DEK de época protegido pela sua DEK pessoal, para não depender de manter a chave privada ECDH antiga.
+- Uma reentrada nunca reutiliza chave pública antiga. O participante que retorna gera novo par ECDH e recebe somente um envelope para a época autorizada.
+
+### 10.2 Integração transacional com as funções atuais
+
+- `leave_couple()` já adquire advisory lock por casal e bloqueia a linha de `couples`. A futura alteração deve revogar o membro e marcar a época atual como `rotation_required` dentro dessa mesma transação.
+- A partir do commit da saída, triggers/RPCs devem bloquear gravações e leituras de conteúdo que dependam da época congelada. Não basta pausar a sincronização no navegador.
+- `review_couple_invite_request()` também serializa operações por casal e reativa a mesma linha histórica de `couple_members`. A aprovação deve deixar o ingresso criptográfico pendente e não conceder leitura dos ciphertexts antes da troca de chaves.
+- As políticas de leitura precisam exigir associação ativa e envelope válido para a época ativa. A associação relacional, sozinha, não pode conceder acesso ao conteúdo.
+- A ativação da nova época só ocorre após validar todos os envelopes dos membros ativos e a migração dos registros/quiz definidos para aquela época. Se o aparelho restante estiver offline, a rotação fica pendente e novas gravações compartilhadas permanecem bloqueadas.
+
+### 10.3 Quizzes e privacidade das respostas
+
+- Título e perguntas de `couple_quizzes` podem usar a DEK da época compartilhada, pois criador e destinatário precisam lê-los.
+- Respostas de `couple_quiz_answers` não podem usar simplesmente a DEK compartilhada: isso permitiria ao criador descriptografá-las antes do compartilhamento explícito.
+- Cada resposta deve ter uma chave de conteúdo própria, inicialmente protegida somente pelo cofre pessoal do respondente. Ao compartilhar, o cliente cria um envelope adicional dessa chave para o criador do quiz, vinculado por AAD ao quiz, casal, respondente e destinatário.
+- Ao revogar o compartilhamento, remover o envelope adicional do servidor e impedir novas leituras. Isso não apaga uma chave ou texto que o criador já tenha obtido enquanto o compartilhamento estava ativo; novas alterações devem usar nova chave de conteúdo.
+- RLS continua necessária para metadados e fluxo; criptografia ponta a ponta e RLS são camadas complementares.
+
+### 10.4 Metadados e formato remoto
+
+- `ccSyncBuildRecords()` atualmente envia o tipo real e alguns identificadores determinísticos que revelam data/papel. A versão cifrada deve usar identificadores aleatórios e tipo remoto genérico; tipo real, data, papel e conteúdo ficam dentro do ciphertext.
+- O trigger atual `private.validate_couple_record_payload()` valida campos em claro e precisa ser substituído por validação estrita do envelope: versão, algoritmo, época, IV, ciphertext e limites de tamanho. A allowlist de conteúdo passa a ser validada no cliente antes da criptografia.
+- AAD deve vincular o ciphertext ao casal, ID aleatório do registro e época, impedindo mover ciphertext entre casais, registros ou épocas.
+
+### 10.5 Consequência para a implementação
+
+Não aplicar ainda a proposta inicial de `couple_member_public_keys` com chave única por participante/casal nem a migração de dados em produção. O próximo artefato deve ser um schema de teste descartável que modele: DEK aleatória por época, envelopes por destinatário, ingresso pendente, bloqueio de leitura/gravação, respostas privadas de quiz e rotação transacional acoplada às funções atuais.
