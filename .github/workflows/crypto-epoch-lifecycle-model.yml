@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'tests/security/crypto-epoch-lifecycle-model.sql'
+      - 'tests/security/crypto-epoch-production-flow-model.sql'
       - '.github/workflows/crypto-epoch-lifecycle-model.yml'
   workflow_dispatch:
 
