@@ -27,6 +27,10 @@ test("cofre: senha mestra, código de recuperação e rotação", async () => {
 
   await assert.rejects(
     vaultApi.unlockWithPassword("senha incorreta", created.vault),
+    /Não foi possível desbloquear/
+  );
+  await assert.rejects(
+    vaultApi.changeMasterPassword(fromRecovery, "curta"),
     /pelo menos 12 caracteres/
   );
   await assert.rejects(
