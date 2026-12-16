@@ -88,11 +88,18 @@
     }
   }
 
-  async function openPrivateAnswer(coupleId, quizId, responderId, envelope) {
+  function validateAnswerEnvelope(envelope) {
     if (!envelope || envelope.version !== VERSION || envelope.algorithm !== "AES-GCM-256" ||
-        envelope.shared_key_envelope !== null) {
-      throw new Error("Envelope de resposta privada inválido.");
+        Object.keys(envelope).some(key => !["version", "algorithm", "key_id", "iv", "ciphertext", "shared_key_envelope"].includes(key)) ||
+        typeof envelope.iv !== "string" || typeof envelope.ciphertext !== "string") {
+      throw new Error("Envelope de resposta inválido.");
     }
+    uuid(envelope.key_id, "Chave da resposta");
+    return envelope;
+  }
+
+  async function openPrivateAnswer(coupleId, quizId, responderId, envelope) {
+    validateAnswerEnvelope(envelope);
     const keyId = uuid(envelope.key_id, "Chave da resposta");
     const key = await loadAnswerKey(coupleId, quizId, responderId, keyId);
     const plaintext = await root.CCCrypto.decryptText(key, {
@@ -111,9 +118,7 @@
 
   async function shareAnswer(coupleId, quizId, responderId, creatorId, envelope, wrappingKey) {
     requireServices();
-    if (!envelope || envelope.version !== VERSION || envelope.algorithm !== "AES-GCM-256") {
-      throw new Error("Envelope da resposta inválido.");
-    }
+    validateAnswerEnvelope(envelope);
     const keyId = uuid(envelope.key_id, "Chave da resposta");
     const rawKeyRecord = await root.CCSecureStorage.get(
       keyStorageId(coupleId, quizId, responderId, keyId)
@@ -146,7 +151,8 @@
 
   async function openSharedAnswer(coupleId, quizId, responderId, creatorId, envelope, sharedKeyEnvelope, wrappingKey) {
     requireServices();
-    const keyId = uuid(envelope && envelope.key_id, "Chave da resposta");
+    validateAnswerEnvelope(envelope);
+    const keyId = uuid(envelope.key_id, "Chave da resposta");
     if (!sharedKeyEnvelope || sharedKeyEnvelope.version !== VERSION ||
         sharedKeyEnvelope.algorithm !== "AES-GCM-256" ||
         sharedKeyEnvelope.key_id !== keyId ||
@@ -172,6 +178,9 @@
       version: VERSION, algorithm: "AES-GCM-256",
       iv: envelope.iv, ciphertext: envelope.ciphertext
     }, answerContext(coupleId, quizId, responderId, keyId));
+    if (new TextEncoder().encode(plaintext).length > MAX_ANSWER_BYTES) {
+      throw new RangeError("As respostas compartilhadas excedem o limite seguro.");
+    }
     const answers = JSON.parse(plaintext);
     if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
       throw new Error("As respostas compartilhadas possuem formato inválido.");
