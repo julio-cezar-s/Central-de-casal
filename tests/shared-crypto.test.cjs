@@ -32,7 +32,7 @@ test("criptografia compartilhada: registros e quizzes ficam vinculados ao casal,
   );
   await assert.rejects(
     shared.decryptRecord(key, coupleId, recordId, 2, envelope),
-    /época/
+    /época/i
   );
 
   const quizId = shared.createOpaqueId();
@@ -44,7 +44,7 @@ test("criptografia compartilhada: registros e quizzes ficam vinculados ao casal,
 
 test("criptografia compartilhada rejeita formatos e conteúdos inválidos", async () => {
   const key = await globalThis.CCCrypto.generateDataKey();
-  await assert.rejects(shared.encryptRecord(key, "couple", "record", 0, { data: 1 }), /época/);
+  await assert.rejects(shared.encryptRecord(key, "couple", "record", 0, { data: 1 }), /época/i);
   await assert.rejects(shared.encryptRecord(key, "couple", "record", 1, []), /objeto/);
   await assert.rejects(shared.decryptQuiz(key, "couple", "quiz", 1, { format: "wrong", epoch: 1 }), /Envelope/);
 });
