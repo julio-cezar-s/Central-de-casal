@@ -113,6 +113,64 @@
     );
   }
 
+  function secureStorage() {
+    if (!root.CCSecureStorage || !root.CCSecureStorage.isUnlocked()) {
+      throw new Error("Desbloqueie o cofre pessoal antes de acessar a identidade criptográfica.");
+    }
+    return root.CCSecureStorage;
+  }
+
+  function privateStorageId(userId) {
+    return "ecdh-identity-private:v1:" + requireId(userId, "Identificador da conta");
+  }
+
+  async function createIdentityKeyPairInSecureStorage(userId) {
+    const id = requireId(userId, "Identificador da conta");
+    const storage = secureStorage();
+    const existing = await storage.get(privateStorageId(id));
+    if (existing !== null) throw new Error("Este aparelho já possui uma identidade criptográfica para esta conta.");
+    const crypto = cryptoApi();
+    const pair = await crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: CURVE },
+      true,
+      ["deriveBits"]
+    );
+    const [privateJwk, exportedPublic] = await Promise.all([
+      crypto.subtle.exportKey("jwk", pair.privateKey),
+      crypto.subtle.exportKey("jwk", pair.publicKey)
+    ]);
+    const publicKey = publicJwk(exportedPublic);
+    await storage.put(privateStorageId(id), {
+      version: VERSION,
+      userId: id,
+      privateKey: privateJwk
+    });
+    return Object.freeze({
+      version: VERSION,
+      curve: CURVE,
+      userId: id,
+      publicKey,
+      fingerprint: await getPublicKeyFingerprint(publicKey, id)
+    });
+  }
+
+  async function unlockIdentityPrivateKeyFromSecureStorage(userId) {
+    const id = requireId(userId, "Identificador da conta");
+    const stored = await secureStorage().get(privateStorageId(id));
+    if (!stored || stored.version !== VERSION || stored.userId !== id ||
+        !stored.privateKey || stored.privateKey.kty !== "EC" ||
+        stored.privateKey.crv !== CURVE || typeof stored.privateKey.d !== "string") {
+      throw new Error("A identidade criptográfica protegida não foi encontrada ou está inválida.");
+    }
+    return cryptoApi().subtle.importKey(
+      "jwk",
+      stored.privateKey,
+      { name: "ECDH", namedCurve: CURVE },
+      false,
+      ["deriveBits"]
+    );
+  }
+
   async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId, expectedPartnerFingerprint) {
     const ownId = requireId(ownUserId, "Identificador da própria conta");
     const partnerId = requireId(partnerUserId, "Identificador da outra conta");
@@ -172,6 +230,8 @@
     curve: CURVE,
     createIdentityKeyPair,
     unlockIdentityPrivateKey,
+    createIdentityKeyPairInSecureStorage,
+    unlockIdentityPrivateKeyFromSecureStorage,
     getPublicKeyFingerprint,
     deriveCoupleKey
   });
