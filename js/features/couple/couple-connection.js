@@ -126,14 +126,37 @@ if(q('#cc-leave-couple'))q('#cc-leave-couple').onclick=()=>{
   if(!confirm(message))return;
   return ccRun(ccLeaveCouple(),'Aparelho desvinculado. Você já pode entrar em outra sala ou criar um novo espaço.');
 };
-if(q('#cc-copy-code'))q('#cc-copy-code').onclick=async()=>{
-  try{await navigator.clipboard.writeText(CC_CLOUD_STATE.invite.code);toast('Código copiado.')}
-  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o código.')}
+const ccCopyFeedbackTimers=new Map();
+const ccCopyWithFeedback=async(button,value,originalLabel,errorMessage)=>{
+  if(!button||button.disabled)return;
+  button.disabled=true;
+  try{
+    await navigator.clipboard.writeText(value);
+    const previous=ccCopyFeedbackTimers.get(button);
+    if(previous)clearTimeout(previous);
+    button.textContent='✓ Copiado!';
+    button.classList.add('copy-success');
+    const timer=setTimeout(()=>{
+      button.textContent=originalLabel;
+      button.classList.remove('copy-success');
+      button.disabled=false;
+      ccCopyFeedbackTimers.delete(button);
+    },1100);
+    ccCopyFeedbackTimers.set(button,timer);
+    toast(originalLabel==='Copiar código'?'Código copiado.':'Link copiado.');
+  }catch(error){
+    button.disabled=false;
+    button.textContent=originalLabel;
+    button.classList.remove('copy-success');
+    toast(errorMessage);
+  }
 };
-if(q('#cc-copy-link'))q('#cc-copy-link').onclick=async()=>{
+if(q('#cc-copy-code'))q('#cc-copy-code').onclick=()=>{
+  ccCopyWithFeedback(q('#cc-copy-code'),CC_CLOUD_STATE.invite?.code||'','Copiar código','Não foi possível copiar automaticamente. Selecione e copie o código.');
+};
+if(q('#cc-copy-link'))q('#cc-copy-link').onclick=()=>{
   const link=location.origin+location.pathname+'?convite='+encodeURIComponent(CC_CLOUD_STATE.invite?.token||'');
-  try{await navigator.clipboard.writeText(link);toast('Link copiado.')}
-  catch(error){toast('Não foi possível copiar automaticamente. Selecione e copie o link.')}
+  ccCopyWithFeedback(q('#cc-copy-link'),link,'Copiar link','Não foi possível copiar automaticamente. Selecione e copie o link.');
 };
 document.querySelectorAll('[data-cc-approve]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccApprove,true),'Entrada aprovada. O segundo aparelho já pode se vincular.'));
 document.querySelectorAll('[data-cc-reject]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccReject,false),'Pedido recusado.'));
