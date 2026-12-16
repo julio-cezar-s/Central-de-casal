@@ -4,7 +4,7 @@ let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuiz
 let ccQuizView='list',ccQuizOpenId='',ccQuizTitleDraft='',ccQuizQuestionsDraft='',ccQuizAnswerDraft={};
 
 function ccQuizIsLinked(){
-  return !!(CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.userId&&CC_CLOUD_STATE.coupleId);
+  return !!(CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.userId&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role);
 }
 function ccQuizStopRealtime(){
   if(ccQuizChannel&&CC_SUPABASE_CLIENT){
@@ -91,7 +91,7 @@ function vQuiz(){
   ccQuizEnsureRealtime();
   if(!ccQuizIsLinked()){
     return `<div class="hd"><div><h1>Quiz um para o outro</h1><p class="sub">Perguntas especiais para vocês se conhecerem ainda mais.</p></div></div>
-      <section class="box quiz-empty"><div class="quiz-lock">🔒</div><h2>Espaço privado do casal</h2><p>Conecte os dois aparelhos em <b>Opções → Conexão e sincronização</b> para criar e responder quizzes.</p><button class="cta" data-go="cfg">Abrir conexão</button></section>`;
+      <section class="box quiz-empty"><div class="quiz-lock">🔒</div><h2>Espaço privado do casal</h2><p>Conecte os dois aparelhos em <b>Opções → Conexão e sincronização</b> para criar e responder quizzes.</p><button class="cta" id="quiz-open-connection">Abrir conexão</button></section>`;
   }
   if(ccQuizLoading&&ccQuizLoadedCouple!==CC_CLOUD_STATE.coupleId){
     return `<div class="hd"><div><h1>Quiz um para o outro</h1><p class="sub">Carregando seu espaço privado…</p></div></div><div class="empty">🔒 Conectando ao espaço do casal…</div>`;
@@ -162,6 +162,7 @@ async function ccQuizCreate(){
   await ccQuizLoad(false);render();toast('Quiz enviado! 💌');
 }
 function ccQuizUuid(){
+  if(typeof ccSyncUuid==='function')return ccSyncUuid();
   if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();
   throw new Error('Este aparelho não oferece geração segura de identificadores.');
 }
@@ -209,6 +210,7 @@ async function ccQuizToggleShare(){
 }
 function bindQuiz(){
   const q=selector=>document.querySelector(selector);
+  if(q('#quiz-open-connection'))q('#quiz-open-connection').onclick=()=>{if(typeof ccSettingsSection!=='undefined')ccSettingsSection='connection';tab='cfg';render();scrollTo(0,0)};
   if(q('#quiz-new'))q('#quiz-new').onclick=()=>{ccQuizTitleDraft='';ccQuizQuestionsDraft='';ccQuizView='create';render()};
   if(q('#quiz-back'))q('#quiz-back').onclick=ccQuizBack;
   if(q('#quiz-title'))q('#quiz-title').oninput=e=>{ccQuizTitleDraft=e.target.value};
