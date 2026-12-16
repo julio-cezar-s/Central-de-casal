@@ -296,7 +296,7 @@ do $$ begin
  if not exists(select 1 from crypto_flow_model.members where user_id='22222222-2222-4222-8222-222222222222' and slot=1 and member_role='owner' and revoked_at is null) then raise exception 'successor_not_promoted'; end if;
  if crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111') then raise exception 'leaver_can_read_epoch'; end if;
  if not crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'22222222-2222-4222-8222-222222222222') then raise exception 'remaining_member_cannot_read_frozen_history_for_reencryption'; end if;
-end $;
+end $flow$;
 
 -- Rotação solo: somente o membro restante recebe envelope; histórico recriptografado antes da ativação.
 select crypto_flow_model.begin_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2);
