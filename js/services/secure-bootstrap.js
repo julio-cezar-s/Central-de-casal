@@ -82,6 +82,9 @@
   }
 
   async function finishUnlock() {
+    if (recoveryCode) {
+      await root.CCSecureVault.activatePreparedCreation();
+    }
     root.CC_SECURE_MODE = true;
     if (await root.CCSecureVault.migrationNeeded()) await root.CCSecureVault.migrate();
     const verification = await root.CCSecureVault.verifyMigration();
