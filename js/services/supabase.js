@@ -191,6 +191,29 @@ async function ccConnectIdentity(){
   }
 }
 
+async function ccLinkGoogleIdentity(){
+  const client=ccSupabase();
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session||!session.user)throw new Error('Conecte este aparelho antes de vincular uma conta Google.');
+  const user=session.user;
+  if(user.is_anonymous!==true)throw new Error('Esta identidade já não é anônima. Não é necessário vinculá-la novamente.');
+  if(CC_CLOUD_STATE.userId&&CC_CLOUD_STATE.userId!==user.id)throw new Error('A identidade ativa mudou. Atualize a conexão antes de continuar.');
+  try{sessionStorage.setItem('cc-google-link-user-v1',user.id)}
+  catch(error){throw new Error('O navegador não permitiu preparar a verificação segura do retorno. Nenhuma alteração foi feita.')}
+  try{
+    const result=await client.auth.linkIdentity({
+      provider:'google',
+      options:{redirectTo:location.origin+location.pathname+location.search}
+    });
+    if(result.error)throw result.error;
+    return result;
+  }catch(error){
+    try{sessionStorage.removeItem('cc-google-link-user-v1')}catch(storageError){}
+    throw error;
+  }
+}
+
 async function ccRestoreIdentity(){
   const flowId=++CC_CLOUD_FLOW_ID;
   const joinInput=CC_CLOUD_STATE.joinInput||new URLSearchParams(location.search).get('convite')||'';
@@ -204,6 +227,27 @@ async function ccRestoreIdentity(){
       return CC_CLOUD_STATE;
     }
     const user=session.user;
+    let googleLinkNotice='';
+    let expectedGoogleLinkUser='';
+    try{expectedGoogleLinkUser=sessionStorage.getItem('cc-google-link-user-v1')||''}catch(storageError){}
+    if(expectedGoogleLinkUser){
+      if(expectedGoogleLinkUser!==user.id){
+        throw new Error('A identidade retornada pelo Google não corresponde à identidade original deste aparelho. A sessão foi preservada e nenhum espaço foi alterado.');
+      }
+      const {data:verifiedData,error:verifiedError}=await client.auth.getUser();
+      if(verifiedError)throw verifiedError;
+      const verifiedUser=verifiedData&&verifiedData.user;
+      if(!verifiedUser||verifiedUser.id!==expectedGoogleLinkUser){
+        throw new Error('Não foi possível confirmar a identidade original após o retorno do Google. A sessão foi preservada.');
+      }
+      const identities=Array.isArray(verifiedUser.identities)?verifiedUser.identities:[];
+      if(identities.some(identity=>identity.provider==='google')){
+        try{sessionStorage.removeItem('cc-google-link-user-v1')}catch(storageError){}
+      }else{
+        googleLinkNotice='A conta Google não foi vinculada. A identidade original deste aparelho continua ativa; você pode tentar novamente.';
+        try{sessionStorage.removeItem('cc-google-link-user-v1')}catch(storageError){}
+      }
+    }
     const membership=await ccFindMembership(client,user.id);
     if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     CC_CLOUD_STATE={
@@ -214,7 +258,7 @@ async function ccRestoreIdentity(){
       coupleId:membership?membership.couple_id:'',
       memberRole:membership?membership.member_role:'',
       ...ccApplyMembershipState(membership),
-      error:'',
+      error:googleLinkNotice,
       joinInput
     };
     if(membership)await ccLoadDeviceNames();
@@ -403,6 +447,8 @@ function ccCloudPanel(){
     ${s.userId?`<p class="mini" style="overflow-wrap:anywhere;margin:0 0 10px">Identidade deste aparelho: ${esc(s.userId)}</p>`:''}
     ${s.phase==='linked'?`<p class="mini">Identificador do espaço: ${esc(s.coupleId)}</p>`:''}
     ${s.error?`<p role="alert" style="color:var(--danger,#c44);margin:8px 0">${esc(s.error)}</p>`:''}
+    ${(s.phase==='identity'||s.phase==='linked')&&s.isAnonymous?'<div style="margin:14px 0;padding:12px;border:1px solid var(--line,#ddd);border-radius:12px"><h3 style="margin:0 0 6px">🔐 Proteger o acesso a este aparelho</h3><p class="mini">Vincule esta identidade anônima à sua conta Google para facilitar a recuperação do acesso. Isso não altera o espaço do casal nem substitui a futura senha de criptografia.</p><button class="ghost" id="cc-link-google" style="width:100%">Vincular conta Google</button></div>':''}
+    ${(s.phase==='identity'||s.phase==='linked')&&!s.isAnonymous?'<p class="mini" role="status">Conta Google vinculada a esta identidade.</p>':''}
     ${s.phase==='captcha'?'<div id="cc-turnstile" style="display:flex;justify-content:center;min-height:70px;margin:12px 0" aria-label="Verificação de segurança"></div><p class="mini" role="status">A verificação protege a criação de novas identidades. Ela não será solicitada novamente enquanto a sessão deste aparelho estiver salva.</p>':''}
     ${s.phase==='idle'||s.phase==='error'?`<button class="cta" id="cc-connect" style="width:100%">Conectar este aparelho</button>`:''}
     ${s.phase==='idle'||s.phase==='error'?'<label for="cc-invite-preview" style="margin-top:14px">Código ou link recebido (você pode preencher antes de conectar)</label><input id="cc-invite-preview" type="text" maxlength="512" value="'+esc(s.joinInput||incomingToken)+'" placeholder="Código de 8 dígitos ou link recebido">':''}
