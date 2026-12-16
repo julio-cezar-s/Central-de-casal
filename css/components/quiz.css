@@ -14,3 +14,17 @@
 
 /* Ações do cartão e exclusão de quizzes */
 .quiz-card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.quiz-card-actions .quiz-delete{padding:7px 10px;border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));border-radius:9px;background:transparent;color:var(--danger);font-size:12px;cursor:pointer}.quiz-card-actions .quiz-delete:disabled{opacity:.55;cursor:wait}
+
+/* Confirmação de exclusão no visual da Central de Casal */
+.quiz-confirm-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(8,10,18,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.quiz-confirm-dialog{width:min(100%,390px);box-sizing:border-box;padding:24px 20px 18px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--text);box-shadow:0 22px 70px rgba(0,0,0,.38);text-align:center;animation:quizConfirmIn .18s ease-out}
+.quiz-confirm-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 13px;border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--danger) 10%,var(--card));font-size:23px}
+.quiz-confirm-dialog h2{margin:0 0 9px;color:var(--text);font-size:19px}
+.quiz-confirm-dialog p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.quiz-confirm-actions{display:flex;gap:9px;margin-top:22px}
+.quiz-confirm-actions button{flex:1;min-height:43px;padding:10px 12px;border-radius:11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.quiz-confirm-actions .ghost{border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.quiz-confirm-actions .quiz-confirm-delete{border:1px solid var(--danger);background:var(--danger);color:#fff}
+.quiz-confirm-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@keyframes quizConfirmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.quiz-confirm-dialog{animation:none}}
