@@ -3,7 +3,7 @@ if(!S){const d=today();d.setDate(d.getDate()-11);S={last:iso(d),cycle:28,period:
 const save=()=>persistState(S);
 initializeState(S,today,iso);
 let evT='',evS='',evD='',evN='';
-let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
+let tab=(()=>{try{return sessionStorage.getItem('cc-active-tab')||'hoje'}catch(e){return 'hoje'}})(),calM=today(),selD=iso(today()),agT='ati',agTi='',agE='',agH='',menuOpen=false,fabOpen=false,intOk=false,lkN=0,lkT=0,dTp='niv',dTn='',dD='',dR=true,ideC='fil',ideT='',ideN='',ideF='all',ideW='',graF='all',hidden=false,hdTaps=0,hdT=0,askPin=false,iniOpen=false,iniD='',ob=null;
 
 const VER='2026.12.14-c';
 function showErr(m){showAppError(m,VER,esc,toast)}
