@@ -1,0 +1,169 @@
+(function (root) {
+  "use strict";
+
+  const VERSION = 1;
+  const CURVE = "P-256";
+  const PRIVATE_CONTEXT_PREFIX = "central-de-casal:ecdh-private:v1:";
+  const HKDF_SALT_PREFIX = "central-de-casal:ecdh-salt:v1:";
+  const HKDF_INFO_PREFIX = "central-de-casal:couple-key:v1:";
+
+  function cryptoApi() {
+    if (!root.crypto || !root.crypto.subtle) {
+      throw new Error("Este navegador não oferece suporte à troca segura de chaves.");
+    }
+    return root.crypto;
+  }
+
+  function engine() {
+    if (!root.CCCrypto) throw new Error("O motor criptográfico não foi carregado.");
+    return root.CCCrypto;
+  }
+
+  function requireId(value, label) {
+    if (typeof value !== "string" || !value.trim() || value.length > 200) {
+      throw new TypeError(label + " inválido.");
+    }
+    return value;
+  }
+
+  function publicJwk(jwk) {
+    if (!jwk || jwk.kty !== "EC" || jwk.crv !== CURVE ||
+        typeof jwk.x !== "string" || typeof jwk.y !== "string") {
+      throw new Error("Chave pública ECDH inválida ou incompatível.");
+    }
+    return { kty: "EC", crv: CURVE, x: jwk.x, y: jwk.y };
+  }
+
+  function encode(value) {
+    return new TextEncoder().encode(value);
+  }
+
+  function toBase64Url(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    return root.btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  }
+
+  async function digest(value) {
+    return new Uint8Array(await cryptoApi().subtle.digest("SHA-256", encode(value)));
+  }
+
+  async function createIdentityKeyPair(userId, dataKey) {
+    const id = requireId(userId, "Identificador da conta");
+    const crypto = cryptoApi();
+    const pair = await crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: CURVE },
+      true,
+      ["deriveBits"]
+    );
+    const [privateJwk, exportedPublic] = await Promise.all([
+      crypto.subtle.exportKey("jwk", pair.privateKey),
+      crypto.subtle.exportKey("jwk", pair.publicKey)
+    ]);
+    const publicKey = publicJwk(exportedPublic);
+    const privateJson = JSON.stringify({
+      version: VERSION,
+      userId: id,
+      privateKey: privateJwk
+    });
+    const encryptedPrivateKey = await engine().encryptText(
+      dataKey,
+      privateJson,
+      PRIVATE_CONTEXT_PREFIX + id
+    );
+    return Object.freeze({
+      version: VERSION,
+      curve: CURVE,
+      userId: id,
+      publicKey,
+      encryptedPrivateKey
+    });
+  }
+
+  async function unlockIdentityPrivateKey(dataKey, stored, userId) {
+    const id = requireId(userId, "Identificador da conta");
+    if (!stored || stored.version !== VERSION || stored.curve !== CURVE ||
+        stored.userId !== id || !stored.encryptedPrivateKey) {
+      throw new Error("Chave privada protegida inválida ou pertencente a outra conta.");
+    }
+    const json = await engine().decryptText(
+      dataKey,
+      stored.encryptedPrivateKey,
+      PRIVATE_CONTEXT_PREFIX + id
+    );
+    let decoded;
+    try {
+      decoded = JSON.parse(json);
+    } catch (error) {
+      throw new Error("Chave privada protegida está corrompida.");
+    }
+    const jwk = decoded && decoded.privateKey;
+    if (!decoded || decoded.version !== VERSION || decoded.userId !== id ||
+        !jwk || jwk.kty !== "EC" || jwk.crv !== CURVE ||
+        typeof jwk.d !== "string" || typeof jwk.x !== "string" || typeof jwk.y !== "string") {
+      throw new Error("Chave privada descriptografada inválida.");
+    }
+    return cryptoApi().subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "ECDH", namedCurve: CURVE },
+      false,
+      ["deriveBits"]
+    );
+  }
+
+  async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId) {
+    const ownId = requireId(ownUserId, "Identificador da própria conta");
+    const partnerId = requireId(partnerUserId, "Identificador da outra conta");
+    const spaceId = requireId(coupleId, "Identificador do casal");
+    if (ownId === partnerId) throw new Error("A troca de chaves exige duas contas diferentes.");
+
+    const ownPublic = publicJwk(ownPublicInput);
+    const partnerPublic = publicJwk(partnerPublicInput);
+    const publicById = [
+      { id: ownId, key: ownPublic },
+      { id: partnerId, key: partnerPublic }
+    ].sort((a, b) => a.id.localeCompare(b.id));
+
+    const canonical = JSON.stringify({
+      version: VERSION,
+      coupleId: spaceId,
+      participants: publicById
+    });
+    const salt = await digest(HKDF_SALT_PREFIX + spaceId);
+    const info = encode(HKDF_INFO_PREFIX + canonical);
+
+    const partnerKey = await cryptoApi().subtle.importKey(
+      "jwk",
+      partnerPublic,
+      { name: "ECDH", namedCurve: CURVE },
+      false,
+      []
+    );
+    const sharedBits = new Uint8Array(await cryptoApi().subtle.deriveBits(
+      { name: "ECDH", public: partnerKey },
+      privateKey,
+      256
+    ));
+    try {
+      const hkdfMaterial = await cryptoApi().subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
+      return await cryptoApi().subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256", salt, info },
+        hkdfMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    } finally {
+      sharedBits.fill(0);
+    }
+  }
+
+  root.CCEcdh = Object.freeze({
+    version: VERSION,
+    curve: CURVE,
+    createIdentityKeyPair,
+    unlockIdentityPrivateKey,
+    deriveCoupleKey
+  });
+}(typeof globalThis !== "undefined" ? globalThis : this));
