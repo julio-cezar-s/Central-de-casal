@@ -245,7 +245,7 @@ async function ccSyncRequireMembership(){
     // A associação pode ter sido revogada enquanto o aparelho estava offline.
     // O escopo local vinculado permanece armazenado, mas deixa de ser sincronizado.
     CC_CLOUD_FLOW_ID++;
-    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,devices:[],deviceName:'',syncError:'O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.'};
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'identity',coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,devices:[],deviceName:'',syncError:'O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.'};
     setTimeout(()=>{if(typeof render==='function')render()},0);
     throw new Error('O vínculo deste aparelho não está mais ativo. Os dados locais foram preservados.');
   }
