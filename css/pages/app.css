@@ -163,3 +163,15 @@ body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8
 [data-xr].heart-pop{animation:intimacyHeartPop .42s cubic-bezier(.2,.85,.35,1.35)}
 @keyframes intimacyHeartPop{0%,100%{transform:scale(1)}35%{transform:scale(1.38)}65%{transform:scale(.92)}}
 @media(prefers-reduced-motion:reduce){[data-xr].heart-pop{animation:none}}
+
+
+/* O cartão de recados se expande para uma tela dedicada ao abrir. */
+#recado-form{view-transition-name:recado-card}
+#recado-form[open]{position:fixed;inset:0;z-index:50;width:100%;max-width:none;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;margin:0;border:0;border-radius:0;background:var(--bg);padding:0 max(18px,calc((100vw - 520px)/2 + 18px)) calc(28px + env(safe-area-inset-bottom,0px));box-shadow:none;animation:recadoFullscreenEnter .3s cubic-bezier(.2,.8,.2,1) both}
+#recado-form[open]>summary{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;margin:0 -1px 18px;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--ln);list-style:none}
+#recado-form>summary::-webkit-details-marker{display:none}
+#recado-form .recado-close{font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+#recado-form[open] .chips{margin-top:14px}
+@keyframes recadoFullscreenEnter{from{opacity:.88;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+::view-transition-old(recado-card),::view-transition-new(recado-card){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){#recado-form[open]{animation:none}::view-transition-old(recado-card),::view-transition-new(recado-card){animation:none}}
