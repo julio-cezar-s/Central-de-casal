@@ -24,8 +24,8 @@ function lateDays(){const t=today(),l=parse(S.last);if(t<l)return 0;const h=shif
 const kindRaw=(n,pre=0)=>{const ov=S.cycle-14+pre;if(n<=S.period)return'p';if(n===ov)return'o';if(n>=ov-5&&n<=ov+1)return'f';return''};
 const kind=(n,pre=0)=>{const k=kindRaw(n,pre);return S.pill&&(k==='o'||k==='f')?'':k};
 const fase=(n,pre=0)=>{const ov=S.cycle-14+pre;if(n<=S.period)return'Menstruação';if(!S.pill&&n===ov)return'Ovulação estimada';if(!S.pill&&n>=ov-5&&n<=ov+1)return'Janela fértil estimada';return n<ov?'Fase folicular':'Fase lútea (TPM)'};
-function band(){const ls=stats().L.map(x=>x.d).filter(d=>d>=15&&d<=60).slice(-6);if(ls.length<3)return{n:ls.length,w:0,irr:false};const mn=Math.min(...ls),mx=Math.max(...ls),sp=mx-mn;return{n:ls.length,mn,mx,irr:sp>=4,w:Math.min(7,Math.max(1,Math.round(sp/2)))}}
-function wSet(){const b=band(),r=new Set();if(b.w){const c=nextPeriod();for(let i=-b.w;i<0;i++)r.add(iso(addD(c,i)))}return r}
+function band(){const ls=stats().L.map(x=>x.d).filter(d=>d>=15&&d<=60).slice(-6);if(ls.length<2)return{n:ls.length,w:0,irr:false};const mn=Math.min(...ls),mx=Math.max(...ls),sp=mx-mn;return{n:ls.length,mn,mx,irr:sp>=4,w:Math.min(7,Math.max(1,Math.round(sp/2)))}}
+function wSet(){const b=band(),r=new Set(),t=iso(today());if(b.w){const c=nextPeriod();for(let i=-b.w;i<=b.w;i++){const d=iso(addD(c,i));if(d>=t)r.add(d)}}return r}
 function cycleEstimateBasis(){const st=stats();if(st.n<2)return 'Estimativa inicial com duração atualmente definida de '+S.cycle+' dias; histórico insuficiente.';if(S.auto)return 'Estimativa pela média dos últimos intervalos válidos ('+S.cycle+' dias).';return 'Estimativa com duração atualmente definida de '+S.cycle+' dias; cálculo automático desativado.'}
 function nextPeriod(){const l=parse(S.last),h=shiftOf(l);return addD(l,S.cycle+h.pre+h.post)}
 const col=k=>k==='p'?'var(--per)':k==='o'?'var(--ovu)':k==='f'?'var(--fer)':'var(--ln)';
