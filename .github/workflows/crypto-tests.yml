@@ -3,6 +3,9 @@ name: Crypto and key exchange tests
 on:
   push:
     paths:
+      - "js/services/ecdh.js"
+      - "js/services/shared-crypto.js"
+      - "tests/shared-crypto.test.cjs"
       - "js/services/crypto.js"
       - "js/services/key-vault.js"
       - "js/services/ecdh.js"
@@ -20,6 +23,9 @@ on:
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
+      - "js/services/ecdh.js"
+      - "js/services/shared-crypto.js"
+      - "tests/shared-crypto.test.cjs"
       - "js/script.js"
       - "js/services/secure-storage.js"
       - "js/services/secure-vault.js"
@@ -53,6 +59,8 @@ jobs:
           node-version: 22
       - name: Check secure startup and storage syntax
         run: |
+          node --check js/services/shared-crypto.js
+          node --check js/services/ecdh.js
           node --check js/services/secure-storage.js
           node --check js/services/secure-vault.js
           node --check js/services/secure-bootstrap.js
@@ -60,4 +68,4 @@ jobs:
           node --check js/services/sync.js
           node --check js/script.js
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/shared-crypto.test.cjs
