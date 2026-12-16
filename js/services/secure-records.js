@@ -43,6 +43,53 @@
     return { rawKey, key: await crypto.importDataKey(rawKey) };
   }
 
+  function epochWrapContext(coupleId, epoch, senderId, recipientId) {
+    const couple = requireUuid(coupleId, "Identificador do casal");
+    const sender = requireUuid(senderId, "Identificador do remetente");
+    const recipient = requireUuid(recipientId, "Identificador do destinatário");
+    if (sender === recipient) throw new Error("O envelope de época exige duas identidades distintas.");
+    return "central-de-casal:epoch-key:v1:" + couple + ":" + requireEpoch(epoch) +
+      ":" + sender + ":" + recipient;
+  }
+
+  async function wrapEpochKey(wrappingKey, rawEpochKey, coupleId, epoch, senderId, recipientId) {
+    const crypto = engine();
+    if (!(rawEpochKey instanceof Uint8Array) || rawEpochKey.length !== 32) {
+      throw new TypeError("A chave da época precisa ter 256 bits.");
+    }
+    const aad = epochWrapContext(coupleId, epoch, senderId, recipientId);
+    const payload = await crypto.encryptText(wrappingKey, JSON.stringify(Array.from(rawEpochKey)), aad);
+    return Object.freeze({
+      version: VERSION,
+      algorithm: "AES-GCM-256",
+      epoch,
+      sender_id: senderId.toLowerCase(),
+      recipient_id: recipientId.toLowerCase(),
+      payload
+    });
+  }
+
+  async function unwrapEpochKey(wrappingKey, envelope, coupleId, expectedEpoch, ownUserId, expectedSenderId) {
+    if (!envelope || envelope.version !== VERSION || envelope.algorithm !== "AES-GCM-256" ||
+        envelope.epoch !== requireEpoch(expectedEpoch) ||
+        envelope.recipient_id !== requireUuid(ownUserId, "Identificador do destinatário") ||
+        envelope.sender_id !== requireUuid(expectedSenderId, "Identificador do remetente") ||
+        Object.keys(envelope).some(key => !["version", "algorithm", "epoch", "sender_id", "recipient_id", "payload"].includes(key))) {
+      throw new Error("Envelope da chave de época inválido ou destinado a outra identidade.");
+    }
+    const aad = epochWrapContext(coupleId, envelope.epoch, envelope.sender_id, envelope.recipient_id);
+    const plaintext = await engine().decryptText(wrappingKey, envelope.payload, aad);
+    let bytes;
+    try { bytes = JSON.parse(plaintext); }
+    catch (error) { throw new Error("Chave de época descriptografada inválida."); }
+    if (!Array.isArray(bytes) || bytes.length !== 32 ||
+        bytes.some(value => !Number.isInteger(value) || value < 0 || value > 255)) {
+      throw new Error("Chave de época descriptografada possui tamanho inválido.");
+    }
+    const rawKey = new Uint8Array(bytes);
+    return { rawKey, key: await engine().importDataKey(rawKey) };
+  }
+
   async function sealRecord(dataKey, coupleId, epoch, record) {
     const crypto = engine();
     const id = createRecordId();
@@ -102,6 +149,8 @@
     version: VERSION,
     maxRecordBytes: MAX_RECORD_BYTES,
     createEpochKey,
+    wrapEpochKey,
+    unwrapEpochKey,
     sealRecord,
     openRecord
   });
