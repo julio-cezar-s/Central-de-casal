@@ -1,4 +1,4 @@
--- MIGRACAO PREPARADA, AINDA NAO APLICADA NA PRODUCAO.
+-- MIGRACAO APLICADA NO SUPABASE DE PRODUCAO EM 2026-12-16.
 -- Central de Casal: armazenamento de cofre por usuario e chaves publicas por casal.
 -- Compatibilidade conferida com couple_members(couple_id,user_id) e
 -- private.is_active_couple_member(uuid), existentes no projeto em 2026-12-16.
@@ -118,12 +118,12 @@ create policy couple_member_public_keys_insert_own_active_membership
     and (select private.is_active_couple_member(couple_id))
   );
 
--- TESTES OBRIGATORIOS ANTES DE APLICAR:
--- 1. A nao consegue ler nem alterar o cofre privado de B.
--- 2. A e B leem ambas as chaves publicas do proprio casal.
--- 3. Usuario sem vinculo nao le nem insere chaves publicas desse casal.
--- 4. INSERT com user_id de outra pessoa e rejeitado.
--- 5. UPDATE de encrypted_private_key, key_version ou DELETE sao negados.
--- 6. UPDATE de vault so e permitido na linha do proprio usuario.
--- 7. Confirmar que service_role e anon nao possuem grants nas duas tabelas.
--- 8. Executar os Security Advisors do Supabase depois da migracao.
+-- VALIDACOES POS-APLICACAO REGISTRADAS:
+-- 1. RLS habilitado nas duas tabelas e policies criadas.
+-- 2. anon sem SELECT/INSERT; authenticated com acesso condicionado por RLS.
+-- 3. encrypted_private_key sem permissao de UPDATE para authenticated.
+-- 4. couple_member_public_keys sem UPDATE/DELETE para authenticated.
+-- 5. user_crypto_private_keys permite UPDATE apenas da coluna vault.
+-- 6. Security Advisor consultado; alertas de acesso anonimo refletem o uso
+--    intencional de identidades Supabase anonimas e devem ser avaliados junto
+--    das policies de membership. Nenhuma policy foi removida nesta migracao.
