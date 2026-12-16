@@ -9,10 +9,11 @@ document.querySelectorAll('[data-fab-action]').forEach(button=>button.onclick=()
   const action=button.dataset.fabAction;
   fabOpen=false;
   if(action==='recado'){
-    const menu=q('#home-fab-actions'),fab=q('#home-fab'),form=q('#recado-form');
+    const menu=q('#home-fab-actions'),fab=q('#home-fab');
     if(menu)menu.hidden=true;
     if(fab){fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-label','Abrir atalhos');fab.textContent='+'}
-    if(form){form.open=true;form.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>q('#rcin')?.focus(),250)}
+    ccSetRecadoOpen(true);
+    setTimeout(()=>q('#rcin')?.focus(),420)
     return;
   }
   tab=action==='ideia'?'ide':(S.role==='ela'?'sint':'meu');
