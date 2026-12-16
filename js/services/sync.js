@@ -67,6 +67,7 @@ function ccSyncRecord(type,key,data){
   return {record_type:type,record_key:key,data};
 }
 function ccSyncBuildRecords(state){
+  if(window.CC_SECURE_MODE===true)return [];
   if(!state||typeof state!=='object')return [];
   ccSyncPrepareState(state);
   const keys=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_KEYS_STORAGE),{});
@@ -193,6 +194,7 @@ function ccSyncQueueState(state){
   return Object.keys(outbox).length;
 }
 function ccSyncQueueStatus(){
+  if(window.CC_SECURE_MODE===true)return {pending:0,networkEnabled:false,pausedForEncryption:true};
   const outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   return {pending:Object.keys(outbox).length,networkEnabled:true};
 }
@@ -221,10 +223,12 @@ function ccSyncImportApproved(){
   return ccSyncReadJson(ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE),{}).approved===true;
 }
 function ccSyncImportStatus(){
+  if(window.CC_SECURE_MODE===true)return {approved:false,available:0,pending:0,pausedForEncryption:true};
   const records=ccSyncBuildRecords(typeof S!=='undefined'?S:{});
   return {approved:ccSyncImportApproved(),available:records.length,pending:ccSyncQueueStatus().pending};
 }
 async function ccSyncApproveImport(){
+  if(window.CC_SECURE_MODE===true)throw new Error('A importação está pausada até a criptografia ponta a ponta ser integrada.');
   if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('Aguarde a sincronização em andamento terminar antes de autorizar a importação.');
   const active=await ccSyncRequireMembership();
   ccSyncAssertCurrentLink(active.userId,active.coupleId);
@@ -240,6 +244,7 @@ async function ccSyncApproveImport(){
 }
 
 async function ccSyncRequireMembership(){
+  if(window.CC_SECURE_MODE===true)throw new Error('A sincronização está pausada até a criptografia ponta a ponta ser integrada.');
   if(!CC_CLOUD_STATE||CC_CLOUD_STATE.phase!=='linked'||!CC_CLOUD_STATE.coupleId||!CC_CLOUD_STATE.userId){
     throw new Error('Vincule este aparelho a um espaço do casal antes de sincronizar.');
   }
@@ -667,6 +672,7 @@ async function ccSyncRun(){
 }
 
 function ccSyncConflicts(){
+  if(window.CC_SECURE_MODE===true)return [];
   return Object.entries(ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{}));
 }
 function ccSyncRecoverResolutions(){
@@ -716,6 +722,7 @@ function ccSyncRecoverResolutions(){
   }
 }
 function ccSyncResolveConflict(id,choice){
+  if(window.CC_SECURE_MODE===true)throw new Error('A resolução de conflitos está pausada até a criptografia ponta a ponta ser integrada.');
   if(choice!=='local'&&choice!=='remote')throw new Error('Escolha de resolução inválida.');
   const conflicts=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{});
   const conflict=conflicts[id];
