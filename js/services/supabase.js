@@ -65,7 +65,7 @@ function ccTurnstileRemove(){
   CC_TURNSTILE_WIDGET=null;
 }
 
-let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
+let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[],cryptoKeyFingerprint:'',partnerCryptoFingerprint:'',cryptoKeyStatus:'',cryptoKeyBusy:false};
 
 function ccSupabase(){
   if(CC_SUPABASE_CLIENT)return CC_SUPABASE_CLIENT;
@@ -92,7 +92,7 @@ function ccSupabase(){
         ...CC_CLOUD_STATE,
         phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',
         slot:null,personRole:null,libidoShareEnabled:false,invite:null,requests:[],requestStatus:'',requestId:'',
-        devices:[],deviceName:'',syncResult:null,syncError:'',error:'',
+        devices:[],deviceName:'',syncResult:null,syncError:'',cryptoKeyFingerprint:'',partnerCryptoFingerprint:'',cryptoKeyStatus:'',cryptoKeyBusy:false,error:'',
         joinInput:CC_CLOUD_STATE.joinInput||''
       };
       // Sai do callback do Auth antes de renderizar e iniciar qualquer consulta.
@@ -180,7 +180,8 @@ async function ccConnectIdentity(){
       requests:[],
       requestStatus:'',
       requestId:'',
-      joinInput:CC_CLOUD_STATE.joinInput||''
+      joinInput:CC_CLOUD_STATE.joinInput||'',
+      cryptoKeyFingerprint:'',partnerCryptoFingerprint:'',cryptoKeyStatus:'',cryptoKeyBusy:false
     };
     if(membership)await ccLoadDeviceNames();
     return CC_CLOUD_STATE;
