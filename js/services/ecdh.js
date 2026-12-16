@@ -48,6 +48,13 @@
     return new Uint8Array(await cryptoApi().subtle.digest("SHA-256", encode(value)));
   }
 
+  async function getPublicKeyFingerprint(publicInput, userId) {
+    const id = requireId(userId, "Identificador da conta");
+    const key = publicJwk(publicInput);
+    const hash = await digest("central-de-casal:ecdh-fingerprint:v1:" + id + ":" + JSON.stringify(key));
+    return Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
   async function createIdentityKeyPair(userId, dataKey) {
     const id = requireId(userId, "Identificador da conta");
     const crypto = cryptoApi();
@@ -112,7 +119,7 @@
     );
   }
 
-  async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId) {
+  async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId, expectedPartnerFingerprint) {
     const ownId = requireId(ownUserId, "Identificador da própria conta");
     const partnerId = requireId(partnerUserId, "Identificador da outra conta");
     const spaceId = requireId(coupleId, "Identificador do casal");
@@ -120,6 +127,13 @@
 
     const ownPublic = publicJwk(ownPublicInput);
     const partnerPublic = publicJwk(partnerPublicInput);
+    if (typeof expectedPartnerFingerprint !== "string" || !/^[A-F0-9]{64}$/.test(expectedPartnerFingerprint)) {
+      throw new Error("Confirme a impressão digital da outra pessoa antes de derivar a chave compartilhada.");
+    }
+    const actualFingerprint = await getPublicKeyFingerprint(partnerPublic, partnerId);
+    if (actualFingerprint !== expectedPartnerFingerprint) {
+      throw new Error("A impressão digital da chave pública não confere. A troca foi bloqueada.");
+    }
     const publicById = [
       { id: ownId, key: ownPublic },
       { id: partnerId, key: partnerPublic }
@@ -164,6 +178,7 @@
     curve: CURVE,
     createIdentityKeyPair,
     unlockIdentityPrivateKey,
+    getPublicKeyFingerprint,
     deriveCoupleKey
   });
 }(typeof globalThis !== "undefined" ? globalThis : this));
