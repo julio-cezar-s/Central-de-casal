@@ -91,7 +91,7 @@ begin
     where conrelid='public.couple_member_public_keys'::regclass
       and contype='f'
       and pg_get_constraintdef(oid) like '%FOREIGN KEY (couple_id, user_id)%'
-      and pg_get_constraintdef(oid) like '%REFERENCES couple_members(couple_id, user_id)%'
+      and (pg_get_constraintdef(oid) like '%REFERENCES public.couple_members(couple_id, user_id)%' or pg_get_constraintdef(oid) like '%REFERENCES couple_members(couple_id, user_id)%')
       and pg_get_constraintdef(oid) like '%ON DELETE RESTRICT%'
   ) then
     raise exception 'FK composta para couple_members ausente ou incorreta';
