@@ -130,3 +130,7 @@ body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8
   opacity:1;
   cursor:default;
 }
+
+/* Botão aparentemente desabilitado que explica por que a versão remota não está disponível */
+.ghost[aria-disabled="true"]{opacity:.48;cursor:help}
+.ghost[aria-disabled="true"]:active{background:none}
