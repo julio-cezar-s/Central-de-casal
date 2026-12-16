@@ -16,7 +16,7 @@ return `<div class="hd"><div><h1>Intimidade</h1><p class="sub">Registrem os mome
 +(l.length?`<div class="box k"><div class="kv"><span>Último momento</span><b>${last<=0?'Hoje':last===1?'Ontem':'Há '+last+' dias'}</b></div><div class="kv"><span>Neste mês</span><b>${mes}</b></div><div class="kv"><span>Nota média</span><b>${avg}${rs.length?' ❤️':''}</b></div></div>`:'')
 +vLib7()+`<label for="xd">Dia</label><input type="date" id="xd" value="${ed}" max="${iso(t)}"><label>Que momento foi?</label><div class="chips">${INT.map(x=>`<button class="chip" aria-pressed="${iT===x[0]}" data-xt="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>`
 +(iT==='rel'?`<label>Proteção</label><div class="seg wrap">${SUBS.sex.map(s=>`<button aria-pressed="${iS===s}" data-xs="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:'')
-+`<label>Avaliação${iR?' · '+RTL[iR]:''}</label><div class="seg">${[1,2,3,4,5].map(n=>`<button aria-pressed="${iR===n}" data-xr="${n}">${n<=iR?'❤️':'🤍'}</button>`).join('')}</div><label>Como foi?</label><div class="chips">${ITG.map(x=>`<button class="chip" aria-pressed="${iTg.includes(x)}" data-xg="${x}">${x}</button>`).join('')}</div><label>Quem começou?</label><div class="seg wrap">${who.map(x=>`<button aria-pressed="${iW===x}" data-xw="${esc(x)}">${esc(x)}</button>`).join('')}</div><label for="xn">Descrição</label><textarea id="xn" rows="3" placeholder="Como foi, o que mais gostaram...">${esc(iN)}</textarea><label for="xi">Ideias para a próxima vez</label><textarea id="xi" rows="2" placeholder="Opcional">${esc(iI)}</textarea><button class="cta" id="xsave">Salvar momento 💞</button><h2 style="margin-top:22px">Momentos registrados</h2>`
++`<label>Avaliação${iR?' · '+RTL[iR]:''}</label><div class="seg">${[1,2,3,4,5].map(n=>`<button class="${iRPop===n?'heart-pop':''}" aria-pressed="${iR===n}" data-xr="${n}">${n<=iR?'❤️':'🤍'}</button>`).join('')}</div><label>Como foi?</label><div class="chips">${ITG.map(x=>`<button class="chip" aria-pressed="${iTg.includes(x)}" data-xg="${x}">${x}</button>`).join('')}</div><label>Quem começou?</label><div class="seg wrap">${who.map(x=>`<button aria-pressed="${iW===x}" data-xw="${esc(x)}">${esc(x)}</button>`).join('')}</div><label for="xn">Descrição</label><textarea id="xn" rows="3" placeholder="Como foi, o que mais gostaram...">${esc(iN)}</textarea><label for="xi">Ideias para a próxima vez</label><textarea id="xi" rows="2" placeholder="Opcional">${esc(iI)}</textarea><button class="cta" id="xsave">Salvar momento 💞</button><h2 style="margin-top:22px">Momentos registrados</h2>`
 +(l.length?l.map(x=>{const T=INT.find(y=>y[0]===x.t)||['','','Momento'],inf=[x.t==='rel'&&x.sub?x.sub:'',x.who?'Começou: '+x.who:'',...(x.tags||[])].filter(Boolean).map(esc).join(' · ');return `<div class="al"><b>${T[1]} ${T[2]}</b> · ${fd(x.date)}${x.r?`<br>${hr(x.r)} <small>${RTL[x.r]}</small>`:''}${inf?`<br><small>${inf}</small>`:''}${x.note?`<p style="margin:6px 0 0">“${esc(x.note)}”</p>`:''}${x.idea?`<div class="tip">💡 Próxima vez: ${esc(x.idea)}</div>`:''}<p style="margin:8px 0 0"><button class="ghost" data-xx="${x.id}">Excluir</button></p></div>`}).join(''):`<div class="empty">Nenhum momento registrado ainda.</div>`)+vPin()}
 
 function vLib7(){const days=[...Array(7)].map((_,i)=>iso(addD(today(),-6+i))),row=(r,lab)=>`<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><span class="mini" style="width:64px">${esc(lab)}</span>${days.map(d=>{const v=(S.lib[d]||{})[r];return `<span style="flex:1;text-align:center;font-size:18px;opacity:${v?1:.25}" title="${fd(d)}">${v?LIB[v-1][0]:'·'}</span>`}).join('')}</div>`;
@@ -24,13 +24,13 @@ return `<h2 style="margin-top:22px">Libido nos últimos 7 dias</h2><div class="b
 
 
 // Estado temporário do formulário de intimidade.
-let iD='',iT='',iS='',iR=0,iTg=[],iW='',iN='',iI='';
+let iD='',iT='',iS='',iR=0,iRPop=0,iTg=[],iW='',iN='',iI='';
 
 function bindIntimacy(){
 const q=s=>document.querySelector(s);
 document.querySelectorAll('[data-xt]').forEach(b=>b.onclick=()=>{iT=iT===b.dataset.xt?'':b.dataset.xt;iS='';render()});
 document.querySelectorAll('[data-xs]').forEach(b=>b.onclick=()=>{iS=b.dataset.xs;render()});
-document.querySelectorAll('[data-xr]').forEach(b=>b.onclick=()=>{iR=iR===+b.dataset.xr?0:+b.dataset.xr;render()});
+document.querySelectorAll('[data-xr]').forEach(b=>b.onclick=()=>{iR=iR===+b.dataset.xr?0:+b.dataset.xr;iRPop=+b.dataset.xr;render();setTimeout(()=>{const active=document.querySelector('.heart-pop');if(active)active.classList.remove('heart-pop');iRPop=0},460)});
 document.querySelectorAll('[data-xw]').forEach(b=>b.onclick=()=>{iW=iW===b.dataset.xw?'':b.dataset.xw;render()});
 document.querySelectorAll('[data-xg]').forEach(b=>b.onclick=()=>{const v=b.dataset.xg;iTg=iTg.includes(v)?iTg.filter(x=>x!==v):[...iTg,v];render()});
 if(q('#xd'))q('#xd').onchange=e=>{iD=e.target.value};
