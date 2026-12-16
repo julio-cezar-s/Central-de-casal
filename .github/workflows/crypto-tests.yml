@@ -11,6 +11,7 @@ on:
       - "js/services/ecdh.js"
       - "js/services/secure-storage.js"
       - "js/services/secure-records.js"
+      - "js/services/secure-epoch-vault.js"
       - "js/services/secure-vault.js"
       - "js/services/secure-bootstrap.js"
       - "js/services/storage.js"
@@ -22,6 +23,7 @@ on:
       - "tests/key-vault.test.cjs"
       - "tests/ecdh.test.cjs"
       - "tests/secure-records.test.cjs"
+      - "tests/secure-epoch-vault.test.cjs"
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
@@ -64,10 +66,11 @@ jobs:
           node --check js/services/shared-crypto.js
           node --check js/services/ecdh.js
           node --check js/services/secure-storage.js
+          node --check js/services/secure-epoch-vault.js
           node --check js/services/secure-vault.js
           node --check js/services/secure-bootstrap.js
           node --check js/services/storage.js
           node --check js/services/sync.js
           node --check js/script.js
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-records.test.cjs tests/shared-crypto.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/shared-crypto.test.cjs
