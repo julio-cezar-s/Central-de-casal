@@ -142,6 +142,45 @@ if(q('#cc-leave-couple'))q('#cc-leave-couple').onclick=()=>{
   if(!confirm(message))return;
   return ccRun(ccLeaveCouple(),'Aparelho desvinculado. Você já pode entrar em outra sala ou criar um novo espaço.');
 };
+const ccRegisterCrypto=q('#cc-register-crypto-key');
+if(ccRegisterCrypto)ccRegisterCrypto.onclick=async()=>{
+  if(CC_CLOUD_STATE.cryptoKeyBusy)return;
+  const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:true,cryptoKeyStatus:'Cadastrando somente a chave pública…'};
+  render();
+  try{
+    const registered=await CCSecureIdentity.registerCurrentDevice(ccSupabase(),coupleId,userId);
+    let partnerFingerprint='',partnerStatus='A outra pessoa ainda não cadastrou a chave pública.';
+    try{
+      const partner=await CCSecureIdentity.getPartnerPublicKey(ccSupabase(),coupleId,userId);
+      partnerFingerprint=partner.fingerprint;
+      partnerStatus='Chave pública da outra pessoa recebida. Compare a impressão digital por um canal independente antes de qualquer troca de chave.';
+    }catch(error){partnerStatus=error&&error.message?error.message:partnerStatus;}
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:false,cryptoKeyFingerprint:registered.fingerprint,partnerCryptoFingerprint:partnerFingerprint,cryptoKeyStatus:partnerStatus};
+    render();
+    toast(registered.alreadyRegistered?'A chave pública deste aparelho já estava cadastrada.':'Chave pública cadastrada. A chave privada permaneceu protegida neste aparelho.');
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:false,cryptoKeyStatus:error&&error.message?error.message:'Não foi possível cadastrar a chave pública.'};
+    render();
+    toast(CC_CLOUD_STATE.cryptoKeyStatus);
+  }
+};
+const ccRefreshPartner=q('#cc-refresh-partner-crypto');
+if(ccRefreshPartner)ccRefreshPartner.onclick=async()=>{
+  if(CC_CLOUD_STATE.cryptoKeyBusy)return;
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:true,cryptoKeyStatus:'Consultando a chave pública da outra pessoa…'};
+  render();
+  try{
+    const partner=await CCSecureIdentity.getPartnerPublicKey(ccSupabase(),CC_CLOUD_STATE.coupleId,CC_CLOUD_STATE.userId);
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:false,partnerCryptoFingerprint:partner.fingerprint,cryptoKeyStatus:'Chave pública recebida. Compare a impressão digital por um canal independente.'};
+    render();
+    toast('Impressão digital atualizada.');
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cryptoKeyBusy:false,cryptoKeyStatus:error&&error.message?error.message:'A outra pessoa ainda não cadastrou a chave pública.'};
+    render();
+    toast(CC_CLOUD_STATE.cryptoKeyStatus);
+  }
+};
 const ccCopyFeedbackTimers=new Map();
 const ccCopyWithFeedback=async(button,value,originalLabel,errorMessage)=>{
   if(!button||button.disabled)return;
@@ -166,6 +205,12 @@ const ccCopyWithFeedback=async(button,value,originalLabel,errorMessage)=>{
     button.classList.remove('copy-success');
     toast(errorMessage);
   }
+};
+if(q('#cc-copy-own-crypto-fingerprint'))q('#cc-copy-own-crypto-fingerprint').onclick=()=>{
+  ccCopyWithFeedback(q('#cc-copy-own-crypto-fingerprint'),CC_CLOUD_STATE.cryptoKeyFingerprint||'','Copiar minha impressão digital','Não foi possível copiar a impressão digital.');
+};
+if(q('#cc-copy-partner-crypto-fingerprint'))q('#cc-copy-partner-crypto-fingerprint').onclick=()=>{
+  ccCopyWithFeedback(q('#cc-copy-partner-crypto-fingerprint'),CC_CLOUD_STATE.partnerCryptoFingerprint||'','Copiar impressão digital recebida','Não foi possível copiar a impressão digital.');
 };
 if(q('#cc-copy-code'))q('#cc-copy-code').onclick=()=>{
   ccCopyWithFeedback(q('#cc-copy-code'),CC_CLOUD_STATE.invite?.code||'','Copiar código','Não foi possível copiar automaticamente. Selecione e copie o código.');
