@@ -643,9 +643,18 @@ async function ccSyncRun(){
     ccSyncAssertCurrentLink(active.userId,active.coupleId);
     const pulled=await ccSyncPull();
     ccSyncAssertCurrentLink(active.userId,active.coupleId);
+    // Não substitui o DOM enquanto a pessoa estiver digitando em um campo.
+    // A aplicação dos dados remotos fica para a próxima tentativa após o foco sair.
+    if(ccSyncHasActiveEditor()){
+      CC_SYNC_RENDER_PENDING=true;
+      return {initialPull,reconciled,pushed,pulled,applied:{deferred:true},pending:ccSyncQueueStatus().pending};
+    }
+    const beforeApply=JSON.stringify(S);
     const applied=ccSyncApplyRemote(S);
-    if(typeof render==='function')render();
-    return {initialPull,reconciled,pushed,pulled,applied,pending:ccSyncQueueStatus().pending};
+    const stateChanged=JSON.stringify(S)!==beforeApply;
+    CC_SYNC_RENDER_PENDING=false;
+    if(stateChanged&&typeof render==='function')render();
+    return {initialPull,reconciled,pushed,pulled,applied,stateChanged,pending:ccSyncQueueStatus().pending};
   }finally{CC_SYNC_RUNNING=false}
 }
 
@@ -715,7 +724,11 @@ function ccSyncResolveConflict(id,choice){
   return {choice,remaining:Object.keys(remaining).length};
 }
 
-let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_RETRY_ONLINE=false;
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_RETRY_ONLINE=false,CC_SYNC_RENDER_PENDING=false;
+function ccSyncHasActiveEditor(){
+  const active=document.activeElement,root=document.getElementById('app');
+  return !!(active&&root&&root.contains(active)&&active.matches('input,textarea,select,[contenteditable="true"]'));
+}
 function ccSyncEnsurePolling(){
   const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
@@ -737,7 +750,7 @@ function ccSyncEnsurePolling(){
       if(!stillSameLink())return;
       if(result&&!result.skipped){
         CC_CLOUD_STATE={...CC_CLOUD_STATE,syncResult:result,syncError:''};
-        if(typeof render==='function'&&tab==='cfg')render();
+        if(typeof render==='function'&&tab==='cfg'&&!ccSyncHasActiveEditor())render();
       }
     }catch(error){
       if(!stillSameLink())return;
