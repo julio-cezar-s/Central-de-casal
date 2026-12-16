@@ -1,4 +1,4 @@
-name: Crypto engine tests
+name: Crypto and key exchange tests
 
 on:
   push:
