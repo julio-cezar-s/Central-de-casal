@@ -134,3 +134,6 @@ body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8
 /* Botão aparentemente desabilitado que explica por que a versão remota não está disponível */
 .ghost[aria-disabled="true"]{opacity:.48;cursor:help}
 .ghost[aria-disabled="true"]:active{background:none}
+
+/* Convite indisponível quando o segundo aparelho já ocupa a vaga. */
+.cta:disabled{opacity:.45;filter:grayscale(1);cursor:not-allowed;box-shadow:none;transform:none}
