@@ -1,4 +1,5 @@
 name: Crypto epoch lifecycle model tests
+# Trigger lifecycle validation when its model or workflow changes.
 
 on:
   push:
