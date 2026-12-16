@@ -276,8 +276,9 @@ function ccQuizConfirmDelete(){
       if(!dragging||event.pointerId!==pointerId)return;
       const rect=track.getBoundingClientRect();
       const knob=thumb.getBoundingClientRect().width;
-      const available=Math.max(1,rect.width-knob);
-      update(((event.clientX-rect.left-knob/2)/available)*100);
+      const start=rect.left+track.clientLeft+5+knob/2;
+      const available=Math.max(1,track.clientWidth-knob-10);
+      update(((event.clientX-start)/available)*100);
     });
     const release=event=>{
       if(!dragging||event.pointerId!==pointerId)return;
