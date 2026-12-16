@@ -41,3 +41,4 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d epoch_model_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-lifecycle-model.sql
+          psql -h 127.0.0.1 -U postgres -d epoch_model_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-production-flow-model.sql
