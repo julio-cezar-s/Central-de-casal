@@ -100,6 +100,7 @@ async function ccQuizCleanupSave(){
   const enabled=!!document.getElementById('cc-quiz-cleanup-enabled')?.checked;
   const interval=document.getElementById('cc-quiz-cleanup-interval')?.value||'day';
   if(!['hour','day','month'].includes(interval))return toast('Escolha uma frequência válida.');
+  if(enabled===ccQuizCleanupState.enabled&&interval===ccQuizCleanupState.interval_unit){toast('A configuração já está atualizada.');return;}
   if(enabled&&(!ccQuizCleanupState.enabled||interval!==ccQuizCleanupState.interval_unit)){
     if(!await ccQuizCleanupConfirm())return;
   }
