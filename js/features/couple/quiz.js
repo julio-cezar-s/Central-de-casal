@@ -210,10 +210,33 @@ function vQuizDetail(){
     ${answer?`<button class="ghost" id="quiz-share" style="width:100%;margin-top:8px">${quiz.answers_shared_at?'Tornar minhas respostas privadas novamente':'Compartilhar respostas com quem criou o quiz'}</button>`:''}
     ${quiz.answers_shared_at?'<p class="mini">Suas respostas estão compartilhadas. Você pode torná-las privadas novamente a qualquer momento.</p>':''}`;
 }
+function ccQuizConfirmDelete(){
+  return new Promise(resolve=>{
+    const overlay=document.createElement('div');
+    overlay.className='quiz-confirm-overlay';
+    overlay.innerHTML=`<section class="quiz-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="quiz-confirm-title" aria-describedby="quiz-confirm-description">
+      <div class="quiz-confirm-icon" aria-hidden="true">🗑️</div>
+      <h2 id="quiz-confirm-title">Excluir este quiz?</h2>
+      <p id="quiz-confirm-description">As respostas vinculadas também serão apagadas. Essa ação não pode ser desfeita.</p>
+      <div class="quiz-confirm-actions">
+        <button type="button" class="ghost" data-quiz-cancel>Cancelar</button>
+        <button type="button" class="quiz-confirm-delete" data-quiz-confirm>Excluir quiz</button>
+      </div>
+    </section>`;
+    const finish=value=>{document.removeEventListener('keydown',onKey);overlay.remove();resolve(value)};
+    const onKey=event=>{if(event.key==='Escape')finish(false)};
+    overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false)});
+    overlay.querySelector('[data-quiz-cancel]').addEventListener('click',()=>finish(false));
+    overlay.querySelector('[data-quiz-confirm]').addEventListener('click',()=>finish(true));
+    document.addEventListener('keydown',onKey);
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-quiz-cancel]').focus();
+  });
+}
 async function ccQuizDelete(quizId){
   const quiz=ccQuizRows.find(item=>item.id===quizId);
   if(!quiz||quiz.created_by!==CC_CLOUD_STATE.userId)throw new Error('Você só pode excluir os quizzes que criou.');
-  if(!confirm('Excluir este quiz? As respostas vinculadas também serão apagadas. Essa ação não pode ser desfeita.'))return;
+  if(!await ccQuizConfirmDelete())return;
   const client=ccSupabase();
   const {error}=await client.from('couple_quizzes').delete().eq('id',quizId).eq('created_by',CC_CLOUD_STATE.userId);
   if(error)throw error;
