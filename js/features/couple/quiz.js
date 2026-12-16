@@ -2,6 +2,7 @@
 let ccQuizRows=[],ccQuizAnswerRows=[],ccQuizCouple='',ccQuizLoadedCouple='',ccQuizLoading=false;
 let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false,ccQuizReloadPending=false,ccQuizReloadRenderPending=false,ccQuizLastTab='';
 let ccQuizView='list',ccQuizOpenId='',ccQuizTitleDraft='',ccQuizQuestionsDraft='',ccQuizAnswerDraft={};
+let ccQuizSaveFeedbackTimer=null;
 
 function ccQuizIsLinked(){
   return !!(CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.userId&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role);
@@ -330,7 +331,41 @@ function bindQuiz(){
   document.querySelectorAll('[data-quiz-open]').forEach(button=>button.onclick=()=>ccQuizOpen(button.dataset.quizOpen));
   document.querySelectorAll('[data-quiz-delete]').forEach(button=>button.onclick=async()=>{try{button.disabled=true;await ccQuizDelete(button.dataset.quizDelete)}catch(error){toast(error.message||'Não foi possível excluir o quiz.');button.disabled=false}});
   document.querySelectorAll('[data-quiz-answer]').forEach(field=>field.oninput=e=>{ccQuizAnswerDraft[field.dataset.quizAnswer]=e.target.value});
-  if(q('#quiz-answer-save'))q('#quiz-answer-save').onclick=async()=>{try{q('#quiz-answer-save').disabled=true;await ccQuizSaveAnswers()}catch(error){toast(error.message||'Não foi possível salvar as respostas.');if(q('#quiz-answer-save'))q('#quiz-answer-save').disabled=false}};
+  if(q('#quiz-answer-save'))q('#quiz-answer-save').onclick=async()=>{
+    const button=q('#quiz-answer-save');
+    if(!button||button.disabled)return;
+    button.disabled=true;
+    button.classList.add('quiz-save-loading');
+    button.textContent='Salvando...';
+    button.setAttribute('aria-live','polite');
+    try{
+      await ccQuizSaveAnswers();
+      const successButton=q('#quiz-answer-save');
+      if(!successButton)return;
+      successButton.disabled=true;
+      successButton.classList.remove('quiz-save-loading');
+      successButton.classList.add('quiz-save-success');
+      successButton.textContent='✓ Respostas salvas!';
+      if(ccQuizSaveFeedbackTimer)clearTimeout(ccQuizSaveFeedbackTimer);
+      ccQuizSaveFeedbackTimer=setTimeout(()=>{
+        const current=q('#quiz-answer-save');
+        if(current){
+          current.textContent='Salvar minhas respostas';
+          current.classList.remove('quiz-save-success','quiz-save-loading');
+          current.disabled=false;
+        }
+        ccQuizSaveFeedbackTimer=null;
+      },1400);
+    }catch(error){
+      const current=q('#quiz-answer-save');
+      if(current){
+        current.disabled=false;
+        current.classList.remove('quiz-save-loading','quiz-save-success');
+        current.textContent='Salvar minhas respostas';
+      }
+      toast(error.message||'Não foi possível salvar as respostas.');
+    }
+  };
   if(q('#quiz-share'))q('#quiz-share').onclick=async()=>{try{await ccQuizToggleShare()}catch(error){toast(error.message||'Não foi possível alterar o compartilhamento.')}};
   if(q('#quiz-retry'))q('#quiz-retry').onclick=()=>ccQuizLoad(true);
 }
