@@ -4,6 +4,7 @@ const { webcrypto } = require("node:crypto");
 
 globalThis.crypto = webcrypto;
 globalThis.CryptoKey = webcrypto.CryptoKey;
+globalThis.CryptoKey = webcrypto.CryptoKey;
 
 require("../js/services/crypto.js");
 require("../js/services/secure-records.js");
