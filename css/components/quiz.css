@@ -35,3 +35,12 @@
 #quiz-answer-save.quiz-save-success{background:#187a49;border-color:#187a49;color:#fff;opacity:1;cursor:default;transition:background .18s ease,border-color .18s ease,color .18s ease}
 @keyframes quizSaveSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#quiz-answer-save.quiz-save-loading::before{animation:none;border-right-color:currentColor}}
+
+/* Tremida curta quando a validação ou o salvamento das respostas falha */
+#quiz-answer-save.quiz-save-error{animation:quizSaveShake .38s ease-in-out}
+@keyframes quizSaveShake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-5px)}
+  40%,80%{transform:translateX(5px)}
+}
+@media(prefers-reduced-motion:reduce){#quiz-answer-save.quiz-save-error{animation:none}}
