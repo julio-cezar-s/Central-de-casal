@@ -20,6 +20,8 @@ on:
       - "js/services/storage.js"
       - "js/services/sync.js"
       - "js/script.js"
+      - "js/services/supabase.js"
+      - "js/features/couple/couple-connection.js"
       - "index.html"
       - "css/base/foundation.css"
       - "tests/crypto.test.cjs"
@@ -88,6 +90,8 @@ jobs:
           node --check js/services/secure-bootstrap.js
           node --check js/services/storage.js
           node --check js/services/sync.js
+          node --check js/services/supabase.js
+          node --check js/features/couple/couple-connection.js
           node --check js/script.js
       - name: Run isolated crypto tests
         run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-identity.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/secure-quiz-answers.test.cjs tests/secure-vault-bootstrap.test.cjs tests/shared-crypto.test.cjs
