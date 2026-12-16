@@ -1,0 +1,59 @@
+name: Crypto key storage security tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/security/crypto-key-storage-draft.sql'
+      - 'tests/security/**'
+      - '.github/workflows/crypto-key-storage-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/security/crypto-key-storage-draft.sql'
+      - 'tests/security/**'
+      - '.github/workflows/crypto-key-storage-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  rls-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crypto_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crypto_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Prepare isolated Supabase-like roles and membership schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_test -v ON_ERROR_STOP=1 -f tests/security/crypto-key-rls-bootstrap.sql
+      - name: Apply proposed schema draft in disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_test -v ON_ERROR_STOP=1 -f docs/security/crypto-key-storage-draft.sql
+      - name: Verify grants, RLS policies and foreign key
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_test -v ON_ERROR_STOP=1 -f tests/security/crypto-key-rls-catalog.sql
+      - name: Verify isolation with two members and an outsider
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_test -v ON_ERROR_STOP=1 -f tests/security/crypto-key-rls-behavior.sql
