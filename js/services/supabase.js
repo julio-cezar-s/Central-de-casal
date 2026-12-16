@@ -269,6 +269,7 @@ async function ccCheckInviteRequest(){
 async function ccRefreshInviteRequests(){
   const result=await ccInviteAction('list_requests');
   CC_CLOUD_STATE={...CC_CLOUD_STATE,requests:Array.isArray(result.requests)?result.requests:[],error:''};
+  await ccLoadDeviceNames();
   return CC_CLOUD_STATE.requests;
 }
 
