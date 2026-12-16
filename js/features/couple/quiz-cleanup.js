@@ -15,7 +15,7 @@ function ccQuizCleanupFormatDate(value){
   return Number.isNaN(date.getTime())?'':date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 }
 function ccQuizCleanupIntervalLabel(value){
-  return ({hour:'a cada hora',day:'a cada dia',month:'a cada mês'})[value]||'a cada dia';
+  return ({hour:'a cada hora',day:'a cada dia',week:'a cada semana',month:'a cada mês'})[value]||'a cada dia';
 }
 async function ccQuizCleanupLoad(force){
   if(!ccQuizCleanupLinked())return;
@@ -31,7 +31,7 @@ async function ccQuizCleanupLoad(force){
     ccQuizCleanupState={
       ...ccQuizCleanupState,loaded:true,loadedFor:key,
       enabled:!!(row&&row.enabled),
-      interval_unit:row&&['hour','day','month'].includes(row.interval_unit)?row.interval_unit:'day',
+      interval_unit:row&&['hour','day','week','month'].includes(row.interval_unit)?row.interval_unit:'day',
       next_run_at:row&&row.next_run_at||null,
       last_run_at:row&&row.last_run_at||null,
       error:''
@@ -55,6 +55,7 @@ function vQuizCleanup(){
     <select id="cc-quiz-cleanup-interval" style="width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)">
       <option value="hour" ${s.interval_unit==='hour'?'selected':''}>A cada hora</option>
       <option value="day" ${s.interval_unit==='day'?'selected':''}>A cada dia</option>
+      <option value="week" ${s.interval_unit==='week'?'selected':''}>A cada semana</option>
       <option value="month" ${s.interval_unit==='month'?'selected':''}>A cada mês</option>
     </select>
     <label style="display:flex;align-items:center;gap:10px;margin-top:16px">
@@ -99,7 +100,7 @@ async function ccQuizCleanupSave(){
   if(!ccQuizCleanupLinked())return toast('Conecte este aparelho ao espaço do casal primeiro.');
   const enabled=!!document.getElementById('cc-quiz-cleanup-enabled')?.checked;
   const interval=document.getElementById('cc-quiz-cleanup-interval')?.value||'day';
-  if(!['hour','day','month'].includes(interval))return toast('Escolha uma frequência válida.');
+  if(!['hour','day','week','month'].includes(interval))return toast('Escolha uma frequência válida.');
   if(enabled===ccQuizCleanupState.enabled&&interval===ccQuizCleanupState.interval_unit){toast('A configuração já está atualizada.');return;}
   if(enabled&&(!ccQuizCleanupState.enabled||interval!==ccQuizCleanupState.interval_unit)){
     if(!await ccQuizCleanupConfirm())return;
