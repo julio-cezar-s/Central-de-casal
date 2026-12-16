@@ -55,4 +55,4 @@ bindIntimacy();
 bindDiscreetMode();
 bindSettingsPreferences();
 }
-['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;
+['mnu','dsc','dlg'].forEach(ensureDomContainer);registerDiagnosticListeners(showErr);window.addEventListener('cc-secure-storage-error',event=>{const detail=event&&event.detail||{};showErr(detail.message||'Falha ao salvar os dados protegidos. Não feche esta tela até resolver o problema.')});hidden=!!(S.dis.auto&&S.role&&S.setup);render();ccRestoreIdentity().then(()=>render()).catch(()=>render());setTimeout(checkRem,300);setInterval(checkRem,60000);bindAppLifecycle(()=>{if(document.hidden&&S.dis.auto&&S.role&&!hidden){hidden=true;askPin=false;render()}if(document.hidden&&intOk){intOk=false;render()}},()=>{if(menuOpen){menuOpen=false;render()}});;;
