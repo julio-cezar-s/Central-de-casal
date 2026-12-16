@@ -320,6 +320,7 @@ function ccCloudPanel(){
   const syncImport=typeof ccSyncImportStatus==='function'?ccSyncImportStatus():{approved:false,available:0,pending:0};
   const requests=Array.isArray(s.requests)?s.requests:[];
   const inviteIsActive=!!(s.invite&&new Date(s.invite.expires_at).getTime()>Date.now());
+  const secondDeviceConnected=Array.isArray(s.devices)&&s.devices.some(device=>Number(device.slot)===2);
   let status='Ainda não conectado neste aparelho.';
   if(s.phase==='connecting')status='Conectando identidade…';
   else if(s.phase==='creating')status='Criando o espaço compartilhado…';
@@ -355,7 +356,7 @@ function ccCloudPanel(){
         <input id="cc-invite-link" readonly value="${esc(inviteUrl)}">
         <button class="ghost" id="cc-copy-link" style="width:100%;margin-top:6px">Copiar link</button>
         <button class="ghost" id="cc-cancel-invite" style="width:100%;margin-top:8px">Cancelar convite</button>`
-        :` ${s.invite?`<p class="mini">O convite anterior expirou. Gere um novo para continuar.</p>`:''}<button class="cta" id="cc-create-invite" style="width:100%">Gerar convite temporário</button>`}
+        :` ${s.invite?`<p class="mini">O convite anterior expirou. Gere um novo para continuar.</p>`:''}<button class="cta" id="cc-create-invite" style="width:100%" ${secondDeviceConnected?'disabled aria-disabled="true" title="O outro aparelho já está conectado a este espaço."':''}>${secondDeviceConnected?'Outro aparelho já conectado':'Gerar convite temporário'}</button>`}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">
         <h3 style="margin:0">Pedidos de entrada</h3>
         <button class="ghost" id="cc-refresh-requests">Atualizar</button>
