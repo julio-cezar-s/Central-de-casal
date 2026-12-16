@@ -18,6 +18,8 @@ S.fired=Object.fromEntries(Object.entries(S.fired).filter(([key,value])=>typeof 
 if(S.pin&&!(typeof S.pin==='object'&&!Array.isArray(S.pin)&&typeof S.pin.s==='string'&&S.pin.s.length>0&&typeof S.pin.h==='string'&&S.pin.h.length>0))S.pin=null;
 if(!['ela','ele','eu'].includes(S.role))S.role=null;
 if(S.adult!==undefined)S.adult=!!S.adult;
+const birthDate=S.birthDate;
+if(typeof birthDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)||(()=>{const p=birthDate.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);return d.getFullYear()!==p[0]||d.getMonth()!==p[1]-1||d.getDate()!==p[2]||birthDate>iso(today())})())S.birthDate='';
 if(S.setup!==undefined)S.setup=!!S.setup;
 if(S.auto!==undefined)S.auto=!!S.auto;
 
