@@ -129,7 +129,7 @@
     }
     const rawKey = new Uint8Array(rawKeyRecord.rawKey);
     try {
-      const context = "central-de-casal:quiz-answer-share:v1:" +
+      const context = "cc:qas:v1:" +
         uuid(coupleId, "Casal") + ":" + uuid(quizId, "Quiz") + ":" +
         uuid(responderId, "Respondente") + ":" + uuid(creatorId, "Criador") + ":" + keyId;
       const payload = await root.CCCrypto.encryptText(
@@ -160,7 +160,7 @@
         sharedKeyEnvelope.recipient_id !== uuid(creatorId, "Criador")) {
       throw new Error("A chave compartilhada não corresponde ao respondente ou criador deste quiz.");
     }
-    const context = "central-de-casal:quiz-answer-share:v1:" +
+    const context = "cc:qas:v1:" +
       uuid(coupleId, "Casal") + ":" + uuid(quizId, "Quiz") + ":" +
       uuid(responderId, "Respondente") + ":" + uuid(creatorId, "Criador") + ":" + keyId;
     const plaintextKey = await root.CCCrypto.decryptText(wrappingKey, sharedKeyEnvelope.payload, context);
