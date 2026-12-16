@@ -28,3 +28,10 @@
 .quiz-confirm-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @keyframes quizConfirmIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.quiz-confirm-dialog{animation:none}}
+
+/* Estados visuais do salvamento das respostas */
+#quiz-answer-save.quiz-save-loading{display:flex;align-items:center;justify-content:center;gap:9px;opacity:.9;cursor:wait}
+#quiz-answer-save.quiz-save-loading::before{content:"";width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:quizSaveSpin .7s linear infinite}
+#quiz-answer-save.quiz-save-success{background:#187a49;border-color:#187a49;color:#fff;opacity:1;cursor:default;transition:background .18s ease,border-color .18s ease,color .18s ease}
+@keyframes quizSaveSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#quiz-answer-save.quiz-save-loading::before{animation:none;border-right-color:currentColor}}
