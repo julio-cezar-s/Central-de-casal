@@ -2,6 +2,8 @@
   "use strict";
 
   const VAULT_STORAGE_KEY = "cc-master-vault-v1";
+  let pendingCreation = null;
+
   const LEGACY_KEYS = [
     "ciclo-v1",
     "ciclo-v1-backup",
@@ -61,13 +63,25 @@
   async function create(masterPassword) {
     dependencies();
     if (readVault()) throw new Error("Este aparelho já possui um cofre. Desbloqueie-o ou use a recuperação.");
-    const created = await root.CCKeyVault.createVault(masterPassword);
-    writeVault(created.vault);
-    await root.CCSecureStorage.unlock(created.dataKey);
-    return {
-      recoveryCode: created.recoveryCode,
-      migrated: await migrate()
-    };
+    if (pendingCreation) throw new Error("Já existe uma criação de cofre aguardando confirmação.");
+    pendingCreation = await root.CCKeyVault.createVault(masterPassword);
+    return { recoveryCode: pendingCreation.recoveryCode, readyForConfirmation: true };
+  }
+
+  async function activatePreparedCreation() {
+    dependencies();
+    if (!pendingCreation) throw new Error("A criação do cofre expirou. Recarregue a página e tente novamente.");
+    const prepared = pendingCreation;
+    writeVault(prepared.vault);
+    try {
+      await root.CCSecureStorage.unlock(prepared.dataKey);
+      const migrated = await migrate();
+      pendingCreation = null;
+      return { unlocked: true, migrated };
+    } catch (error) {
+      lock();
+      throw error;
+    }
   }
 
   async function unlock(masterPassword) {
@@ -133,6 +147,7 @@
     hasVault: () => !!readVault(),
     isUnlocked: () => !!(root.CCSecureStorage && root.CCSecureStorage.isUnlocked()),
     create,
+    activatePreparedCreation,
     unlock,
     recover,
     migrate,
