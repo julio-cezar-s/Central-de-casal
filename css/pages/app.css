@@ -118,3 +118,15 @@ body.m .cal .p.p-pred,.cal .p.p-pred{background:color-mix(in srgb,#d93a4b 22%,va
 /* Janela fértil futura estimada em tom suave; dias passados mantêm a cor original */
 body.m .cal .f.f-pred,.cal .f.f-pred{background:color-mix(in srgb,#2a8f61 9%,var(--bg));color:color-mix(in srgb,#2a8f61 58%,var(--ink));border:1px dashed color-mix(in srgb,#2a8f61 35%,var(--bg));font-weight:600}
 body.m .leg i.fertile-pred,.leg i.fertile-pred{background:color-mix(in srgb,#2a8f61 9%,var(--bg));border:1px dashed color-mix(in srgb,#2a8f61 35%,var(--bg))}
+
+/* Confirmação visual temporária ao copiar código ou link de convite */
+.ghost.copy-success{
+  background:#187a49;
+  border-color:#187a49;
+  color:#fff;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+.ghost.copy-success:disabled{
+  opacity:1;
+  cursor:default;
+}
