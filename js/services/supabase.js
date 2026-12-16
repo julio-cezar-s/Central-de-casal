@@ -226,7 +226,7 @@ async function ccRestoreIdentity(){
       CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,joinInput,error:'',devices:[],deviceName:''};
       return CC_CLOUD_STATE;
     }
-    const user=session.user;
+    let user=session.user;
     let googleLinkNotice='';
     let expectedGoogleLinkUser='';
     try{expectedGoogleLinkUser=sessionStorage.getItem('cc-google-link-user-v1')||''}catch(storageError){}
@@ -240,6 +240,7 @@ async function ccRestoreIdentity(){
       if(!verifiedUser||verifiedUser.id!==expectedGoogleLinkUser){
         throw new Error('Não foi possível confirmar a identidade original após o retorno do Google. A sessão foi preservada.');
       }
+      user=verifiedUser;
       const identities=Array.isArray(verifiedUser.identities)?verifiedUser.identities:[];
       if(identities.some(identity=>identity.provider==='google')){
         try{sessionStorage.removeItem('cc-google-link-user-v1')}catch(storageError){}
