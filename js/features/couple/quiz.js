@@ -246,7 +246,10 @@ function ccQuizConfirmDelete(){
     };
     const update=value=>{
       progress=Math.max(0,Math.min(100,value));
-      track.style.setProperty('--slide-progress',progress+'%');
+      const travel=Math.max(0,track.clientWidth-thumb.offsetWidth-10);
+      const distance=travel*progress/100;
+      thumb.style.left=(5+distance)+'px';
+      fill.style.width=distance+'px';
       thumb.setAttribute('aria-valuenow',String(Math.round(progress)));
       thumb.setAttribute('aria-valuetext',progress>=100?'Pronto para confirmar':'Arraste até o final');
       if(progress>=100){label.textContent='Solte para excluir';hint.textContent='A exclusão será executada ao soltar';}
@@ -258,6 +261,7 @@ function ccQuizConfirmDelete(){
     };
     const onKey=event=>{
       if(event.key==='Escape'){finish(false);return;}
+      if(event.target!==thumb)return;
       if(['ArrowRight','ArrowUp'].includes(event.key)){event.preventDefault();update(progress+10)}
       else if(['ArrowLeft','ArrowDown'].includes(event.key)){event.preventDefault();update(progress-10)}
       else if(event.key==='Home'){event.preventDefault();update(0)}
@@ -284,7 +288,6 @@ function ccQuizConfirmDelete(){
     thumb.addEventListener('pointercancel',reset);
     overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false)});
     overlay.querySelector('[data-quiz-cancel]').addEventListener('click',()=>finish(false));
-    thumb.addEventListener('keydown',onKey);
     document.addEventListener('keydown',onKey);
     document.body.appendChild(overlay);
     thumb.focus();
