@@ -89,7 +89,8 @@
     if (await root.CCSecureVault.migrationNeeded()) await root.CCSecureVault.migrate();
     const verification = await root.CCSecureVault.verifyMigration();
     if (!verification.safeToSwitch) throw new Error("A migração não foi verificada. Os originais foram preservados.");
-    await root.CCSecureVault.removeVerifiedLegacyCopies();
+    // Preserve legacy copies until the user manually validates the encrypted
+    // data and recovery on this device. Cleanup must be a separate explicit step.
     root.__CC_BOOT_STATE = await root.CCSecureStorage.get("ciclo-v1");
     root.CC_SECURE_UNLOCKED = true;
     if (recoveryCode) recoveryCode = "";
