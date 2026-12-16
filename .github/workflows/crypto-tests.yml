@@ -19,6 +19,13 @@ on:
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
+      - "js/services/secure-storage.js"
+      - "js/services/secure-vault.js"
+      - "js/services/secure-bootstrap.js"
+      - "js/services/storage.js"
+      - "js/services/sync.js"
+      - "index.html"
+      - "css/base/foundation.css"
       - "js/services/crypto.js"
       - "js/services/key-vault.js"
       - "js/services/ecdh.js"
@@ -26,6 +33,8 @@ on:
       - "tests/key-vault.test.cjs"
       - "tests/ecdh.test.cjs"
       - ".github/workflows/crypto-tests.yml"
+
+  workflow_dispatch:
 
 permissions:
   contents: read
