@@ -164,7 +164,7 @@ function vQuiz(){
   const cards=ccQuizRows.map(quiz=>{
     const mine=quiz.created_by===userId,answer=ccQuizAnswerFor(quiz.id);
     const status=mine?(quiz.answers_shared_at?'Respostas compartilhadas':'Respostas privadas'):(answer?'Você já respondeu':'Aguardando sua resposta');
-    return `<article class="quiz-card"><div class="quiz-card-top"><span class="quiz-icon">❓</span><span class="quiz-status">${mine?'Enviado':'Recebido'}</span></div><h3>${esc(quiz.title)}</h3><p>${quiz.questions.length} perguntas · ${ccQuizDate(quiz.created_at)}</p><div class="quiz-card-bottom"><span>${esc(status)}</span><button class="ghost" data-quiz-open="${esc(quiz.id)}">Abrir ›</button></div></article>`;
+    return `<article class="quiz-card"><div class="quiz-card-top"><span class="quiz-icon">❓</span><span class="quiz-status">${mine?'Enviado':'Recebido'}</span></div><h3>${esc(quiz.title)}</h3><p>${quiz.questions.length} perguntas · ${ccQuizDate(quiz.created_at)}</p><div class="quiz-card-bottom"><span>${esc(status)}</span><div class="quiz-card-actions"><button class="ghost" data-quiz-open="${esc(quiz.id)}">Abrir ›</button>${mine?`<button class="quiz-delete" data-quiz-delete="${esc(quiz.id)}" aria-label="Excluir quiz">Excluir</button>`:''}</div></div></article>`;
   }).join('');
   return `<div class="hd"><div><h1>Quiz um para o outro</h1><p class="sub">Uma forma leve e privada de descobrir o que o outro pensa.</p></div></div>
     <section class="quiz-privacy"><span>🔒</span><div><b>Suas respostas são privadas</b><small>Só quem respondeu pode vê-las. O compartilhamento é opcional e manual.</small></div></section>
@@ -209,6 +209,20 @@ function vQuizDetail(){
     <button class="cta" id="quiz-answer-save" style="width:100%">Salvar minhas respostas</button>
     ${answer?`<button class="ghost" id="quiz-share" style="width:100%;margin-top:8px">${quiz.answers_shared_at?'Tornar minhas respostas privadas novamente':'Compartilhar respostas com quem criou o quiz'}</button>`:''}
     ${quiz.answers_shared_at?'<p class="mini">Suas respostas estão compartilhadas. Você pode torná-las privadas novamente a qualquer momento.</p>':''}`;
+}
+async function ccQuizDelete(quizId){
+  const quiz=ccQuizRows.find(item=>item.id===quizId);
+  if(!quiz||quiz.created_by!==CC_CLOUD_STATE.userId)throw new Error('Você só pode excluir os quizzes que criou.');
+  if(!confirm('Excluir este quiz? As respostas vinculadas também serão apagadas. Essa ação não pode ser desfeita.'))return;
+  const client=ccSupabase();
+  const {error}=await client.from('couple_quizzes').delete().eq('id',quizId).eq('created_by',CC_CLOUD_STATE.userId);
+  if(error)throw error;
+  ccQuizRows=ccQuizRows.filter(item=>item.id!==quizId);
+  ccQuizAnswerRows=ccQuizAnswerRows.filter(item=>item.quiz_id!==quizId);
+  if(ccQuizOpenId===quizId){ccQuizOpenId='';ccQuizView='list'}
+  await ccQuizLoad(false);
+  render();
+  toast('Quiz excluído. 🗑️');
 }
 async function ccQuizCreate(){
   if(!ccQuizIsLinked())throw new Error('Conecte os dois aparelhos antes de criar um quiz.');
@@ -291,6 +305,7 @@ function bindQuiz(){
   if(q('#quiz-questions'))q('#quiz-questions').oninput=e=>{ccQuizQuestionsDraft=e.target.value};
   if(q('#quiz-create-save'))q('#quiz-create-save').onclick=async()=>{try{q('#quiz-create-save').disabled=true;await ccQuizCreate()}catch(error){toast(error.message||'Não foi possível enviar o quiz.');if(q('#quiz-create-save'))q('#quiz-create-save').disabled=false}};
   document.querySelectorAll('[data-quiz-open]').forEach(button=>button.onclick=()=>ccQuizOpen(button.dataset.quizOpen));
+  document.querySelectorAll('[data-quiz-delete]').forEach(button=>button.onclick=async()=>{try{button.disabled=true;await ccQuizDelete(button.dataset.quizDelete)}catch(error){toast(error.message||'Não foi possível excluir o quiz.');button.disabled=false}});
   document.querySelectorAll('[data-quiz-answer]').forEach(field=>field.oninput=e=>{ccQuizAnswerDraft[field.dataset.quizAnswer]=e.target.value});
   if(q('#quiz-answer-save'))q('#quiz-answer-save').onclick=async()=>{try{q('#quiz-answer-save').disabled=true;await ccQuizSaveAnswers()}catch(error){toast(error.message||'Não foi possível salvar as respostas.');if(q('#quiz-answer-save'))q('#quiz-answer-save').disabled=false}};
   if(q('#quiz-share'))q('#quiz-share').onclick=async()=>{try{await ccQuizToggleShare()}catch(error){toast(error.message||'Não foi possível alterar o compartilhamento.')}};
