@@ -22,6 +22,7 @@ if(q('#hb'))q('#hb').onclick=()=>{const v=q('#ha').value;if(!v||v>iso(today())){
 document.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const d=b.dataset.hd;if(!S.hist.includes(d))return;if(!confirm('Remover o início de '+fd(d)+' do histórico? Isso recalculará a média e poderá alterar as previsões.'))return;S.hist=S.hist.filter(x=>x!==d);syncAutoCycle();save();render();toast('Registro removido; média e previsões atualizadas.')});
 
 const ini=document.getElementById('ini');if(ini)ini.onclick=()=>{iniOpen=true;iniD=iso(today());render()};
+const oldini=document.getElementById('oldini');if(oldini)oldini.onclick=()=>{iniOpen=true;iniD=iso(addD(today(),-1));render()};
 document.querySelectorAll('[data-dq]').forEach(b=>b.onclick=()=>{iniD=iso(addD(today(),-(+b.dataset.dq)));render()});
 if(q('#dsd'))q('#dsd').onchange=e=>{iniD=e.target.value;render()};
 if(q('#dov'))q('#dov').onclick=()=>{iniOpen=false;render()};
