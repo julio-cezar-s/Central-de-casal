@@ -38,12 +38,6 @@
     return new TextEncoder().encode(value);
   }
 
-  function toBase64Url(bytes) {
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
-    return root.btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
-  }
-
   async function digest(value) {
     return new Uint8Array(await cryptoApi().subtle.digest("SHA-256", encode(value)));
   }
