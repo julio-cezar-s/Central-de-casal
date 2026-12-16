@@ -116,5 +116,5 @@ body.m .cal .p.p-pred,.cal .p.p-pred{background:color-mix(in srgb,#d93a4b 22%,va
 
 
 /* Janela fértil futura estimada em tom suave; dias passados mantêm a cor original */
-.cal .f.f-pred{background:color-mix(in srgb,#2a8f61 22%,var(--bg));color:color-mix(in srgb,#2a8f61 78%,var(--ink));border:1px dashed color-mix(in srgb,#2a8f61 65%,var(--bg));font-weight:600}
-.leg i.fertile-pred{background:color-mix(in srgb,#2a8f61 22%,var(--bg));border:1px dashed color-mix(in srgb,#2a8f61 65%,var(--bg))}
+.cal .f.f-pred{background:color-mix(in srgb,#2a8f61 12%,var(--bg));color:color-mix(in srgb,#2a8f61 65%,var(--ink));border:1px dashed color-mix(in srgb,#2a8f61 42%,var(--bg));font-weight:600}
+.leg i.fertile-pred{background:color-mix(in srgb,#2a8f61 12%,var(--bg));border:1px dashed color-mix(in srgb,#2a8f61 42%,var(--bg))}
