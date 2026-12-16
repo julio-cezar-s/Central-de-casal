@@ -12,6 +12,7 @@ on:
       - "js/services/secure-storage.js"
       - "js/services/secure-records.js"
       - "js/services/secure-epoch-vault.js"
+      - "js/services/secure-quiz-answers.js"
       - "js/services/secure-vault.js"
       - "js/services/secure-bootstrap.js"
       - "js/services/storage.js"
@@ -23,7 +24,8 @@ on:
       - "tests/key-vault.test.cjs"
       - "tests/ecdh.test.cjs"
       - "tests/secure-records.test.cjs"
-      - "tests/secure-epoch-vault.test.cjs"
+      - "tests/secure-epoch-vault.test.cjs tests/secure-quiz-answers.test.cjs"
+      - "tests/secure-quiz-answers.test.cjs"
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
@@ -67,6 +69,7 @@ jobs:
           node --check js/services/ecdh.js
           node --check js/services/secure-storage.js
           node --check js/services/secure-epoch-vault.js
+          node --check js/services/secure-quiz-answers.js
           node --check js/services/secure-vault.js
           node --check js/services/secure-bootstrap.js
           node --check js/services/storage.js
