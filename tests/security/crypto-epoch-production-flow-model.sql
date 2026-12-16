@@ -233,7 +233,11 @@ returns boolean language sql stable as $$
   join crypto_flow_model.epochs e on e.couple_id=m.couple_id
   join crypto_flow_model.member_envelopes k on k.couple_id=e.couple_id and k.epoch=e.epoch and k.user_id=m.user_id
   where m.couple_id=p_couple and m.user_id=p_user and m.revoked_at is null
-   and m.crypto_join_state='ready' and e.epoch=p_epoch and e.status='active'
+   and m.crypto_join_state='ready' and e.epoch=p_epoch
+   and e.status in ('active','rotation_required')
+   and exists(select 1 from crypto_flow_model.couples cp
+     where cp.id=p_couple and cp.current_epoch=p_epoch
+       and cp.crypto_state in ('active','rotation_required','join_pending'))
    and k.fingerprint_confirmed
  )
 $$;
@@ -291,7 +295,8 @@ do $$ begin
  if (select status from crypto_flow_model.epochs where couple_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and epoch=1)<>'rotation_required' then raise exception 'epoch_not_frozen_with_leave'; end if;
  if not exists(select 1 from crypto_flow_model.members where user_id='22222222-2222-4222-8222-222222222222' and slot=1 and member_role='owner' and revoked_at is null) then raise exception 'successor_not_promoted'; end if;
  if crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111') then raise exception 'leaver_can_read_epoch'; end if;
-end $$;
+ if not crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'22222222-2222-4222-8222-222222222222') then raise exception 'remaining_member_cannot_read_frozen_history_for_reencryption'; end if;
+end $;
 
 -- Rotação solo: somente o membro restante recebe envelope; histórico recriptografado antes da ativação.
 select crypto_flow_model.begin_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2);
@@ -318,6 +323,7 @@ select crypto_flow_model.review_invite('eeeeeeee-0000-4000-8000-000000000001','2
 do $$ begin
  if (select crypto_join_state from crypto_flow_model.members where user_id='11111111-1111-4111-8111-111111111111')<>'pending' then raise exception 'rejoin_not_pending'; end if;
  if crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2,'11111111-1111-4111-8111-111111111111') then raise exception 'rejoined_member_reads_before_key_exchange'; end if;
+ if not crypto_flow_model.can_read_record('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2,'22222222-2222-4222-8222-222222222222') then raise exception 'remaining_member_cannot_read_frozen_history_after_rejoin'; end if;
  if (select crypto_state from crypto_flow_model.couples where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')<>'join_pending' then raise exception 'couple_not_join_pending'; end if;
 end $$;
 
