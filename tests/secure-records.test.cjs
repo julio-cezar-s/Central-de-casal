@@ -6,6 +6,7 @@ globalThis.crypto = webcrypto;
 globalThis.CryptoKey = webcrypto.CryptoKey;
 
 require("../js/services/crypto.js");
+require("../js/services/ecdh.js");
 require("../js/services/secure-records.js");
 
 const records = globalThis.CCSecureRecords;
@@ -64,4 +65,44 @@ test("registros compartilhados: rejeita envelope e identificadores inválidos", 
     ...await records.sealRecord(epoch.key, coupleId, 1, { ok: true }),
     data: { version: 1, algorithm: "AES-GCM-256", epoch: 1, iv: "bad", ciphertext: "bad", extra: true }
   }), /Envelope remoto inválido/);
+});
+
+test("chave de época: envelope ECDH só abre para destinatário e casal corretos", async () => {
+  const aliceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const bobId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const alicePersonalKey = await globalThis.CCCrypto.generateDataKey();
+  const bobPersonalKey = await globalThis.CCCrypto.generateDataKey();
+  const [aliceStored, bobStored] = await Promise.all([
+    globalThis.CCEcdh.createIdentityKeyPair(aliceId, alicePersonalKey),
+    globalThis.CCEcdh.createIdentityKeyPair(bobId, bobPersonalKey)
+  ]);
+  const [alicePrivate, bobPrivate] = await Promise.all([
+    globalThis.CCEcdh.unlockIdentityPrivateKey(alicePersonalKey, aliceStored, aliceId),
+    globalThis.CCEcdh.unlockIdentityPrivateKey(bobPersonalKey, bobStored, bobId)
+  ]);
+  const [aliceFingerprint, bobFingerprint] = await Promise.all([
+    globalThis.CCEcdh.getPublicKeyFingerprint(aliceStored.publicKey, aliceId),
+    globalThis.CCEcdh.getPublicKeyFingerprint(bobStored.publicKey, bobId)
+  ]);
+  const [aliceWrappingKey, bobWrappingKey] = await Promise.all([
+    globalThis.CCEcdh.deriveCoupleKey(alicePrivate, aliceStored.publicKey, bobStored.publicKey, aliceId, bobId, coupleId, bobFingerprint),
+    globalThis.CCEcdh.deriveCoupleKey(bobPrivate, bobStored.publicKey, aliceStored.publicKey, bobId, aliceId, coupleId, aliceFingerprint)
+  ]);
+  const epoch = await records.createEpochKey();
+  const envelope = await records.wrapEpochKey(aliceWrappingKey, epoch.rawKey, coupleId, 8, aliceId, bobId);
+  const recovered = await records.unwrapEpochKey(bobWrappingKey, envelope, coupleId, 8, bobId, aliceId);
+  assert.deepEqual(recovered.rawKey, epoch.rawKey);
+
+  await assert.rejects(
+    records.unwrapEpochKey(bobWrappingKey, envelope, otherCoupleId, 8, bobId, aliceId),
+    /Falha na autenticação/
+  );
+  await assert.rejects(
+    records.unwrapEpochKey(bobWrappingKey, envelope, coupleId, 8, aliceId, bobId),
+    /destinado a outra identidade/
+  );
+  await assert.rejects(
+    records.unwrapEpochKey(bobWrappingKey, envelope, coupleId, 9, bobId, aliceId),
+    /destinado a outra identidade/
+  );
 });
