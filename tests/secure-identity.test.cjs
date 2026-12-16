@@ -69,6 +69,7 @@ const aliceId = "11111111-1111-4111-8111-111111111111";
 const bobId = "22222222-2222-4222-8222-222222222222";
 
 test("publica apenas a chave pública e é idempotente para o mesmo aparelho", async () => {
+  records.clear();
   const client = mockSupabase();
   const first = await globalThis.CCSecureIdentity.registerCurrentDevice(client, coupleId, aliceId);
   assert.equal(first.registered, true);
@@ -83,6 +84,7 @@ test("publica apenas a chave pública e é idempotente para o mesmo aparelho", a
 });
 
 test("recupera a chave pública do parceiro e exige impressão digital confirmada", async () => {
+  records.clear();
   const client = mockSupabase();
   const alice = await globalThis.CCEcdh.createIdentityKeyPairInSecureStorage(aliceId);
   const bob = await globalThis.CCEcdh.createIdentityKeyPairInSecureStorage(bobId);
