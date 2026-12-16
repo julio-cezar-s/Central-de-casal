@@ -150,6 +150,7 @@
     activatePreparedCreation,
     unlock,
     recover,
+    migrationNeeded,
     migrate,
     verifyMigration,
     removeVerifiedLegacyCopies,
