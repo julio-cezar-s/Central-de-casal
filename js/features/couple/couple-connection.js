@@ -5,6 +5,10 @@ document.querySelectorAll('[data-cc-conflict-local]').forEach(button=>button.onc
   catch(error){toast(error&&error.message?error.message:'Não foi possível resolver o conflito.')}
 });
 document.querySelectorAll('[data-cc-conflict-remote]').forEach(button=>button.onclick=()=>{
+  if(button.getAttribute('aria-disabled')==='true'){
+    toast('Não há uma versão recebida disponível para este conflito.');
+    return;
+  }
   try{ccSyncResolveConflict(button.dataset.ccConflictRemote,'remote');render();toast('Versão recebida aplicada neste aparelho.')}
   catch(error){toast(error&&error.message?error.message:'Não foi possível resolver o conflito.')}
 });
