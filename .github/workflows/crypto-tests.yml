@@ -14,6 +14,7 @@ on:
       - "js/services/secure-epoch-vault.js"
       - "js/services/secure-quiz-answers.js"
       - "js/services/secure-vault.js"
+      - "tests/secure-vault-bootstrap.test.cjs"
       - "js/services/secure-bootstrap.js"
       - "js/services/storage.js"
       - "js/services/sync.js"
@@ -26,6 +27,7 @@ on:
       - "tests/secure-records.test.cjs"
       - "tests/secure-epoch-vault.test.cjs"
       - "tests/secure-quiz-answers.test.cjs"
+      - "tests/secure-vault-bootstrap.test.cjs"
       - "tests/secure-quiz-answers.test.cjs"
       - ".github/workflows/crypto-tests.yml"
   pull_request:
@@ -84,4 +86,4 @@ jobs:
           node --check js/services/sync.js
           node --check js/script.js
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/secure-quiz-answers.test.cjs tests/shared-crypto.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/secure-quiz-answers.test.cjs tests/secure-vault-bootstrap.test.cjs tests/shared-crypto.test.cjs
