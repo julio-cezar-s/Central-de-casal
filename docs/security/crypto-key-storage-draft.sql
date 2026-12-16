@@ -17,11 +17,11 @@ create table public.user_crypto_private_keys (
 
   constraint user_crypto_private_keys_vault_shape check (
     case when jsonb_typeof(vault) = 'object' then
-      jsonb_object_length(vault) = 3
+      (vault - array['version','passwordEnvelope','recoveryEnvelope']) = '{}'::jsonb
       and vault ?& array['version','passwordEnvelope','recoveryEnvelope']
       and vault ->> 'version' = '1'
       and case when jsonb_typeof(vault -> 'passwordEnvelope') = 'object' then
-        jsonb_object_length(vault -> 'passwordEnvelope') = 7
+        ((vault -> 'passwordEnvelope') - array['version','algorithm','kdf','iterations','salt','iv','ciphertext']) = '{}'::jsonb
         and (vault -> 'passwordEnvelope') ?& array['version','algorithm','kdf','iterations','salt','iv','ciphertext']
         and vault -> 'passwordEnvelope' ->> 'version' = '1'
         and vault -> 'passwordEnvelope' ->> 'algorithm' = 'AES-GCM-256'
@@ -32,7 +32,7 @@ create table public.user_crypto_private_keys (
         and vault -> 'passwordEnvelope' ->> 'ciphertext' ~ '^[A-Za-z0-9_-]{64}$'
       else false end
       and case when jsonb_typeof(vault -> 'recoveryEnvelope') = 'object' then
-        jsonb_object_length(vault -> 'recoveryEnvelope') = 7
+        ((vault -> 'recoveryEnvelope') - array['version','algorithm','kdf','iterations','salt','iv','ciphertext']) = '{}'::jsonb
         and (vault -> 'recoveryEnvelope') ?& array['version','algorithm','kdf','iterations','salt','iv','ciphertext']
         and vault -> 'recoveryEnvelope' ->> 'version' = '1'
         and vault -> 'recoveryEnvelope' ->> 'algorithm' = 'AES-GCM-256'
@@ -47,7 +47,7 @@ create table public.user_crypto_private_keys (
 
   constraint user_crypto_private_keys_envelope_shape check (
     case when jsonb_typeof(encrypted_private_key) = 'object' then
-      jsonb_object_length(encrypted_private_key) = 4
+      (encrypted_private_key - array['version','algorithm','iv','ciphertext']) = '{}'::jsonb
       and encrypted_private_key ?& array['version','algorithm','iv','ciphertext']
       and encrypted_private_key ->> 'version' = '1'
       and encrypted_private_key ->> 'algorithm' = 'AES-GCM-256'
@@ -93,7 +93,7 @@ create table public.couple_member_public_keys (
 
   constraint couple_member_public_keys_jwk_shape check (
     case when jsonb_typeof(public_key) = 'object' then
-      jsonb_object_length(public_key) = 4
+      (public_key - array['kty','crv','x','y']) = '{}'::jsonb
       and public_key ?& array['kty','crv','x','y']
       and public_key ->> 'kty' = 'EC'
       and public_key ->> 'crv' = 'P-256'
