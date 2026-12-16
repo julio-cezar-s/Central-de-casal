@@ -211,7 +211,7 @@ async function ccInviteAction(action,payload={}){
 
 async function ccSaveDeviceName(name){
   const value=String(name||'').trim();
-  if(!value||value.length>32||/[\\u0000-\\u001f\\u007f]/.test(value))throw new Error('Use um nome de 1 a 32 caracteres.');
+  if(!value||value.length>32||/[\u0000-\u001f\u007f]/.test(value))throw new Error('Use um nome de 1 a 32 caracteres.');
   await ccInviteAction('set_device_name',{name:value});
   CC_CLOUD_STATE={...CC_CLOUD_STATE,deviceName:value,error:''};
   await ccLoadDeviceNames();
