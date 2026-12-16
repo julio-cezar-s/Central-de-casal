@@ -3,6 +3,67 @@ const CC_SUPABASE_KEY="sb_publishable_B-5DFiz9dZOwf7s9JVnLjg_wzyRg88Q";
 let CC_SUPABASE_CLIENT=null;
 let CC_SUPABASE_AUTH_SUBSCRIPTION=null;
 let CC_CLOUD_FLOW_ID=0;
+let CC_TURNSTILE_WIDGET=null;
+let CC_TURNSTILE_PENDING=null;
+const CC_TURNSTILE_SITEKEY='0x4AAAAAAGyHNJuZLZBkTG6z';
+
+function ccTurnstileGetToken(){
+  if(CC_TURNSTILE_PENDING)return Promise.reject(new Error('Já existe uma verificação de segurança em andamento.'));
+  return new Promise((resolve,reject)=>{
+    CC_TURNSTILE_PENDING={resolve,reject};
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'captcha',error:''};
+    if(typeof render==='function')render();
+    else{
+      CC_TURNSTILE_PENDING=null;
+      reject(new Error('Não foi possível abrir a verificação de segurança.'));
+    }
+  });
+}
+
+function ccTurnstileMount(){
+  if(CC_CLOUD_STATE.phase!=='captcha'||!CC_TURNSTILE_PENDING||CC_TURNSTILE_WIDGET!==null)return;
+  const host=document.getElementById('cc-turnstile');
+  if(!host)return;
+  if(!window.turnstile||typeof window.turnstile.render!=='function'){
+    const pending=CC_TURNSTILE_PENDING;
+    CC_TURNSTILE_PENDING=null;
+    pending.reject(new Error('O serviço de verificação não carregou. Verifique sua conexão e tente novamente.'));
+    return;
+  }
+  try{
+    CC_TURNSTILE_WIDGET=window.turnstile.render(host,{
+      sitekey:CC_TURNSTILE_SITEKEY,
+      theme:'auto',
+      callback(token){
+        if(!token||!CC_TURNSTILE_PENDING)return;
+        const pending=CC_TURNSTILE_PENDING;
+        CC_TURNSTILE_PENDING=null;
+        pending.resolve(token);
+      },
+      'expired-callback'(){
+        if(CC_TURNSTILE_WIDGET!==null&&window.turnstile)window.turnstile.reset(CC_TURNSTILE_WIDGET);
+      },
+      'error-callback'(){
+        if(!CC_TURNSTILE_PENDING)return;
+        const pending=CC_TURNSTILE_PENDING;
+        CC_TURNSTILE_PENDING=null;
+        pending.reject(new Error('A verificação falhou. Tente novamente.'));
+      }
+    });
+  }catch(error){
+    const pending=CC_TURNSTILE_PENDING;
+    CC_TURNSTILE_PENDING=null;
+    pending.reject(new Error('Não foi possível iniciar a verificação de segurança. Tente novamente.'));
+  }
+}
+
+function ccTurnstileRemove(){
+  if(CC_TURNSTILE_WIDGET!==null&&window.turnstile&&typeof window.turnstile.remove==='function'){
+    try{window.turnstile.remove(CC_TURNSTILE_WIDGET)}catch(error){}
+  }
+  CC_TURNSTILE_WIDGET=null;
+}
+
 let CC_CLOUD_STATE={phase:'idle',userId:'',isAnonymous:false,coupleId:'',memberRole:'',slot:null,personRole:null,libidoShareEnabled:false,error:'',invite:null,requests:[],requestStatus:'',requestId:'',joinInput:'',deviceName:'',devices:[]};
 
 function ccSupabase(){
@@ -94,7 +155,12 @@ async function ccConnectIdentity(){
     if(error)throw error;
     if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
     if(!session){
-      const result=await client.auth.signInAnonymously();
+      const captchaToken=await ccTurnstileGetToken();
+      if(flowId!==CC_CLOUD_FLOW_ID){ccTurnstileRemove();return CC_CLOUD_STATE;}
+      ccTurnstileRemove();
+      CC_CLOUD_STATE={...CC_CLOUD_STATE,phase:'connecting',error:''};
+      if(typeof render==='function')render();
+      const result=await client.auth.signInAnonymously({options:{captchaToken}});
       if(result.error)throw result.error;
       if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
       session=result.data.session;
@@ -324,6 +390,7 @@ function ccCloudPanel(){
   const secondDeviceConnected=Array.isArray(s.devices)&&s.devices.some(device=>Number(device.slot)===2);
   let status='Ainda não conectado neste aparelho.';
   if(s.phase==='connecting')status='Conectando identidade…';
+  else if(s.phase==='captcha')status='Confirme que você é uma pessoa para criar a identidade deste aparelho.';
   else if(s.phase==='creating')status='Criando o espaço compartilhado…';
   else if(s.phase==='identity')status='Identidade segura criada neste aparelho. Falta criar ou solicitar entrada em um espaço.';
   else if(s.phase==='linked')status='Espaço criado e identidade vinculada como '+(s.memberRole==='owner'?'responsável':'participante')+'.';
@@ -335,6 +402,7 @@ function ccCloudPanel(){
     ${s.userId?`<p class="mini" style="overflow-wrap:anywhere;margin:0 0 10px">Identidade deste aparelho: ${esc(s.userId)}</p>`:''}
     ${s.phase==='linked'?`<p class="mini">Identificador do espaço: ${esc(s.coupleId)}</p>`:''}
     ${s.error?`<p role="alert" style="color:var(--danger,#c44);margin:8px 0">${esc(s.error)}</p>`:''}
+    ${s.phase==='captcha'?'<div id="cc-turnstile" style="display:flex;justify-content:center;min-height:70px;margin:12px 0" aria-label="Verificação de segurança"></div><p class="mini" role="status">A verificação protege a criação de novas identidades. Ela não será solicitada novamente enquanto a sessão deste aparelho estiver salva.</p>':''}
     ${s.phase==='idle'||s.phase==='error'?`<button class="cta" id="cc-connect" style="width:100%">Conectar este aparelho</button>`:''}
     ${s.phase==='idle'||s.phase==='error'?'<label for="cc-invite-preview" style="margin-top:14px">Código ou link recebido (você pode preencher antes de conectar)</label><input id="cc-invite-preview" type="text" maxlength="512" value="'+esc(s.joinInput||incomingToken)+'" placeholder="Código de 8 dígitos ou link recebido">':''}
     ${s.phase==='identity'?`<button class="cta" id="cc-create" style="width:100%">Criar espaço do casal</button>
