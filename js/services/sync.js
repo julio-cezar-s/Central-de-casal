@@ -213,13 +213,14 @@ function ccSyncImportStatus(){
   return {approved:ccSyncImportApproved(),available:records.length,pending:ccSyncQueueStatus().pending};
 }
 async function ccSyncApproveImport(){
-  await ccSyncRequireMembership();
+  if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('Aguarde a sincronização em andamento terminar antes de autorizar a importação.');
+  const active=await ccSyncRequireMembership();
+  ccSyncAssertCurrentLink(active.userId,active.coupleId);
+  if(typeof CC_SYNC_RUNNING!=='undefined'&&CC_SYNC_RUNNING)throw new Error('A sincronização começou durante a autorização. Tente novamente.');
   if(ccSyncImportApproved())return {approved:true,pending:ccSyncQueueStatus().pending};
-  // Uma nova autorização inicia uma importação limpa: não reutiliza envios
-  // nem conflitos pendentes de uma vinculação anterior deste mesmo casal.
-  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{}))throw new Error('Não foi possível limpar a fila antiga de sincronização.');
-  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_CONFLICT_STORAGE),{}))throw new Error('Não foi possível limpar os conflitos antigos de sincronização.');
-  if(!ccSyncWriteJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}))throw new Error('Não foi possível preparar a importação com segurança.');
+  // A autorização é específica deste aparelho e deste espaço. Preserve
+  // outbox, conflitos e snapshot da mesma identidade/espaço para não perder
+  // alterações ou exclusões pendentes após uma reconexão.
   const key=ccSyncStorageKey(CC_SYNC_IMPORT_STORAGE);
   if(!ccSyncWriteJson(key,{approved:true,approved_at:Date.now()}))throw new Error('Não foi possível salvar a autorização de importação.');
   const pending=ccSyncQueueState(S);
