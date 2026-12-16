@@ -29,7 +29,7 @@ const bobId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 test("cofre de época: cria, armazena e reabre chave sem permitir substituição", async () => {
   await vault.create(coupleId, 1);
   const key = await vault.load(coupleId, 1);
-  assert.ok(key instanceof CryptoKey);
+  assert.ok(key && key.type === 'secret' && key.algorithm.name === 'AES-GCM');
   await assert.rejects(vault.create(coupleId, 1), /já possui uma chave/);
   await assert.rejects(vault.save(coupleId, 1, new Uint8Array(32)), /já possui uma chave/);
   assert.equal(await vault.load(coupleId, 2), null);
