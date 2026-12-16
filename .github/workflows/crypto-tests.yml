@@ -11,6 +11,7 @@ on:
       - "js/services/secure-bootstrap.js"
       - "js/services/storage.js"
       - "js/services/sync.js"
+      - "js/script.js"
       - "index.html"
       - "css/base/foundation.css"
       - "tests/crypto.test.cjs"
@@ -19,6 +20,7 @@ on:
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
+      - "js/script.js"
       - "js/services/secure-storage.js"
       - "js/services/secure-vault.js"
       - "js/services/secure-bootstrap.js"
@@ -56,5 +58,6 @@ jobs:
           node --check js/services/secure-bootstrap.js
           node --check js/services/storage.js
           node --check js/services/sync.js
+          node --check js/script.js
       - name: Run isolated crypto tests
         run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs
