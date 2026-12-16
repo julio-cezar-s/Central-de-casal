@@ -80,7 +80,13 @@
     return randomBytes(32);
   }
 
-  function isCryptoKey(value) {\n    return !!value && typeof value === "object" &&\n      typeof value.type === "string" && typeof value.extractable === "boolean" &&\n      value.algorithm && Array.isArray(value.usages);\n  }\n\n  async function importDataKey(rawKey) {
+  function isCryptoKey(value) {
+    return !!value && typeof value === "object" &&
+      typeof value.type === "string" && typeof value.extractable === "boolean" &&
+      value.algorithm && Array.isArray(value.usages);
+  }
+
+  async function importDataKey(rawKey) {
     const bytes = toBytes(rawKey);
     if (bytes.length !== 32) throw new Error("A chave de dados precisa ter 256 bits.");
     return webCrypto().subtle.importKey("raw", bytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
