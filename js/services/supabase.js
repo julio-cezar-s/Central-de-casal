@@ -362,14 +362,7 @@ function ccCloudPanel(){
       </div>
       ${requests.length?requests.map(r=>`<div class="al"><p style="margin:0 0 6px"><b>Pedido recebido</b></p><small>${esc(new Date(r.requested_at).toLocaleString())} · Identidade: ${esc(r.requester_id.slice(0,8))}…</small><div class="row" style="margin-top:8px"><button class="cta" data-cc-approve="${esc(r.id)}">Aprovar</button><button class="ghost" data-cc-reject="${esc(r.id)}">Recusar</button></div></div>`).join(''):`<p class="mini">Nenhum pedido pendente no momento.</p>`}
     </div>`:''}
-    ${s.phase==='linked'?`<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px">
-      <h3 style="margin:0 0 8px">📱 Nome dos aparelhos</h3>
-      <p class="mini">Cada pessoa escolhe o nome do próprio celular. O nome aparece no aparelho da outra pessoa.</p>
-      <label for="cc-device-name">Nome deste aparelho</label>
-      <input id="cc-device-name" maxlength="32" value="${esc(s.deviceName||'')}" placeholder="Ex.: Meu celular">
-      <button class="ghost" id="cc-save-device-name" style="width:100%;margin-top:8px">Salvar nome</button><button class="ghost" id="cc-refresh-device-names" style="width:100%;margin-top:6px">Atualizar nomes dos aparelhos</button>
-      <div style="margin-top:12px">${(s.devices||[]).map(d=>`<p class="mini" style="margin:5px 0">${d.is_current?'Este aparelho':'Outro aparelho'}: <b>${esc(d.name)}</b></p>`).join('')}</div>
-    </div>`:''}
+
     ${s.phase==='linked'?`<div style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:12px">
       <h3 style="margin:0 0 8px">🔒 Compartilhamento de libido</h3>
       <p class="mini">A identificação é confirmada uma única vez neste aparelho. Cada participante decide separadamente se autoriza compartilhar seus próprios registros de libido.</p>
