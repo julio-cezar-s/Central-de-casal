@@ -655,7 +655,12 @@ async function ccSyncRun(){
     CC_SYNC_RENDER_PENDING=false;
     if(stateChanged&&typeof render==='function')render();
     return {initialPull,reconciled,pushed,pulled,applied,stateChanged,pending:ccSyncQueueStatus().pending};
-  }finally{CC_SYNC_RUNNING=false}
+  }finally{
+    CC_SYNC_RUNNING=false;
+    if(CC_SYNC_RENDER_PENDING&&!ccSyncHasActiveEditor()&&typeof CC_SYNC_POLL_TICK==='function'){
+      setTimeout(()=>{if(CC_SYNC_RENDER_PENDING&&!ccSyncHasActiveEditor()&&typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK()},0);
+    }
+  }
 }
 
 function ccSyncConflicts(){
@@ -724,7 +729,7 @@ function ccSyncResolveConflict(id,choice){
   return {choice,remaining:Object.keys(remaining).length};
 }
 
-let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_RETRY_ONLINE=false,CC_SYNC_RENDER_PENDING=false;
+let CC_SYNC_POLL_TIMER=null,CC_SYNC_POLL_COUPLE='',CC_SYNC_RUNNING=false,CC_SYNC_POLL_TICK=null,CC_SYNC_VISIBILITY_BOUND=false,CC_SYNC_ONLINE_BOUND=false,CC_SYNC_FOCUS_BOUND=false,CC_SYNC_RETRY_ONLINE=false,CC_SYNC_RENDER_PENDING=false;
 function ccSyncHasActiveEditor(){
   const active=document.activeElement,root=document.getElementById('app');
   return !!(active&&root&&root.contains(active)&&active.matches('input,textarea,select,[contenteditable="true"]'));
@@ -780,6 +785,15 @@ function ccSyncEnsurePolling(){
       if(typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
     });
     CC_SYNC_ONLINE_BOUND=true;
+  }
+  if(!CC_SYNC_FOCUS_BOUND){
+    document.addEventListener('focusout',()=>{
+      if(!CC_SYNC_RENDER_PENDING)return;
+      setTimeout(()=>{
+        if(CC_SYNC_RENDER_PENDING&&!ccSyncHasActiveEditor()&&typeof CC_SYNC_POLL_TICK==='function')CC_SYNC_POLL_TICK();
+      },300);
+    });
+    CC_SYNC_FOCUS_BOUND=true;
   }
   CC_SYNC_POLL_TIMER=setInterval(tick,45000);
   tick();
