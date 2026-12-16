@@ -120,6 +120,7 @@ function ccSyncBuildRecords(state){
 function ccSyncRecordId(record){return record.record_type+':'+record.record_key}
 function ccSyncQueueState(state){
   const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
+  const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
   const canShareLibido=!!(cloud&&cloud.phase==='linked'&&['ela','ele'].includes(cloud.personRole)&&cloud.personRole===state.role&&cloud.libidoShareEnabled===true);
   if(canShareLibido){
@@ -157,7 +158,17 @@ function ccSyncQueueState(state){
   records.forEach(record=>{
     const id=ccSyncRecordId(record),serialized=JSON.stringify(record);
     current[id]=serialized;
-    if(snapshot[id]!==serialized)outbox[id]={record_type:record.record_type,record_key:record.record_key,data:record.data,deleted:false,queued_at:Date.now()};
+    const pending=outbox[id];
+    const pendingMatches=!!pending&&!pending.deleted&&JSON.stringify(pending.data||{})===JSON.stringify(record.data||{});
+    const missingOnServer=!Object.prototype.hasOwnProperty.call(remote,id);
+    // Um snapshot local não prova que o servidor recebeu o registro.
+    // Isso também recupera registros que foram marcados como baseline antes
+    // da autorização explícita de importação.
+    if(snapshot[id]!==serialized||(missingOnServer&&!pendingMatches)){
+      if(!pending||pending.status!=='conflict'){
+        outbox[id]={record_type:record.record_type,record_key:record.record_key,data:record.data,deleted:false,queued_at:Date.now()};
+      }
+    }
   });
   if(!canShareLibido){
     Object.keys(snapshot).forEach(id=>{
