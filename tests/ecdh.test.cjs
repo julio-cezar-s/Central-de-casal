@@ -33,15 +33,20 @@ test("ECDH: dois participantes derivam a mesma chave sem expor chaves privadas",
     ecdh.unlockIdentityPrivateKey(bobDataKey, bobStored, "user-bob")
   ]);
 
+  const aliceFingerprint = await ecdh.getPublicKeyFingerprint(aliceStored.publicKey, "user-alice");
+  const bobFingerprint = await ecdh.getPublicKeyFingerprint(bobStored.publicKey, "user-bob");
+  assert.match(aliceFingerprint, /^[A-F0-9]{64}$/);
+  assert.match(bobFingerprint, /^[A-F0-9]{64}$/);
+
   const coupleId = "couple-test-001";
   const [aliceCoupleKey, bobCoupleKey] = await Promise.all([
     ecdh.deriveCoupleKey(
       alicePrivate, aliceStored.publicKey, bobStored.publicKey,
-      "user-alice", "user-bob", coupleId
+      "user-alice", "user-bob", coupleId, bobFingerprint
     ),
     ecdh.deriveCoupleKey(
       bobPrivate, bobStored.publicKey, aliceStored.publicKey,
-      "user-bob", "user-alice", coupleId
+      "user-bob", "user-alice", coupleId, aliceFingerprint
     )
   ]);
 
@@ -55,9 +60,17 @@ test("ECDH: dois participantes derivam a mesma chave sem expor chaves privadas",
     JSON.stringify({ privateNote: "mensagem compartilhada de teste" })
   );
 
+  await assert.rejects(
+    ecdh.deriveCoupleKey(
+      alicePrivate, aliceStored.publicKey, bobStored.publicKey,
+      "user-alice", "user-bob", coupleId, aliceFingerprint
+    ),
+    /impressão digital da chave pública não confere/
+  );
+
   const otherCoupleKey = await ecdh.deriveCoupleKey(
     alicePrivate, aliceStored.publicKey, bobStored.publicKey,
-    "user-alice", "user-bob", "couple-test-002"
+    "user-alice", "user-bob", "couple-test-002", bobFingerprint
   );
   await assert.rejects(
     cryptoEngine.decryptText(otherCoupleKey, encrypted, "couple-record:" + coupleId),
