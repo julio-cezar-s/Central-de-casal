@@ -654,6 +654,9 @@ function ccSyncRecoverResolutions(){
     const revisions=ccSyncReadJson(revisionsKey,{});
     if(operation.choice==='remote'){
       if(!operation.conflict.remote)throw new Error('A versão remota necessária para recuperar o conflito não está disponível.');
+      if(!ccSyncImportApproved())throw new Error('Autorize novamente a importação neste aparelho antes de recuperar a versão remota. A resolução foi preservada.');
+      // Protege edições locais independentes antes de aplicar a versão escolhida.
+      ccSyncQueueState(S);
       const remoteKey=ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE);
       const remote=ccSyncReadJson(remoteKey,{});
       remote[id]=operation.conflict.remote;
@@ -661,8 +664,11 @@ function ccSyncRecoverResolutions(){
       const revision=Number(operation.conflict.remote.revision);
       if(Number.isInteger(revision)&&revision>0)revisions[id]=revision;
       if(!ccSyncWriteJson(revisionsKey,revisions))throw new Error('Não foi possível recuperar a revisão do conflito.');
-      delete outbox[id];
-      if(!ccSyncWriteJson(outboxKey,outbox))throw new Error('Não foi possível concluir a fila da resolução remota.');
+      // Releia a fila: ccSyncQueueState pode ter acabado de preservar outras
+      // edições locais. Não grave sobre essa versão com o objeto antigo.
+      const latestOutbox=ccSyncReadJson(outboxKey,{});
+      delete latestOutbox[id];
+      if(!ccSyncWriteJson(outboxKey,latestOutbox))throw new Error('Não foi possível concluir a fila da resolução remota.');
       ccSyncApplyRemote(S);
     }else{
       const revision=Number(operation.conflict.remote&&operation.conflict.remote.revision);
