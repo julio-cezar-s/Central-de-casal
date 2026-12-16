@@ -37,5 +37,7 @@ function bindWellbeingRecords(){
     S.alerts.unshift({sint:sel,lvl,note:q('#nt').value.trim(),date:iso(now),time:pad(now.getHours())+':'+pad(now.getMinutes()),seen:false});
     save();sel=[];lvl=1;tab='hoje';render();toast('Aviso enviado 💌');
   };
+  document.querySelectorAll('[data-alert-open]').forEach(button=>button.onclick=()=>{alOpen=+button.dataset.alertOpen;render();scrollTo(0,0)});
   document.querySelectorAll('[data-seen]').forEach(button=>button.onclick=()=>{S.alerts[+button.dataset.seen].seen=true;save();render()});
+  if(q('#al-back'))q('#al-back').onclick=()=>{alOpen=null;render();scrollTo(0,0)};
 }
