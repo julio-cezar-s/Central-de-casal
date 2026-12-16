@@ -5,13 +5,19 @@ on:
     paths:
       - "js/services/crypto.js"
       - "js/services/key-vault.js"
+      - "js/services/ecdh.js"
       - "tests/crypto.test.cjs"
       - "tests/key-vault.test.cjs"
+      - "tests/ecdh.test.cjs"
       - ".github/workflows/crypto-tests.yml"
   pull_request:
     paths:
       - "js/services/crypto.js"
+      - "js/services/key-vault.js"
+      - "js/services/ecdh.js"
       - "tests/crypto.test.cjs"
+      - "tests/key-vault.test.cjs"
+      - "tests/ecdh.test.cjs"
       - ".github/workflows/crypto-tests.yml"
 
 permissions:
@@ -28,4 +34,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs
