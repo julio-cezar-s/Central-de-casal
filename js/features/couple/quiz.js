@@ -1,6 +1,6 @@
 // Quiz privado entre os dois participantes. Respostas fora de S e da sincronização geral.
 let ccQuizRows=[],ccQuizAnswerRows=[],ccQuizCouple='',ccQuizLoadedCouple='',ccQuizLoading=false;
-let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false;
+let ccQuizError='',ccQuizChannel=null,ccQuizRealtimeStatus='DISCONNECTED',ccQuizRenderPending=false,ccQuizReloadPending=false,ccQuizReloadRenderPending=false;
 let ccQuizView='list',ccQuizOpenId='',ccQuizTitleDraft='',ccQuizQuestionsDraft='',ccQuizAnswerDraft={};
 
 function ccQuizIsLinked(){
@@ -18,6 +18,7 @@ function ccQuizHasEditor(){
 }
 async function ccQuizLoad(renderAfter){
   if(!ccQuizIsLinked())return;
+  if(ccQuizLoading){ccQuizReloadPending=true;ccQuizReloadRenderPending=ccQuizReloadRenderPending||!!renderAfter;return}
   const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
   ccQuizLoading=true;ccQuizError='';
   try{
@@ -41,6 +42,7 @@ async function ccQuizLoad(renderAfter){
   }finally{
     ccQuizLoading=false;
     if(renderAfter&&typeof render==='function'&&tab==='quiz'){if(ccQuizHasEditor())ccQuizRenderPending=true;else{ccQuizRenderPending=false;render()}}
+    if(ccQuizReloadPending){const shouldRender=ccQuizReloadRenderPending;ccQuizReloadPending=false;ccQuizReloadRenderPending=false;ccQuizLoad(shouldRender)}
   }
 }
 function ccQuizEnsureRealtime(){
