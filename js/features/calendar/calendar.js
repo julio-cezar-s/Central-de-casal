@@ -1,3 +1,4 @@
+let agFormOpen=false;
 const AGT=[['ati','🎯','Atividade'],['tar','✅','Tarefa'],['via','✈️','Viagem']];
 const agOn=s=>S.ag.filter(x=>x.date<=s&&(x.end||x.date)>=s).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'));
 
@@ -23,7 +24,7 @@ return `<h2 style="margin-top:26px">Datas especiais</h2>`+(l.length?l.map(({x,c}
 const agMk=s=>{const ty=[...new Set(agOn(s).map(x=>x.t))];if(S.dt.some(x=>dtHit(x,s)))ty.unshift('esp');return ty.length?`<span class="gm">${ty.map(t=>`<u class="${t}"></u>`).join('')}</span>`:''};
 function agLine(x){const T=AGT.find(y=>y[0]===x.t),per=x.end&&x.end!==x.date?fd(x.date)+' → '+fd(x.end):'';return `<div class="al ag-${x.t}${x.done?' dn':''}"><b>${T[1]} ${esc(x.ti)}</b>${x.h?' · '+esc(x.h):''}${per?`<br><small>${per}</small>`:''}<p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap">${x.t==='tar'?`<button class="ghost" data-agd="${x.id}">${x.done?'Reabrir':'Marcar como feita'}</button>`:''}<button class="ghost" data-agx="${x.id}">Excluir</button></p></div>`}
 function vAg(){const d=selD,l=agOn(d),dt=parse(d),via=agT==='via';
-return `<h2 id="agp" style="margin-top:20px">${d===iso(today())?'Hoje':fmt(dt)}</h2>`+dtLines(d)+(l.length?l.map(agLine).join(''):(dtLines(d)?'':`<div class="empty">Nada marcado neste dia.</div>`))+`<h2 style="margin-top:18px">Adicionar ao calendário</h2><div class="chips">${AGT.map(x=>`<button class="chip" aria-pressed="${agT===x[0]}" data-agt="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div><label for="agti">${via?'Destino ou nome da viagem':'O que é?'}</label><input id="agti" maxlength="60" value="${esc(agTi)}" placeholder="${via?'Ex.: Praia':'Ex.: Jantar com a família'}">${via?`<label for="agte">Volta no dia</label><input type="date" id="agte" min="${d}" value="${agE}">`:`<label for="agth">Horário (opcional)</label><input type="time" id="agth" value="${agH}" style="width:140px">`}<button class="cta" id="agsave">Adicionar em ${fmt(dt)}</button>`}
+return `<h2 id="agp" style="margin-top:20px">${d===iso(today())?'Hoje':fmt(dt)}</h2>`+dtLines(d)+(l.length?l.map(agLine).join(''):(dtLines(d)?'':`<div class="empty">Nada marcado neste dia.</div>`))+`<button type="button" id="ag-toggle" aria-expanded="${agFormOpen}" aria-controls="ag-fields" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;margin-top:18px;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-weight:700"><span>Adicionar ao calendário</span><span aria-hidden="true" style="font-size:1.25em">${agFormOpen?'⌃':'⌄'}</span></button><div id="ag-fields" ${agFormOpen?'':'hidden'}><div class="chips">${AGT.map(x=>`<button class="chip" aria-pressed="${agT===x[0]}" data-agt="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div><label for="agti">${via?'Destino ou nome da viagem':'O que é?'}</label><input id="agti" maxlength="60" value="${esc(agTi)}" placeholder="${via?'Ex.: Praia':'Ex.: Jantar com a família'}">${via?`<label for="agte">Volta no dia</label><input type="date" id="agte" min="${d}" value="${agE}">`:`<label for="agth">Horário (opcional)</label><input type="time" id="agth" value="${agH}" style="width:140px">`}<button class="cta" id="agsave">Adicionar em ${fmt(dt)}</button></div>`}
 function proxAg(){const t=iso(today()),lim=iso(addD(today(),14)),l=S.ag.filter(x=>!x.done&&(x.end||x.date)>=t&&x.date<=lim).sort((a,b)=>a.date.localeCompare(b.date)||(a.h||'').localeCompare(b.h||'')).slice(0,4);
 return l.length?`<div class="box"><h2>Próximos compromissos</h2>${l.map(x=>{const T=AGT.find(y=>y[0]===x.t);return `<div class="kv"><span>${T[1]} ${esc(x.ti)}</span><b>${x.date<=t?'Hoje':fd(x.date).slice(0,5)}${x.h?' '+esc(x.h):''}</b></div>`}).join('')}</div>`:''}
 
@@ -36,12 +37,13 @@ return `<h1>Calendário</h1><p class="sub">${cycleEstimateBasis()}</p><div class
 
 function bindCalendar(){
 const q=s=>document.querySelector(s);
+if(q('#ag-toggle'))q('#ag-toggle').onclick=()=>{agFormOpen=!agFormOpen;render()};
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selD=b.dataset.day;agE='';render();const h=document.getElementById('agp');if(h)h.scrollIntoView({behavior:'smooth',block:'nearest'})});
 document.querySelectorAll('[data-agt]').forEach(b=>b.onclick=()=>{agT=b.dataset.agt;render()});
 if(q('#agti'))q('#agti').oninput=e=>{agTi=e.target.value};
 if(q('#agte'))q('#agte').onchange=e=>{agE=e.target.value};
 if(q('#agth'))q('#agth').onchange=e=>{agH=e.target.value};
-if(q('#agsave'))q('#agsave').onclick=()=>{const ti=agTi.trim();if(!ti){toast('Escreva o que é');return}const e=agT==='via'&&agE&&agE>=selD?agE:'';S.ag.push({id:Date.now(),t:agT,ti,date:selD,end:e,h:agT==='via'?'':agH,done:false});save();agTi='';agE='';agH='';render();toast('Adicionado ao calendário')};
+if(q('#agsave'))q('#agsave').onclick=()=>{const ti=agTi.trim();if(!ti){toast('Escreva o que é');return}const e=agT==='via'&&agE&&agE>=selD?agE:'';S.ag.push({id:Date.now(),t:agT,ti,date:selD,end:e,h:agT==='via'?'':agH,done:false});save();agTi='';agE='';agH='';agFormOpen=false;render();toast('Adicionado ao calendário')};
 document.querySelectorAll('[data-agd]').forEach(b=>b.onclick=()=>{const x=S.ag.find(y=>String(y.id)===b.dataset.agd);if(x){x.done=!x.done;save();render()}});
 document.querySelectorAll('[data-agx]').forEach(b=>b.onclick=()=>{S.ag=S.ag.filter(y=>String(y.id)!==b.dataset.agx);save();render()});
 document.querySelectorAll('[data-dtt]').forEach(b=>b.onclick=()=>{dTp=b.dataset.dtt;render()});
