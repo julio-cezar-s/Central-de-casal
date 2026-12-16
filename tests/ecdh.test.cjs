@@ -107,3 +107,33 @@ test("ECDH: rejeita participantes iguais e chave pública inválida", async () =
     /Chave pública ECDH inválida/
   );
 });
+
+test("ECDH: identidade privada pode ficar apenas no armazenamento local criptografado", async () => {
+  const records = new Map();
+  let unlocked = true;
+  globalThis.CCSecureStorage = {
+    isUnlocked: () => unlocked,
+    get: async id => records.has(id) ? structuredClone(records.get(id)) : null,
+    put: async (id, value) => { records.set(id, structuredClone(value)); }
+  };
+
+  const created = await ecdh.createIdentityKeyPairInSecureStorage("user-local");
+  assert.match(created.fingerprint, /^[A-F0-9]{64}$/);
+  assert.equal(Object.hasOwn(created.publicKey, "d"), false);
+  assert.equal(JSON.stringify(created).includes('"privateKey"'), false);
+  assert.equal(records.size, 1);
+
+  const privateKey = await ecdh.unlockIdentityPrivateKeyFromSecureStorage("user-local");
+  assert.equal(privateKey.type, "private");
+  await assert.rejects(
+    ecdh.createIdentityKeyPairInSecureStorage("user-local"),
+    /já possui uma identidade criptográfica/
+  );
+
+  unlocked = false;
+  await assert.rejects(
+    ecdh.unlockIdentityPrivateKeyFromSecureStorage("user-local"),
+    /Desbloqueie o cofre pessoal/
+  );
+  delete globalThis.CCSecureStorage;
+});
