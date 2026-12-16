@@ -3,7 +3,7 @@ const RECP={ela:['💕 Tô pensando em você','🤗 Preciso de um abraço','🍫
 const nmR=r=>r==='ela'?(S.her||'Ela'):(S.him||'Ele');
 function vRec(){if(S.role!=='ela'&&S.role!=='ele')return '';const me=S.role,o=me==='ela'?'ele':'ela',un=S.rec.filter(x=>x.from===o&&!x.seen),sent=S.rec.filter(x=>x.from===me).slice(-3).reverse();
 return (un.length?`<div class="box"><h2>💌 ${un.length===1?'Recado':'Recados'} de ${esc(nmR(o))}</h2>${un.map(x=>`<div class="al ag-ide"><b>${esc(x.txt)}</b> <small>· ${esc(x.time)}</small><p style="margin:8px 0 0"><button class="ghost" data-rv="${x.id}">Visto ✓</button></p></div>`).join('')}</div>`:'')
-+`<details class="box" id="recado-form"><summary style="cursor:pointer;font-weight:700">💌 Mandar um recado</summary><div class="chips" style="margin-top:10px">${RECP[me].map((t,i)=>`<button class="chip" data-rs="${i}">${esc(t)}</button>`).join('')}</div><label for="rcin">Ou escreva o seu</label><div class="row" style="flex-wrap:nowrap"><input id="rcin" maxlength="80" value="${esc(recDraft)}" placeholder="Ex.: Saudade de você" style="flex:1"><button class="ghost" id="rsend">Enviar</button></div>${sent.length?`<p class="sub" style="margin:12px 0 4px">Enviados (toque para desfazer):</p><div class="chips">${sent.map(x=>`<button class="chip" data-ru="${x.id}">${esc(x.txt)} ✕${x.seen?' · visto':''}</button>`).join('')}</div>`:''}</details>`}
++`<details class="box" id="recado-form"><summary style="cursor:pointer;font-weight:700"><span>💌 Mandar um recado</span><span class="recado-close">Fechar ✕</span></summary><div class="chips" style="margin-top:10px">${RECP[me].map((t,i)=>`<button class="chip" data-rs="${i}">${esc(t)}</button>`).join('')}</div><label for="rcin">Ou escreva o seu</label><div class="row" style="flex-wrap:nowrap"><input id="rcin" maxlength="80" value="${esc(recDraft)}" placeholder="Ex.: Saudade de você" style="flex:1"><button class="ghost" id="rsend">Enviar</button></div>${sent.length?`<p class="sub" style="margin:12px 0 4px">Enviados (toque para desfazer):</p><div class="chips">${sent.map(x=>`<button class="chip" data-ru="${x.id}">${esc(x.txt)} ✕${x.seen?' · visto':''}</button>`).join('')}</div>`:''}</details>`}
 const IDC=[['fil','🎬','Filme ou série'],['lug','📍','Lugar'],['pre','🎁','Presente'],['com','🍽️','Comida'],['out','✨','Outro']];
 function vIde(){const who=[S.her||'Ela',S.him||'Ele','Os dois'],all=S.ideas,l=all.filter(x=>ideF==='all'||x.c===ideF),pen=l.filter(x=>!x.done),dn=l.filter(x=>x.done),pl={fil:'Ex.: Comédia romântica',lug:'Ex.: Cachoeira',pre:'Ex.: Perfume',com:'Ex.: Rodízio de pizza',out:'Ex.: Fazer um piquenique'}[ideC];
 const card=x=>{const C=IDC.find(y=>y[0]===x.c)||IDC[4];return `<div class="al ag-ide${x.done?' dn':''}"><b>${C[1]} ${esc(x.ti)}</b>${x.who?` <small>· ${esc(x.who)}</small>`:''}${x.note?`<p style="margin:6px 0 0">${esc(x.note)}</p>`:''}<p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap">${x.done?'':`<button class="ghost" data-ida="${x.id}">📅 Agendar</button>`}<button class="ghost" data-idd="${x.id}">${x.done?'Reabrir':'Já fizemos ✓'}</button><button class="ghost" data-idx="${x.id}">Excluir</button></p></div>`};
@@ -14,8 +14,19 @@ return `<div class="hd"><div><h1>Ideias do casal</h1><p class="sub">Filmes, luga
 +(dn.length?`<h2 style="margin-top:22px">Já feitas ✓</h2>`+dn.map(card).join(''):'')}
 
 
+function ccSetRecadoOpen(open){
+const form=document.querySelector('#recado-form');
+if(!form||form.open===open)return;
+const change=()=>{form.open=open};
+if(typeof document.startViewTransition==='function'){
+const transition=document.startViewTransition(change);
+transition.finished.catch(()=>{});
+}else change();
+}
 function bindCoupleNotes(){
 const q=s=>document.querySelector(s);
+const recForm=q('#recado-form');
+if(recForm){const summary=recForm.querySelector('summary');if(summary)summary.onclick=e=>{e.preventDefault();ccSetRecadoOpen(!recForm.open)};}
 const sendRec=t=>{t=(t||'').trim();if(!t)return;const n=new Date();S.rec.push({id:Date.now(),from:S.role,txt:t,date:iso(today()),time:pad(n.getHours())+':'+pad(n.getMinutes()),seen:false});S.rec=S.rec.slice(-50);save();recDraft='';render();toast('Recado enviado 💌')};
 if(q('#rcin'))q('#rcin').oninput=e=>{recDraft=e.target.value.slice(0,80)};
 document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>sendRec(RECP[S.role][+b.dataset.rs]));
