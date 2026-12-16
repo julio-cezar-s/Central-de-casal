@@ -1,5 +1,6 @@
 // Apresentações de sintomas, alertas, humor e padrões por fase do ciclo.
 // Dependências de vLibPh: S, cDay, fasePh, PH.
+let alOpen=null;
 const MOOD=[['😣','Mal'],['😕','Meio pra baixo'],['😐','Normal'],['🙂','Bem'],['😄','Ótimo']];
 function ckStreak(){let n=0,d=today();if(!S.ck[iso(d)])d=addD(d,-1);while(S.ck[iso(d)]){n++;d=addD(d,-1)}return n}
 function vCk(){const k=iso(today()),v=S.ck[k];
@@ -28,7 +29,19 @@ function vSint(){return `<h1>Como estou hoje</h1><p class="sub">Toque no que voc
 <label>Intensidade</label><div class="seg" id="seg">${['Leve','Média','Forte'].map((x,i)=>`<button aria-pressed="${lvl===i+1}" data-l="${i+1}">${x}</button>`).join('')}</div>
 <label for="nt">Quer dizer mais alguma coisa?</label><textarea id="nt" rows="3" placeholder="Ex.: preciso de um abraço"></textarea>
 <button class="cta" id="send">Avisar meu amor 💌</button>`}
-function vAl(){const l=S.alerts;return `<h1>${S.her?'Alertas de '+esc(S.her):'Alertas dela'}</h1><p class="sub">${S.her?'Avisos enviados por '+esc(S.her)+'.':'Avisos enviados pela sua namorada.'}</p>`+(l.length?l.map((a,i)=>`<div class="al ${a.seen?'':'new'}"><b>${a.sint.map(esc).join(', ')}</b> · ${['','leve','média','forte'][a.lvl]}<br><small>${esc(a.date.split('-').reverse().join('/'))} às ${esc(a.time)}</small>${a.note?`<p style="margin:6px 0 0">“${esc(a.note)}”</p>`:''}${(g=>`<div class="tip${g.urg?' urg':''}">${g.urg?'<b>🚨 Alerta forte: priorize ela hoje.</b><br>':''}${g.items.map(esc).join('<br>')}</div>`)(sugAl(a))}${a.seen?'':`<p style="margin:10px 0 0"><button class="ghost" data-seen="${i}">Marcar como visto</button> <button class="ghost" data-go="ide">💡 Ideias do casal</button></p>`}</div>`).join(''):`<div class="empty">Nenhum alerta ainda. Quando ela avisar que não está bem, aparece aqui.</div>`)}
+function vAl(){
+const l=S.alerts,unseen=l.filter(a=>!a.seen).length;
+const heading=`<div class="hd"><div><h1>${S.her?'Alertas de '+esc(S.her):'Alertas dela'}</h1><p class="sub">${S.her?'Avisos enviados por '+esc(S.her)+'.':'Avisos enviados pela sua namorada.'}</p></div>${l.length?`<span class="al-count">${unseen?unseen+' novo'+(unseen===1?'':'s'):l.length+' registro'+(l.length===1?'':'s')}</span>`:''}</div>`;
+if(alOpen!==null){
+const a=l[alOpen];
+if(!a)alOpen=null;
+else{
+const level=['','Leve','Média','Forte'][a.lvl]||'Leve',g=sugAl(a);
+return `<div class="hd"><div><h1>Detalhes do alerta</h1><p class="sub">${esc(a.date.split('-').reverse().join('/'))} às ${esc(a.time)}</p></div><button class="ghost" id="al-back">‹ Voltar</button></div><section class="al al-detail ${a.seen?'':'new'}"><div class="al-detail-title"><b>${a.sint.map(esc).join(', ')}</b><span class="al-level lvl-${a.lvl}">${level}</span></div><p class="sub al-date">${a.seen?'Visualizado':'Novo alerta'} · ${esc(a.date.split('-').reverse().join('/'))} às ${esc(a.time)}</p>${a.note?`<div class="al-note"><b>Mensagem dela</b><p>“${esc(a.note)}”</p></div>`:''}<div class="tip${g.urg?' urg':''}">${g.urg?'<b>🚨 Alerta forte: priorize ela hoje.</b><br>':''}${g.items.map(esc).join('<br>')}</div>${a.seen?'':`<button class="ghost al-action" data-seen="${alOpen}">Marcar como visto</button><button class="cta al-action" data-go="ide">💡 Ideias do casal</button>`}</section>`;
+}
+}
+return heading+(l.length?`<div class="al-list">${l.map((a,i)=>`<button type="button" class="al-card ${a.seen?'':'new'}" data-alert-open="${i}" aria-label="Abrir alerta: ${esc(a.sint.join(', '))}"><span class="al-card-icon">${a.seen?'🔔':'🔴'}</span><span class="al-card-main"><b>${a.sint.map(esc).join(', ')}</b><small>${esc(a.date.split('-').reverse().join('/'))} · ${esc(a.time)}</small></span><span class="al-card-meta"><span class="al-level lvl-${a.lvl}">${['','Leve','Média','Forte'][a.lvl]||'Leve'}</span><small>${a.seen?'Visualizado':'Novo'}</small></span><span class="al-chevron" aria-hidden="true">›</span></button>`).join('')}</div>`:`<div class="empty">Nenhum alerta ainda. Quando ela avisar que não está bem, aparece aqui.</div>`);
+}
 
 
 function vLibPh(){if(S.adult===false)return '';if(S.role==='ele'&&S.libSh.ela===false)return '';const pts=[];Object.entries(S.lib).forEach(([d,L])=>{if(!L.ela)return;const c=cDay(d);if(c)pts.push({v:L.ela,ph:fasePh(c.n,c.L)})});if(!pts.length)return '';
