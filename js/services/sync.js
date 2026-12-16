@@ -119,6 +119,7 @@ function ccSyncBuildRecords(state){
 }
 function ccSyncRecordId(record){return record.record_type+':'+record.record_key}
 function ccSyncQueueState(state){
+  if(window.CC_SECURE_MODE===true)return 0;
   const records=ccSyncBuildRecords(state),snapshot=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_SNAPSHOT_STORAGE),{}),outbox=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_OUTBOX_STORAGE),{});
   const remote=ccSyncReadJson(ccSyncStorageKey(CC_SYNC_REMOTE_STORAGE),{});
   const cloud=typeof CC_CLOUD_STATE!=='undefined'?CC_CLOUD_STATE:null;
@@ -317,6 +318,7 @@ async function ccSyncFetchOne(client,coupleId,pending){
   return data||null;
 }
 async function ccSyncPush(){
+  if(window.CC_SECURE_MODE===true)throw new Error('A sincronização está pausada até a criptografia ponta a ponta ser integrada. Os dados permanecem protegidos neste aparelho.');
   const {client,coupleId,userId}=await ccSyncRequireMembership();
   ccSyncAssertCurrentLink(userId,coupleId);
   if(!ccSyncImportApproved())return {sent:0,conflicts:0,failed:0,skipped:ccSyncQueueStatus().pending,awaitingImportApproval:true};
@@ -395,6 +397,7 @@ async function ccSyncPush(){
   return results;
 }
 async function ccSyncPull(){
+  if(window.CC_SECURE_MODE===true)throw new Error('A sincronização está pausada até a criptografia ponta a ponta ser integrada. Os dados permanecem protegidos neste aparelho.');
   const {client,coupleId,userId}=await ccSyncRequireMembership();
   ccSyncAssertCurrentLink(userId,coupleId);
   const types=Object.values(CC_SYNC_RECORD_TYPES);
@@ -735,6 +738,7 @@ function ccSyncHasActiveEditor(){
   return !!(active&&root&&root.contains(active)&&active.matches('input,textarea,select,[contenteditable="true"]'));
 }
 function ccSyncEnsurePolling(){
+  if(window.CC_SECURE_MODE===true)return;
   const linked=CC_CLOUD_STATE&&CC_CLOUD_STATE.phase==='linked'&&CC_CLOUD_STATE.coupleId&&typeof S!=='undefined'&&S.setup&&S.role;
   if(!linked){
     if(CC_SYNC_POLL_TIMER!==null)clearInterval(CC_SYNC_POLL_TIMER);
