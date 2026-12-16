@@ -36,6 +36,9 @@
       throw new TypeError("A chave compartilhada precisa ter 256 bits.");
     }
     const id = storageId(coupleId, epoch);
+    if (await root.CCSecureStorage.get(id) !== null) {
+      throw new Error("Esta época já possui uma chave neste aparelho. A chave existente não será substituída.");
+    }
     await root.CCSecureStorage.put(id, {
       version: VERSION,
       coupleId: requireCoupleId(coupleId),
@@ -69,9 +72,11 @@
       throw new Error("A chave local da época está inválida ou corrompida.");
     }
     const rawKey = new Uint8Array(stored.rawKey);
-    const key = await root.CCCrypto.importDataKey(rawKey);
-    rawKey.fill(0);
-    return key;
+    try { return await root.CCCrypto.importDataKey(rawKey); }
+    finally {
+      rawKey.fill(0);
+      stored.rawKey.fill(0);
+    }
   }
 
   async function wrapForMember(coupleId, epoch, wrappingKey, senderId, recipientId) {
@@ -87,6 +92,7 @@
       );
     } finally {
       rawKey.fill(0);
+      stored.rawKey.fill(0);
     }
   }
 
