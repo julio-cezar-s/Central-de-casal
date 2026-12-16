@@ -164,4 +164,5 @@ if(q('#cc-copy-link'))q('#cc-copy-link').onclick=()=>{
 };
 document.querySelectorAll('[data-cc-approve]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccApprove,true),'Entrada aprovada. O segundo aparelho já pode se vincular.'));
 document.querySelectorAll('[data-cc-reject]').forEach(b=>b.onclick=()=>ccRun(ccReviewInviteRequest(b.dataset.ccReject,false),'Pedido recusado.'));
+  if(typeof ccTurnstileMount==='function')ccTurnstileMount();
 }
