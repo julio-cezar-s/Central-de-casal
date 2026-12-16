@@ -39,7 +39,7 @@
 
   async function createEpochKey() {
     const crypto = engine();
-    const rawKey = crypto.generateDataKey();
+    const rawKey = await crypto.generateDataKey();
     return { rawKey, key: await crypto.importDataKey(rawKey) };
   }
 
@@ -48,7 +48,7 @@
     const id = createRecordId();
     const aad = context(coupleId, id, epoch);
     const plaintext = JSON.stringify(record);
-    if (typeof plaintext !== "string" || plaintext.length > MAX_RECORD_BYTES) {
+    if (typeof plaintext !== "string" || new TextEncoder().encode(plaintext).length > MAX_RECORD_BYTES) {
       throw new RangeError("O registro excede o limite seguro de tamanho.");
     }
     const encrypted = await crypto.encryptText(dataKey, plaintext, aad);
@@ -86,7 +86,7 @@
       iv: envelope.iv,
       ciphertext: envelope.ciphertext
     }, aad);
-    if (plaintext.length > MAX_RECORD_BYTES) {
+    if (new TextEncoder().encode(plaintext).length > MAX_RECORD_BYTES) {
       throw new RangeError("O registro descriptografado excede o limite seguro.");
     }
     let record;
