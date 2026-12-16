@@ -80,7 +80,7 @@
     return randomBytes(32);
   }
 
-  async function importDataKey(rawKey) {
+  function isCryptoKey(value) {\n    return !!value && typeof value === "object" &&\n      typeof value.type === "string" && typeof value.extractable === "boolean" &&\n      value.algorithm && Array.isArray(value.usages);\n  }\n\n  async function importDataKey(rawKey) {
     const bytes = toBytes(rawKey);
     if (bytes.length !== 32) throw new Error("A chave de dados precisa ter 256 bits.");
     return webCrypto().subtle.importKey("raw", bytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
@@ -138,7 +138,7 @@
     if (typeof plaintext !== "string" || typeof context !== "string" || !context.length || context.length > 200) {
       throw new TypeError("Conteúdo ou contexto de criptografia inválido.");
     }
-    const key = root.CryptoKey && dataKey instanceof root.CryptoKey ? dataKey : await importDataKey(dataKey);
+    const key = isCryptoKey(dataKey) ? dataKey : await importDataKey(dataKey);
     const iv = randomBytes(12);
     const aad = new TextEncoder().encode(DATA_AAD_PREFIX + context);
     const ciphertext = await webCrypto().subtle.encrypt(
@@ -162,7 +162,7 @@
     const iv = fromBase64Url(payload.iv);
     const ciphertext = fromBase64Url(payload.ciphertext);
     if (iv.length !== 12 || ciphertext.length < 16) throw new Error("Conteúdo criptografado corrompido.");
-    const key = root.CryptoKey && typeof root.CryptoKey === "function" && dataKey instanceof root.CryptoKey ? dataKey : await importDataKey(dataKey);
+    const key = isCryptoKey(dataKey) ? dataKey : await importDataKey(dataKey);
     try {
       const plaintext = await webCrypto().subtle.decrypt(
         {
