@@ -219,19 +219,75 @@ function ccQuizConfirmDelete(){
       <div class="quiz-confirm-icon" aria-hidden="true">🗑️</div>
       <h2 id="quiz-confirm-title">Excluir este quiz?</h2>
       <p id="quiz-confirm-description">As respostas vinculadas também serão apagadas. Essa ação não pode ser desfeita.</p>
+      <div class="quiz-slide-confirm">
+        <div class="quiz-slide-track" data-slide-track>
+          <div class="quiz-slide-fill" data-slide-fill></div>
+          <span class="quiz-slide-label" data-slide-label>Deslize para excluir</span>
+          <button type="button" class="quiz-slide-thumb" data-slide-thumb role="slider" tabindex="0" aria-label="Deslizar para excluir o quiz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">›</button>
+        </div>
+        <small class="quiz-slide-hint" data-slide-hint>Arraste o botão até o final para confirmar</small>
+      </div>
       <div class="quiz-confirm-actions">
         <button type="button" class="ghost" data-quiz-cancel>Cancelar</button>
-        <button type="button" class="quiz-confirm-delete" data-quiz-confirm>Excluir quiz</button>
       </div>
     </section>`;
-    const finish=value=>{document.removeEventListener('keydown',onKey);overlay.remove();resolve(value)};
-    const onKey=event=>{if(event.key==='Escape')finish(false)};
+    const thumb=overlay.querySelector('[data-slide-thumb]');
+    const track=overlay.querySelector('[data-slide-track]');
+    const fill=overlay.querySelector('[data-slide-fill]');
+    const label=overlay.querySelector('[data-slide-label]');
+    const hint=overlay.querySelector('[data-slide-hint]');
+    let progress=0,dragging=false,pointerId=null,settled=false;
+    const finish=value=>{
+      if(settled)return;
+      settled=true;
+      document.removeEventListener('keydown',onKey);
+      overlay.remove();
+      resolve(value);
+    };
+    const update=value=>{
+      progress=Math.max(0,Math.min(100,value));
+      track.style.setProperty('--slide-progress',progress+'%');
+      thumb.setAttribute('aria-valuenow',String(Math.round(progress)));
+      thumb.setAttribute('aria-valuetext',progress>=100?'Pronto para confirmar':'Arraste até o final');
+      if(progress>=100){label.textContent='Solte para excluir';hint.textContent='A exclusão será executada ao soltar';}
+      else{label.textContent='Deslize para excluir';hint.textContent='Arraste o botão até o final para confirmar';}
+    };
+    const reset=()=>{
+      dragging=false;pointerId=null;update(0);
+      hint.textContent='Não chegou ao final. Tente novamente ou cancele.';
+    };
+    const onKey=event=>{
+      if(event.key==='Escape'){finish(false);return;}
+      if(['ArrowRight','ArrowUp'].includes(event.key)){event.preventDefault();update(progress+10)}
+      else if(['ArrowLeft','ArrowDown'].includes(event.key)){event.preventDefault();update(progress-10)}
+      else if(event.key==='Home'){event.preventDefault();update(0)}
+      else if(['Enter',' '].includes(event.key)&&progress>=100){event.preventDefault();finish(true)}
+    };
+    thumb.addEventListener('pointerdown',event=>{
+      if(settled)return;
+      event.preventDefault();dragging=true;pointerId=event.pointerId;
+      thumb.setPointerCapture(pointerId);
+    });
+    thumb.addEventListener('pointermove',event=>{
+      if(!dragging||event.pointerId!==pointerId)return;
+      const rect=track.getBoundingClientRect();
+      const knob=thumb.getBoundingClientRect().width;
+      const available=Math.max(1,rect.width-knob);
+      update(((event.clientX-rect.left-knob/2)/available)*100);
+    });
+    const release=event=>{
+      if(!dragging||event.pointerId!==pointerId)return;
+      dragging=false;pointerId=null;
+      if(progress>=98){update(100);finish(true)}else reset();
+    };
+    thumb.addEventListener('pointerup',release);
+    thumb.addEventListener('pointercancel',reset);
     overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false)});
     overlay.querySelector('[data-quiz-cancel]').addEventListener('click',()=>finish(false));
-    overlay.querySelector('[data-quiz-confirm]').addEventListener('click',()=>finish(true));
+    thumb.addEventListener('keydown',onKey);
     document.addEventListener('keydown',onKey);
     document.body.appendChild(overlay);
-    overlay.querySelector('[data-quiz-cancel]').focus();
+    thumb.focus();
   });
 }
 async function ccQuizDelete(quizId){
