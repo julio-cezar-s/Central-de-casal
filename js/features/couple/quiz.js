@@ -360,8 +360,11 @@ function bindQuiz(){
       const current=q('#quiz-answer-save');
       if(current){
         current.disabled=false;
-        current.classList.remove('quiz-save-loading','quiz-save-success');
+        current.classList.remove('quiz-save-loading','quiz-save-success','quiz-save-error');
         current.textContent='Salvar minhas respostas';
+        void current.offsetWidth;
+        current.classList.add('quiz-save-error');
+        setTimeout(()=>current.classList.remove('quiz-save-error'),450);
       }
       toast(error.message||'Não foi possível salvar as respostas.');
     }
