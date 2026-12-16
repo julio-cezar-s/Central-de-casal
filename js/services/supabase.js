@@ -47,6 +47,7 @@ function ccTurnstileMount(){
         if(!CC_TURNSTILE_PENDING)return;
         const pending=CC_TURNSTILE_PENDING;
         CC_TURNSTILE_PENDING=null;
+        ccTurnstileRemove();
         pending.reject(new Error('A verificação falhou. Tente novamente.'));
       }
     });
