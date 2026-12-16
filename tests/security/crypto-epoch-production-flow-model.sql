@@ -290,7 +290,7 @@ end $$;
 
 -- Saída do proprietário: revoga membro e congela a época no mesmo statement/transação.
 select crypto_flow_model.leave_couple('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111');
-do $$ begin
+do $flow$ begin
  if exists(select 1 from crypto_flow_model.members where user_id='11111111-1111-4111-8111-111111111111' and revoked_at is null) then raise exception 'leaver_still_active'; end if;
  if (select status from crypto_flow_model.epochs where couple_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and epoch=1)<>'rotation_required' then raise exception 'epoch_not_frozen_with_leave'; end if;
  if not exists(select 1 from crypto_flow_model.members where user_id='22222222-2222-4222-8222-222222222222' and slot=1 and member_role='owner' and revoked_at is null) then raise exception 'successor_not_promoted'; end if;
