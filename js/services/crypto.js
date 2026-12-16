@@ -162,7 +162,7 @@
     const iv = fromBase64Url(payload.iv);
     const ciphertext = fromBase64Url(payload.ciphertext);
     if (iv.length !== 12 || ciphertext.length < 16) throw new Error("Conteúdo criptografado corrompido.");
-    const key = dataKey instanceof CryptoKey ? dataKey : await importDataKey(dataKey);
+    const key = root.CryptoKey && typeof root.CryptoKey === "function" && dataKey instanceof root.CryptoKey ? dataKey : await importDataKey(dataKey);
     try {
       const plaintext = await webCrypto().subtle.decrypt(
         {
