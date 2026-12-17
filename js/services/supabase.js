@@ -184,6 +184,16 @@ async function ccConnectIdentity(){
       cryptoKeyFingerprint:'',partnerCryptoFingerprint:'',cryptoKeyStatus:'',cryptoKeyBusy:false
     };
     if(membership)await ccLoadDeviceNames();
+    if(membership&&typeof CCSecureSyncStateBootstrap!=='undefined'){
+      try{
+        const migration=await CCSecureSyncStateBootstrap.migrateLinked(user.id,membership.couple_id);
+        CC_CLOUD_STATE={...CC_CLOUD_STATE,secureSyncStateMigration:migration};
+      }catch(syncStateError){
+        // A cópia antiga permanece intacta; não bloqueia a abertura do app,
+        // mas impede qualquer futura sincronização segura até reconciliação.
+        CC_CLOUD_STATE={...CC_CLOUD_STATE,syncError:'Não foi possível migrar o estado local da sincronização para o cofre protegido. Os dados antigos foram preservados.'};
+      }
+    }
     return CC_CLOUD_STATE;
   }catch(error){
     if(flowId!==CC_CLOUD_FLOW_ID)return CC_CLOUD_STATE;
