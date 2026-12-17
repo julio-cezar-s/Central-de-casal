@@ -168,9 +168,6 @@ end $$;
 -- p_actor representa auth.uid() no modelo descartável. A identidade que
 -- cadastra a chave só pode cadastrar o próprio envelope; confirmação é ação
 -- separada e nunca recebe um booleano de confiança enviado pelo cliente.
--- p_actor representa auth.uid() no modelo descartável. A identidade que
--- cadastra a chave só pode cadastrar o próprio envelope; confirmação é ação
--- separada e nunca recebe um booleano de confiança enviado pelo cliente.
 create function crypto_flow_model.register_envelope(
  p_couple uuid,p_epoch integer,p_actor uuid,p_user uuid,p_fingerprint text,p_envelope text
 ) returns void language plpgsql as $func$
@@ -298,6 +295,22 @@ insert into crypto_flow_model.members(couple_id,user_id,slot,member_role) values
 select crypto_flow_model.begin_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1);
 select crypto_flow_model.register_envelope('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111','11111111-1111-4111-8111-111111111111',repeat('A',64),'envelope-user-a-epoch-1');
 select crypto_flow_model.register_envelope('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'22222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222',repeat('B',64),'envelope-user-b-epoch-1');
+do $test$ begin
+ begin
+  perform crypto_flow_model.register_envelope('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222',repeat('F',64),'forbidden-envelope');
+  raise exception 'member_registered_key_for_another_user';
+ exception when others then
+  if sqlerrm='member_registered_key_for_another_user' then raise; end if;
+  if sqlerrm<>'cannot_register_for_another_member' then raise; end if;
+ end;
+ begin
+  perform crypto_flow_model.activate_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1);
+  raise exception 'epoch_activated_without_fingerprint_confirmation';
+ exception when others then
+  if sqlerrm='epoch_activated_without_fingerprint_confirmation' then raise; end if;
+  if sqlerrm<>'missing_confirmed_member_envelope' then raise; end if;
+ end;
+end $test$;
 do $ begin
  begin perform crypto_flow_model.confirm_own_fingerprint('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111',repeat('B',64)); raise exception 'confirmed_other_fingerprint';
  exception when others then if sqlerrm='confirmed_other_fingerprint' then raise; end if; if sqlerrm<>'own_fingerprint_confirmation_mismatch' then raise; end if; end;
