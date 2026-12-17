@@ -278,6 +278,7 @@
     createIdentityKeyPairInSecureStorage,
     unlockIdentityPrivateKeyFromSecureStorage,
     getIdentityPublicKeyFromSecureStorage,
+    exportIdentityForCloud,
     getPublicKeyFingerprint,
     deriveCoupleKey
   });
