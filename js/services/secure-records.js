@@ -98,7 +98,7 @@
     return { rawKey, key: await engine().importDataKey(rawKey) };
   }
 
-  async function sealRecord(dataKey, coupleId, epoch, record) {
+  async function sealRecord(dataKey, coupleId, epoch, record, suppliedRecordId) {
     const crypto = engine();
     if (!record || typeof record !== "object" || Array.isArray(record)) {
       throw new TypeError("O registro compartilhado precisa ser um objeto.");
@@ -107,7 +107,9 @@
     if (recordType === "libido" && !["ela", "ele"].includes(record.role)) {
       throw new TypeError("O registro de libido precisa identificar o participante autorizado.");
     }
-    const id = createRecordId();
+    const id = suppliedRecordId === undefined
+      ? createRecordId()
+      : requireUuid(suppliedRecordId, "Identificador do registro criptografado");
     const aad = context(coupleId, id, epoch, recordType);
     const plaintext = JSON.stringify(record);
     if (typeof plaintext !== "string" || new TextEncoder().encode(plaintext).length > MAX_RECORD_BYTES) {
