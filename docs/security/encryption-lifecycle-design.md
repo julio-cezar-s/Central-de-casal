@@ -222,3 +222,6 @@ O helper `private.cc_is_crypto_epoch_member()` compara o `joined_at` atual com o
 5. As funções atuais de saída/convite, as tabelas de registros/quizzes e os dados existentes não foram alterados por este rascunho.
 
 Os testes cobrem: chave pública de outro usuário rejeitada, leitura de envelope somente pelo destinatário, usuário externo sem leitura, usuário revogado sem acesso, reentrada sem acesso ao snapshot antigo, proibição de reutilizar fingerprint e criação de envelope solo. O teste não prova a criptografia AES/ECDH em si, nem concorrência real entre dois clientes; valida DDL, grants, RLS e regras transacionais do protótipo.
+
+
+**Aviso de segurança importante:** o RLS atual de `couple_records` e das tabelas de quizzes ainda autoriza leitura com base apenas na associação ativa. Este rascunho não substitui essas políticas. Portanto, não bloqueia sozinho a leitura de registros legados por alguém que volte ao casal. A futura implantação só poderá ocorrer junto da migração dos payloads e da substituição das políticas dessas tabelas por regras que validem a época e o snapshot de associação.
