@@ -76,11 +76,11 @@
       userId,
       existing.encrypted_private_key
     );
-    const localIdentity = await root.CCSecureStorage.get("ecdh-identity-private:v1:" + userId);
-    if (!remoteIdentity || !localIdentity ||
+    const localStoredIdentity = await root.CCSecureStorage.get("ecdh-identity-private:v1:" + userId);
+    if (!remoteIdentity || !localStoredIdentity ||
         remoteIdentity.userId !== userId ||
-        remoteIdentity.fingerprint !== localIdentity.fingerprint ||
-        JSON.stringify(remoteIdentity.publicKey) !== JSON.stringify(localIdentity.publicKey)) {
+        remoteIdentity.fingerprint !== localStoredIdentity.fingerprint ||
+        JSON.stringify(remoteIdentity.publicKey) !== JSON.stringify(localStoredIdentity.publicKey)) {
       throw new Error("A identidade criptográfica remota não corresponde a este aparelho. O backup foi bloqueado.");
     }
 
