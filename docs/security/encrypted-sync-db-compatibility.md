@@ -70,6 +70,23 @@ O armazenamento de controle da sincronização foi preparado em `js/services/sec
 5. Executar testes reais com os dois dispositivos, incluindo perda de rede, saída/reentrada no casal, restauração e consentimento revogado.
 6. Só então apresentar a migração SQL para aprovação explícita e aplicar em produção em etapa separada.
 
+
+## Migração controlada de registros legados
+
+A operação SQL proposta está em `supabase/migrations/20261217020000_migrate_legacy_encrypted_records.sql`. Ela não foi aplicada em produção.
+
+A RPC `public.migrate_legacy_couple_record`:
+- exige usuário autenticado e vínculo ativo com o casal;
+- bloqueia revisão desatualizada, registro já cifrado e categorias fora da allowlist;
+- recebe apenas o envelope cifrado, nunca o conteúdo em texto claro;
+- troca o identificador legado por UUID opaco e atualiza o envelope na mesma transação;
+- preserva exclusão lógica e campos de auditoria; os gatilhos existentes continuam validando payload e consentimento de libido;
+- não permite que um cliente comum altere diretamente `record_key`, mesmo que tente definir o GUC interno usado pela RPC.
+
+O teste SQL completo foi aprovado em PostgreSQL descartável: [execução 50141927291](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50141927291). Isso valida a proposta em ambiente de teste, não autoriza sua aplicação no banco real.
+
+O adaptador cliente `js/services/secure-legacy-migration.js` oferece `preview` (somente leitura) e `migrateBatch` (operação explícita, limitada a até 50 registros por chamada). Antes de cada lote, confere cofre desbloqueado, identidade autenticada, vínculo ativo e chave de época disponível. Para cada registro, cifra no dispositivo e chama a RPC com ID, revisão esperada, novo UUID e envelope. A revisão evita sobrescrever alterações concorrentes. O adaptador foi carregado no HTML, mas ainda não está conectado a uma tela nem foi executado contra o Supabase real.
+
 ## Proteção de dados existentes
 
 - Nenhum registro existente foi reescrito.
