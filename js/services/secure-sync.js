@@ -202,10 +202,14 @@
     const mapping = await readMap(couple);
     const reverse = new Map();
     Object.entries(mapping.keys).forEach(([localKey, remoteId]) => {
-      if (reverse.has(remoteId) && reverse.get(remoteId) !== localKey) {
+      const separator = localKey.indexOf(":");
+      if (separator < 1) throw new Error("O mapa de sincronização contém uma identidade local inválida.");
+      const identity = { type: localKey.slice(0, separator), key: localKey.slice(separator + 1) };
+      const previous = reverse.get(remoteId);
+      if (previous && (previous.type !== identity.type || previous.key !== identity.key)) {
         throw new Error("O mapa de sincronização associa mais de um registro local à mesma chave remota.");
       }
-      reverse.set(remoteId, localKey);
+      reverse.set(remoteId, identity);
     });
     let mappingChanged = false;
     const keys = new Map();
@@ -230,15 +234,19 @@
       const data = { ...record };
       delete data.record_type;
       validateRecordData(row.record_type, data);
-      const localKey = reverse.get(opened.recordId) || opened.recordId;
-      if (!reverse.has(opened.recordId)) {
+      const mappedIdentity = reverse.get(opened.recordId);
+      if (mappedIdentity && mappedIdentity.type !== row.record_type) {
+        throw new Error("A chave remota está associada a uma categoria local diferente.");
+      }
+      const localKey = mappedIdentity ? mappedIdentity.key : opened.recordId;
+      if (!mappedIdentity) {
         const identity = row.record_type + ":" + localKey;
         const existing = mapping.keys[identity];
         if (existing && existing !== opened.recordId) {
           throw new Error("O registro remoto colide com um identificador local já associado.");
         }
         mapping.keys[identity] = opened.recordId;
-        reverse.set(opened.recordId, identity);
+        reverse.set(opened.recordId, { type: row.record_type, key: localKey });
         mappingChanged = true;
       }
       output.push(Object.freeze({
