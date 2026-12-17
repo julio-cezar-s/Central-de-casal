@@ -1,0 +1,56 @@
+name: Crypto epoch schema draft tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/security/crypto-epoch-schema-draft.sql'
+      - 'tests/security/crypto-epoch-schema-test-setup.sql'
+      - 'tests/security/crypto-epoch-schema-rls.sql'
+      - '.github/workflows/crypto-epoch-schema-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/security/crypto-epoch-schema-draft.sql'
+      - 'tests/security/crypto-epoch-schema-test-setup.sql'
+      - 'tests/security/crypto-epoch-schema-rls.sql'
+      - '.github/workflows/crypto-epoch-schema-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  schema-draft:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crypto_epoch_schema_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crypto_epoch_schema_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create disposable Supabase-like schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-schema-test-setup.sql
+      - name: Apply draft only to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-epoch-schema-draft.sql
+      - name: Verify RLS and epoch lifecycle schema
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-schema-rls.sql
