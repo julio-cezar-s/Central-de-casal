@@ -121,8 +121,5 @@
     }
   }
 
-  root.CCSecureCloudVault = Object.freeze({
-    publish: root.CCSecureCloudVault && root.CCSecureCloudVault.publish,
-    restore
-  });
+  root.CCSecureCloudRestore = Object.freeze({ restore });
 }(typeof globalThis !== "undefined" ? globalThis : this));
