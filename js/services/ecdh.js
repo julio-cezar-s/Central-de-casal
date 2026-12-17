@@ -189,6 +189,33 @@
     );
   }
 
+  async function exportIdentityForCloud(userId) {
+    const id = requireId(userId, "Identificador da conta");
+    const storage = secureStorage();
+    if (typeof storage.encryptForCloud !== "function") {
+      throw new Error("O armazenamento seguro não oferece exportação criptografada.");
+    }
+    const stored = await storage.get(privateStorageId(id));
+    if (!stored || stored.version !== VERSION || stored.userId !== id ||
+        !stored.privateKey || stored.privateKey.kty !== "EC" ||
+        stored.privateKey.crv !== CURVE || typeof stored.privateKey.d !== "string") {
+      throw new Error("A identidade privada deste aparelho não está pronta para backup.");
+    }
+    const publicKey = publicJwk(stored.publicKey);
+    const fingerprint = await getPublicKeyFingerprint(publicKey, id);
+    if (fingerprint !== stored.fingerprint) {
+      throw new Error("A impressão digital local não confere. O backup foi bloqueado.");
+    }
+    return storage.encryptForCloud(id, {
+      version: VERSION,
+      curve: CURVE,
+      userId: id,
+      privateKey: stored.privateKey,
+      publicKey,
+      fingerprint
+    });
+  }
+
   async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId, expectedPartnerFingerprint) {
     const ownId = requireId(ownUserId, "Identificador da própria conta");
     const partnerId = requireId(partnerUserId, "Identificador da outra conta");
