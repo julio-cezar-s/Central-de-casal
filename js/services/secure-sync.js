@@ -60,7 +60,7 @@
   }
 
   function validDate(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.slice(0, 4) === "0000") return false;
     const parsed = new Date(value + "T00:00:00Z");
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
   }
@@ -123,6 +123,7 @@
       bool("seen");
     } else if (type === "note") {
       text("from", 3, 1); text("txt", 500, 1);
+      if (typeof data.txt !== "string" || data.txt.length < 1 || data.txt.length > 500) throw new TypeError("Texto do recado obrigatório ou inválido.");
       if (!["ela", "ele"].includes(data.from)) throw new TypeError("Remetente inválido no recado.");
       if (Object.prototype.hasOwnProperty.call(data, "date") && !validDate(data.date)) {
         throw new TypeError("Data inválida no recado.");
@@ -134,6 +135,7 @@
       bool("seen");
     } else if (type === "idea") {
       text("c", 3, 1); text("ti", 60, 1); text("note", 120); text("who", 40); bool("done");
+      if (typeof data.ti !== "string" || data.ti.length < 1 || data.ti.length > 60) throw new TypeError("Título da ideia obrigatório ou inválido.");
       if (!["fil", "lug", "pre", "com", "out"].includes(data.c)) {
         throw new TypeError("Categoria de ideia inválida.");
       }
