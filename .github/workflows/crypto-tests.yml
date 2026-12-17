@@ -14,6 +14,8 @@ on:
       - "js/services/secure-records.js"
       - "js/services/secure-epoch-vault.js"
       - "js/services/secure-sync.js"
+      - "js/services/secure-sync-state.js"
+      - "tests/secure-sync-state.test.cjs"
       - "tests/secure-sync.test.cjs"
       - "js/services/secure-quiz-answers.js"
       - "js/services/secure-vault.js"
@@ -94,6 +96,7 @@ jobs:
           node --check js/services/secure-records.js
           node --check js/services/secure-epoch-vault.js
           node --check js/services/secure-sync.js
+          node --check js/services/secure-sync-state.js
           node --check js/services/secure-quiz-answers.js
           node --check js/services/secure-vault.js
           node --check js/services/secure-cloud-vault.js
