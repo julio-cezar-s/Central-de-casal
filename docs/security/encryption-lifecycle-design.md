@@ -190,3 +190,35 @@ Esta seção complementa e prevalece sobre qualquer descrição anterior que tra
 ### 10.5 Consequência para a implementação
 
 Não aplicar ainda a proposta inicial de `couple_member_public_keys` com chave única por participante/casal nem a migração de dados em produção. O próximo artefato deve ser um schema de teste descartável que modele: DEK aleatória por época, envelopes por destinatário, ingresso pendente, bloqueio de leitura/gravação, respostas privadas de quiz e rotação transacional acoplada às funções atuais.
+
+
+## 11. Rascunho do schema de épocas e envelopes por destinatário (17/12/2026)
+
+Foi criado `docs/security/crypto-epoch-schema-draft.sql`, acompanhado por um setup e testes RLS executados em PostgreSQL 17 descartável. É um rascunho, não uma migration pronta para aplicar.
+
+### Descobertas confirmadas no banco de produção
+
+- `couple_members` usa chave primária `(couple_id,user_id)` e a aprovação de convite reativa a linha histórica, atualizando `joined_at`. Portanto, somente verificar `revoked_at IS NULL` permitiria que uma identidade que voltou enxergasse envelopes antigos.
+- `couple_member_public_keys` tem chave primária `(couple_id,user_id)` e `key_version = 1` obrigatório. Ela não comporta chaves novas por época nem reentrada sem alterar a tabela existente.
+- `leave_couple()` e `review_couple_invite_request()` já serializam alterações por casal usando advisory lock transacional e `couples FOR UPDATE`. A futura integração precisa chamar o helper de rotação dentro da mesma transação.
+
+### Estrutura proposta
+
+- `couple_crypto_epochs`: épocas monotônicas por casal e no máximo uma época `pending` e uma `active`.
+- `couple_crypto_epoch_members`: snapshot imutável de membros, incluindo `joined_at` e slot no momento da criação.
+- `couple_crypto_epoch_public_keys`: uma chave pública ECDH P-256 por participante e época; a fingerprint não pode ser reutilizada pela mesma identidade no casal.
+- `couple_crypto_epoch_key_envelopes`: um envelope da DEK por destinatário. O remetente grava; somente o destinatário pode ler.
+- `couple_crypto_epoch_fingerprint_confirmations`: confirmação mútua: cada participante confirma a fingerprint do parceiro. A época solo não exige confirmação de terceiro.
+- `couple_crypto_state`: estado da rotação, época atual e pendente. `sync_enabled` tem constraint que o mantém `false`.
+
+O helper `private.cc_is_crypto_epoch_member()` compara o `joined_at` atual com o snapshot. Assim, depois de uma revogação e reentrada da mesma conta, a associação nova não reabre acesso às chaves da associação antiga.
+
+### Transações e limites desta etapa
+
+1. A saída e a aprovação de reentrada devem manter o lock atual do casal e chamar `private.cc_mark_crypto_rotation()` antes do commit.
+2. A criação da nova época adquire o mesmo advisory lock, bloqueia a linha `couples`, bloqueia o estado criptográfico e captura o snapshot de membros ativos.
+3. A ativação exige snapshot ainda idêntico à associação ativa, chave pública e envelope para cada participante e confirmação mútua das fingerprints quando há dois participantes.
+4. A ativação muda o estado para `keys_ready`, mas **não habilita sincronização**. O servidor ainda não valida epoch em `couple_records` nem nos quizzes; isso exige outra etapa e migração de conteúdo.
+5. As funções atuais de saída/convite, as tabelas de registros/quizzes e os dados existentes não foram alterados por este rascunho.
+
+Os testes cobrem: chave pública de outro usuário rejeitada, leitura de envelope somente pelo destinatário, usuário externo sem leitura, usuário revogado sem acesso, reentrada sem acesso ao snapshot antigo, proibição de reutilizar fingerprint e criação de envelope solo. O teste não prova a criptografia AES/ECDH em si, nem concorrência real entre dois clientes; valida DDL, grants, RLS e regras transacionais do protótipo.
