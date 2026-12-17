@@ -141,6 +141,32 @@
     return { migrated, originalsPreserved: true };
   }
 
+  async function encryptForCloud(userId, value) {
+    const key = requireUnlocked();
+    if (typeof userId !== "string" || !/^[0-9a-f-]{36}$/i.test(userId)) {
+      throw new TypeError("Identificador da conta inválido.");
+    }
+    return root.CCCrypto.encryptText(
+      key,
+      JSON.stringify(value),
+      "cloud-vault:v1:" + userId.toLowerCase()
+    );
+  }
+
+  async function decryptFromCloud(userId, payload) {
+    const key = requireUnlocked();
+    if (typeof userId !== "string" || !/^[0-9a-f-]{36}$/i.test(userId)) {
+      throw new TypeError("Identificador da conta inválido.");
+    }
+    const plaintext = await root.CCCrypto.decryptText(
+      key,
+      payload,
+      "cloud-vault:v1:" + userId.toLowerCase()
+    );
+    try { return JSON.parse(plaintext); }
+    catch (error) { throw new Error("A cópia criptografada da identidade está corrompida."); }
+  }
+
   async function removeMigratedLegacy(storageKeys) {
     requireUnlocked();
     if (!Array.isArray(storageKeys) || storageKeys.some(key => typeof key !== "string" || !key)) {
