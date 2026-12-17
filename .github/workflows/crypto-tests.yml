@@ -15,9 +15,13 @@ on:
       - "js/services/secure-epoch-vault.js"
       - "js/services/secure-sync.js"
       - "js/services/secure-sync-state.js"
+      - "js/services/secure-sync-state-bootstrap.js"
+      - "tests/secure-sync-state-bootstrap.test.cjs"
       - "js/services/secure-legacy-migration.js"
       - "tests/secure-legacy-migration.test.cjs"
       - "tests/secure-sync-state.test.cjs"
+      - "js/services/secure-sync-state-bootstrap.js"
+      - "tests/secure-sync-state-bootstrap.test.cjs"
       - "js/services/secure-legacy-migration.js"
       - "tests/secure-legacy-migration.test.cjs"
       - "tests/secure-sync.test.cjs"
@@ -105,6 +109,7 @@ jobs:
           node --check js/services/secure-epoch-vault.js
           node --check js/services/secure-sync.js
           node --check js/services/secure-sync-state.js
+          node --check js/services/secure-sync-state-bootstrap.js
           node --check js/services/secure-legacy-migration.js
           node --check js/services/secure-quiz-answers.js
           node --check js/services/secure-vault.js
@@ -117,4 +122,4 @@ jobs:
           node --check js/features/couple/couple-connection.js
           node --check js/script.js
       - name: Run isolated crypto tests
-        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-identity.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/secure-sync.test.cjs tests/secure-sync-state.test.cjs tests/secure-legacy-migration.test.cjs tests/secure-quiz-answers.test.cjs tests/secure-vault-bootstrap.test.cjs tests/secure-cloud-vault.test.cjs tests/secure-cloud-restore.test.cjs tests/shared-crypto.test.cjs
+        run: node --test tests/crypto.test.cjs tests/key-vault.test.cjs tests/ecdh.test.cjs tests/secure-identity.test.cjs tests/secure-records.test.cjs tests/secure-epoch-vault.test.cjs tests/secure-sync.test.cjs tests/secure-sync-state.test.cjs tests/secure-sync-state-bootstrap.test.cjs tests/secure-legacy-migration.test.cjs tests/secure-quiz-answers.test.cjs tests/secure-vault-bootstrap.test.cjs tests/secure-cloud-vault.test.cjs tests/secure-cloud-restore.test.cjs tests/shared-crypto.test.cjs
