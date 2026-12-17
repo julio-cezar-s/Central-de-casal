@@ -25,7 +25,7 @@
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError) throw authError;
     const user = authData && authData.user;
-    if (!user || user.id !== userId || user.is_anonymous === true) {
+    if (!user || user.id !== userId || user.is_anonymous !== false) {
       throw new Error("Vincule esta identidade a uma conta Google antes de enviar o backup criptografado.");
     }
 
