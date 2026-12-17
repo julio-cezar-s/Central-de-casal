@@ -147,9 +147,10 @@ end $rejoin$;
 reset role;
 
 -- A nova epoca nao aceita reutilizar a fingerprint antiga da mesma identidade.
+reset role;
+select private.cc_mark_crypto_rotation('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','manual');
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-select private.cc_mark_crypto_rotation('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','manual');
 select public.begin_couple_crypto_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','manual');
 do $fingerprint_reuse$ begin
   begin
