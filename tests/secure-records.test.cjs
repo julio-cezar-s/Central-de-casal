@@ -34,7 +34,7 @@ test("registros compartilhados: cifra campos e mantém apenas a categoria necess
 
 test("registros compartilhados: casal, identificador e época são autenticados", async () => {
   const epoch = await records.createEpochKey();
-  const sealed = await records.sealRecord(epoch.key, coupleId, 4, { value: "segredo" });
+  const sealed = await records.sealRecord(epoch.key, coupleId, 4, { record_type: "mood", value: "segredo" });
 
   await assert.rejects(records.openRecord(epoch.key, otherCoupleId, sealed), /Falha na autenticação/);
   await assert.rejects(records.openRecord(epoch.key, coupleId, {
@@ -56,8 +56,8 @@ test("registros compartilhados: casal, identificador e época são autenticados"
 
 test("registros compartilhados: rejeita envelope e identificadores inválidos", async () => {
   const epoch = await records.createEpochKey();
-  await assert.rejects(records.sealRecord(epoch.key, "casal-invalido", 1, { ok: true }), /Identificador do casal inválido/);
-  await assert.rejects(records.sealRecord(epoch.key, coupleId, 0, { ok: true }), /Época criptográfica inválida/);
+  await assert.rejects(records.sealRecord(epoch.key, "casal-invalido", 1, { record_type: "mood", ok: true }), /Identificador do casal inválido/);
+  await assert.rejects(records.sealRecord(epoch.key, coupleId, 0, { record_type: "mood", ok: true }), /Época criptográfica inválida/);
   await assert.rejects(records.openRecord(epoch.key, coupleId, {
     record_type: "unsupported", record_key: "not-a-uuid", data: {}
   }), /Tipo remoto/);
