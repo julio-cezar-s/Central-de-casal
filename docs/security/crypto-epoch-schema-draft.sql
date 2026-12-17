@@ -54,7 +54,7 @@ create table public.couple_crypto_state (
     references public.couple_crypto_epochs(couple_id, epoch) on delete restrict,
   foreign key (couple_id, pending_epoch)
     references public.couple_crypto_epochs(couple_id, epoch) on delete restrict,
-  check (current_epoch is null or pending_epoch is null)
+  check ((status = 'preparing') = (pending_epoch is not null))
 );
 
 insert into public.couple_crypto_state(couple_id)
@@ -276,6 +276,11 @@ begin
 
   if v_state.status not in ('uninitialized','rotation_required','join_pending') then
     raise exception 'crypto_epoch_transition_not_allowed' using errcode = '55000';
+  end if;
+  if (v_state.status = 'uninitialized' and p_reason <> 'initial')
+     or (v_state.status = 'rotation_required' and p_reason not in ('member_left','manual'))
+     or (v_state.status = 'join_pending' and p_reason not in ('member_joined','manual')) then
+    raise exception 'epoch_reason_does_not_match_crypto_state' using errcode = '22023';
   end if;
 
   select pg_catalog.count(*) into v_member_count
