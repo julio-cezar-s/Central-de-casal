@@ -53,15 +53,17 @@ Implementado em `js/services/secure-sync.js`, carregado em `index.html` e cobert
 
 O adaptador não envia requisições Supabase e não altera o estado principal do aplicativo.
 
+O armazenamento de controle da sincronização foi preparado em `js/services/secure-sync-state.js`, também carregado no app. Ele mantém fila, snapshots, revisões, conflitos, resoluções e autorização de importação no `CCSecureStorage` criptografado, separado por usuário e casal. Inclui importação verificável das cópias legadas que já foram migradas para o cofre, sem apagar nem sobrescrever cópias divergentes.
+
 ## Testes automatizados atuais
 
 - Workflow SQL: execução concluída com sucesso em PostgreSQL descartável.
-- Workflow criptográfico: 37 testes passaram, 0 falharam, incluindo o adaptador de sincronização ([execução](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50104613787)).
+- Workflow criptográfico: 42 testes passaram, 0 falharam, incluindo o adaptador e o armazenamento do estado de sincronização ([execução](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50105114399)).
 - Esses testes isolados não comprovam funcionamento em dois aparelhos, RLS real, OAuth, IndexedDB de navegador ou sincronização ponta a ponta em produção.
 
 ## O que ainda falta antes de liberar sincronização
 
-1. Migrar a fila, snapshots, revisões, conflitos e resoluções para armazenamento local cifrado; não basta cifrar somente o payload enviado.
+1. Integrar `CCSecureSyncState` ao fluxo real e substituir as leituras/gravações síncronas de `localStorage` na sincronização; o armazenamento seguro está preparado, mas o fluxo antigo ainda não o utiliza.
 2. Integrar o adaptador ao push/pull, preservando revisões, exclusões, concorrência, conflitos e autorização de importação.
 3. Completar a criação, confirmação independente, distribuição e rotação da chave de época entre os dois aparelhos.
 4. Integrar a criptografia das respostas de quiz ao fluxo real de quiz.
