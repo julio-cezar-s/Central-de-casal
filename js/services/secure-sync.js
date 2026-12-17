@@ -199,6 +199,15 @@
     requireDependencies();
     const couple = uuid(coupleId, "Identificador do casal");
     if (!Array.isArray(rows)) throw new TypeError("A lista remota precisa ser um array.");
+    const mapping = await readMap(couple);
+    const reverse = new Map();
+    Object.entries(mapping.keys).forEach(([localKey, remoteId]) => {
+      if (reverse.has(remoteId) && reverse.get(remoteId) !== localKey) {
+        throw new Error("O mapa de sincronização associa mais de um registro local à mesma chave remota.");
+      }
+      reverse.set(remoteId, localKey);
+    });
+    let mappingChanged = false;
     const keys = new Map();
     const output = [];
 
@@ -221,15 +230,27 @@
       const data = { ...record };
       delete data.record_type;
       validateRecordData(row.record_type, data);
+      const localKey = reverse.get(opened.recordId) || opened.recordId;
+      if (!reverse.has(opened.recordId)) {
+        const identity = row.record_type + ":" + localKey;
+        const existing = mapping.keys[identity];
+        if (existing && existing !== opened.recordId) {
+          throw new Error("O registro remoto colide com um identificador local já associado.");
+        }
+        mapping.keys[identity] = opened.recordId;
+        reverse.set(opened.recordId, identity);
+        mappingChanged = true;
+      }
       output.push(Object.freeze({
         record_type: row.record_type,
-        record_key: opened.recordId,
+        record_key: localKey,
         data: Object.freeze(data),
         revision: row.revision,
         deleted_at: row.deleted_at || null,
         updated_at: row.updated_at
       }));
     }
+    if (mappingChanged) await root.CCSecureStorage.put(mapId(couple), mapping);
     return output;
   }
 
