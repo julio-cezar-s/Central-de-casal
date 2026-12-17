@@ -1,115 +1,76 @@
-# Compatibilidade do banco com registros criptografados
+# Sincronização criptografada: compatibilidade e estado da implementação
 
-Status: **rascunho técnico; não aplicado ao Supabase de produção**.
+Status: **rascunho técnico; migração SQL não aplicada ao Supabase de produção; sincronização continua bloqueada**.
 
-## Objetivo
+## Modelo de dados
 
-Permitir que `couple_records.data` receba envelopes AES-GCM sem remover as validações atuais nem quebrar registros legados em texto claro.
+O banco mantém a categoria em `record_type` (`alert`, `wellbeing`, `note`, `idea`, `mood`, `cycle_history`, `libido`). Isso expõe a categoria, mas não os campos privados. Manter a categoria evita quebrar a chave única `(couple_id, record_type, record_key)`, as consultas de revisão e as regras de autorização existentes.
 
-A categoria continua em `record_type` (`alert`, `wellbeing`, `note`, `idea`, `mood`, `cycle_history`, `libido`). Isso expõe somente a categoria, não os campos privados. É uma escolha deliberada para manter compatibilidade com a chave única, o transporte atual e o gatilho de consentimento de libido.
+Para libido, somente `data.role` (`ela` ou `ele`) permanece em claro. O gatilho `private.validate_libido_sharing_consent()` continua comparando esse papel com a identidade autenticada e exigindo `libido_share_enabled = true`. Data e valor ficam dentro do ciphertext.
 
-Para registros de libido, `data.role` permanece como metadado mínimo. O gatilho existente exige que esse papel corresponda ao participante autenticado e que `libido_share_enabled = true`. Data e valor ficam dentro do ciphertext.
+O restante do envelope contém:
+- `version: 1`
+- `algorithm: "AES-GCM-256"`
+- `epoch`: época criptográfica positiva
+- `iv`: base64url de 12 bytes
+- `ciphertext`: base64url do conteúdo cifrado com tag GCM
 
-## Formato do envelope
+Não enviar data, hora, valor, nota, motivo, necessidade ou outros campos privados em claro.
 
-Para tipos diferentes de libido:
+## Validador SQL preparado
 
-```json
-{
-  "version": 1,
-  "algorithm": "AES-GCM-256",
-  "epoch": 1,
-  "iv": "<base64url de 12 bytes>",
-  "ciphertext": "<base64url do ciphertext com tag GCM>"
-}
-```
+A migração proposta está em:
 
-Para libido, acrescenta-se apenas `role`:
+`supabase/migrations/20261217010000_validate_encrypted_shared_records.sql`
 
-```json
-{
-  "version": 1,
-  "algorithm": "AES-GCM-256",
-  "epoch": 1,
-  "iv": "<base64url de 12 bytes>",
-  "ciphertext": "<base64url do ciphertext com tag GCM>",
-  "role": "ela"
-}
-```
+Ela substitui somente o corpo de `private.validate_couple_record_payload()`, preservando o caminho de validação legado para registros em texto claro. O caminho novo verifica categoria permitida, versão, algoritmo, época, formato/tamanho do IV e ciphertext e rejeita campos extras. O gatilho de consentimento de libido não é removido nem enfraquecido.
 
-Não enviar data, hora, valor, nota, motivo, necessidade ou qualquer outro campo em claro.
+A migração está marcada como rascunho e **não foi aplicada em produção**.
 
-## Mudança proposta no validador
+## Testes SQL
 
-A função abaixo é um **trecho de migração proposto**, não deve ser executado isoladamente. Ela acrescenta um caminho de validação para envelopes e mantém o validador legado integralmente para os registros atuais em texto claro.
+- Preparação descartável: `tests/security/encrypted-validator-test-setup.sql`
+- Casos: `tests/security/encrypted-shared-record-validator.sql`
+- Workflow: `.github/workflows/encrypted-sync-sql-tests.yml`
 
-O caminho criptografado deve ser inserido logo depois das declarações da função atual `private.validate_couple_record_payload()`, antes do bloco `if new.record_type not in (...)`:
+O PostgreSQL descartável executa a função SQL proposta e confirma:
+- Compatibilidade dos sete tipos legados.
+- Aceitação de envelopes válidos das sete categorias.
+- Rejeição de metadados inválidos, campos extras, versões/algoritmos desconhecidos, épocas fracionárias ou fora do limite, IV/ciphertext malformados e categorias desconhecidas.
+- Rejeição de libido com papel incompatível ou sem consentimento ativo.
 
-```sql
-  -- Compatibilidade aditiva: aceitar envelope autenticado sem remover
-  -- a validação detalhada dos registros legados em texto claro.
-  if new.data ? 'ciphertext' then
-    if not (new.data ?& array['version','algorithm','epoch','iv','ciphertext'])
-       or new.data->'version' <> '1'::jsonb
-       or new.data->>'algorithm' <> 'AES-GCM-256'
-       or pg_catalog.jsonb_typeof(new.data->'epoch') <> 'number'
-       or (new.data->>'epoch') !~ '^[1-9][0-9]{0,9}$'
-       or (new.data->>'epoch')::numeric > 2147483647
-       or pg_catalog.jsonb_typeof(new.data->'iv') <> 'string'
-       or (new.data->>'iv') !~ '^[A-Za-z0-9_-]{16}$'
-       or pg_catalog.jsonb_typeof(new.data->'ciphertext') <> 'string'
-       or (new.data->>'ciphertext') !~ '^[A-Za-z0-9_-]{22,349548}$'
-    then
-      raise exception 'Invalid encrypted shared record envelope'
-        using errcode = '22023';
-    end if;
+O teste SQL verifica o contrato do banco; não substitui os testes criptográficos reais do cliente.
 
-    if new.record_type = 'libido' then
-      if (new.data - array['version','algorithm','epoch','iv','ciphertext','role']) <> '{}'::jsonb
-         or pg_catalog.jsonb_typeof(new.data->'role') is distinct from 'string'
-         or new.data->>'role' not in ('ela','ele') then
-        raise exception 'Invalid encrypted libido envelope metadata'
-          using errcode = '22023';
-      end if;
-    else
-      if (new.data - array['version','algorithm','epoch','iv','ciphertext']) <> '{}'::jsonb then
-        raise exception 'Unsupported field in encrypted shared record envelope'
-          using errcode = '22023';
-      end if;
-    end if;
+## Adaptador criptográfico do cliente
 
-    return new;
-  end if;
-```
+Implementado em `js/services/secure-sync.js`, carregado em `index.html` e coberto por `tests/secure-sync.test.cjs`.
 
-### Por que o gatilho de consentimento permanece válido
+- Cifra registros com `CCSecureRecords` e a chave da época obtida de `CCSecureEpochVault`.
+- Gera um UUID opaco por registro e mantém o mapeamento local em `CCSecureStorage` (IndexedDB cifrado), preservando o mesmo ID remoto quando um registro é editado.
+- Vincula casal, ID remoto, categoria e época ao AAD do AES-GCM.
+- Abre linhas remotas e valida novamente os campos obrigatórios e permitidos antes de devolver os dados ao restante da aplicação.
+- Para libido, confere se o papel externo corresponde ao papel dentro do conteúdo autenticado.
 
-`private.validate_libido_sharing_consent()` já consulta `new.data->>'role'`, compara com `couple_members.person_role` e exige `libido_share_enabled = true`. O envelope de libido preserva somente esse campo público. Não é necessário desativar nem enfraquecer o gatilho.
+O adaptador não envia requisições Supabase e não altera o estado principal do aplicativo.
 
-## Compatibilidade e implantação segura
+## Testes automatizados atuais
 
-1. Registros legados sem `ciphertext` continuam passando pelo validador antigo, sem reescrita ou migração automática.
-2. A categoria permanece igual, então a chave única `(couple_id, record_type, record_key)` e as consultas de revisão continuam compatíveis.
-3. A função SQL valida formato, tamanho e metadados do envelope. Não consegue validar o conteúdo interno cifrado; essa validação deve ocorrer no cliente antes da cifra e depois da abertura.
-4. O cliente deve recusar envelope cuja categoria autenticada não corresponda ao `record_type` externo.
-5. O cliente deve autenticar casal, ID do registro, categoria e época no AAD do AES-GCM.
-6. O consentimento de libido deve ser verificado no servidor em toda inserção/atualização, como hoje.
-7. Não ativar o envio/recebimento até que upload, pull, descriptografia, exclusões, conflitos, rotação de época e recuperação estejam integrados.
-8. Não converter registros existentes em lote. A migração para criptografia deve ocorrer somente no cliente autorizado, com cópia verificável e estratégia de rollback.
+- Workflow SQL: execução concluída com sucesso em PostgreSQL descartável.
+- Workflow criptográfico: 36 testes passaram, 0 falharam, incluindo o adaptador de sincronização.
+- Esses testes isolados não comprovam funcionamento em dois aparelhos, RLS real, OAuth, IndexedDB de navegador ou sincronização ponta a ponta em produção.
 
-## Testes obrigatórios antes de aplicar
+## O que ainda falta antes de liberar sincronização
 
-- Aceitar cada um dos sete tipos em formato legado.
-- Aceitar envelope válido para os seis tipos comuns.
-- Aceitar envelope libido apenas com role ela/ele.
-- Rejeitar IV fora de 12 bytes, ciphertext menor que a tag GCM, tamanhos excessivos, época zero/negativa/decimal, algoritmo ou versão desconhecidos e chaves extras.
-- Rejeitar libido sem consentimento, com papel diferente do participante, ou com participante não autenticado.
-- Confirmar que UPDATE mantém imutáveis `record_type` e `record_key`, e que o controle de revisão/auditoria continua ativo.
-- Confirmar que RLS não foi alterada.
-- Testar dados legados e envelopes em um banco descartável antes de qualquer alteração de produção.
+1. Migrar a fila, snapshots, revisões, conflitos e resoluções para armazenamento local cifrado; não basta cifrar somente o payload enviado.
+2. Integrar o adaptador ao push/pull, preservando revisões, exclusões, concorrência, conflitos e autorização de importação.
+3. Completar a criação, confirmação independente, distribuição e rotação da chave de época entre os dois aparelhos.
+4. Integrar a criptografia das respostas de quiz ao fluxo real de quiz.
+5. Executar testes reais com os dois dispositivos, incluindo perda de rede, saída/reentrada no casal, restauração e consentimento revogado.
+6. Só então apresentar a migração SQL para aprovação explícita e aplicar em produção em etapa separada.
 
-## Estado atual
+## Proteção de dados existentes
 
-- Nenhuma alteração de schema de sincronização foi aplicada em produção.
-- A sincronização permanece bloqueada quando `CC_SECURE_MODE === true`.
-- O serviço criptográfico agora mantém a categoria do registro e, para libido, o papel mínimo necessário ao gatilho; o transporte real ainda não foi integrado.
+- Nenhum registro existente foi reescrito.
+- Nenhuma migração de sincronização foi aplicada em produção.
+- A sincronização permanece bloqueada em modo seguro.
+- Cópias antigas em localStorage permanecem preservadas; não devem ser removidas até a validação manual e autorização explícita.
