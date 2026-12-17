@@ -137,3 +137,46 @@ test("adaptador de sincronização: aparelho parceiro memoriza a chave remota co
   assert.equal(updated.record_key, sealed.record_key);
   assert.notEqual(updated.data.ciphertext, sealed.data.ciphertext);
 });
+
+
+test("adaptador de sincronização: constrói somente a allowlist e mantém dados privados fora", () => {
+  const state = {
+    role: "ele",
+    alerts: [{ _ccSyncId: "alert-local-1", sint: ["dor"], lvl: 1, note: "alerta", privateField: "não enviar" }],
+    me: [{ _ccSyncId: "wellbeing-local-1", sint: ["cansaço"], mot: ["trabalho"], need: ["apoio"], lvl: 2, note: "bem-estar" }],
+    rec: [{ _ccSyncId: "note-local-1", from: "ele", txt: "recado", date: "2026-12-17" }],
+    ideas: [{ _ccSyncId: "idea-local-1", c: "fil", ti: "passeio", note: "fim de semana", who: "ambos", done: false }],
+    ck: { "2026-12-17": 4 },
+    hist: ["2026-12-01"],
+    lib: { "2026-12-17": { ele: 3, ela: 5 } },
+    ev: [{ secret: "não sincronizar" }],
+    int: [{ secret: "não sincronizar" }],
+    ag: [{ secret: "não sincronizar" }],
+    dt: [{ secret: "não sincronizar" }],
+    pin: "1234"
+  };
+  const withoutConsent = sync.buildLocalRecords(state, {
+    phase: "linked", personRole: "ele", libidoShareEnabled: false
+  });
+  assert.deepEqual(withoutConsent.map(row => row.record_type), [
+    "alert", "wellbeing", "note", "idea", "mood", "cycle_history"
+  ]);
+  assert.equal(JSON.stringify(withoutConsent).includes("não enviar"), false);
+  assert.equal(JSON.stringify(withoutConsent).includes("não sincronizar"), false);
+  assert.equal(JSON.stringify(withoutConsent).includes("1234"), false);
+
+  const withConsent = sync.buildLocalRecords(state, {
+    phase: "linked", personRole: "ele", libidoShareEnabled: true
+  });
+  const libido = withConsent.filter(row => row.record_type === "libido");
+  assert.equal(libido.length, 1);
+  assert.deepEqual(libido[0].data, { date: "2026-12-17", role: "ele", value: 3 });
+});
+
+test("adaptador de sincronização: IDs locais de registros em lista permanecem estáveis", () => {
+  const state = { alerts: [{ sint: ["dor"], lvl: 1, note: "alerta" }] };
+  const first = sync.buildLocalRecords(state, null);
+  const second = sync.buildLocalRecords(state, null);
+  assert.equal(first[0].record_key, second[0].record_key);
+  assert.ok(state.alerts[0]._ccSyncId);
+});
