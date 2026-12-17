@@ -35,6 +35,7 @@ test("estado seguro: atualizações concorrentes são serializadas sem perder in
 test("estado seguro: recusa nomes, identidades e envelopes corrompidos", async () => {
   await assert.rejects(state.read(userA, coupleA, "plaintext"), /não permitido/);
   await assert.rejects(state.write("not-a-uuid", coupleA, "keys", {}), /Identificador do usuário inválido/);
+  await assert.rejects(state.write(userA, coupleA, "keys", null), /precisa ser um objeto JSON/);
   await assert.rejects(state.update(userA, coupleA, "keys", null), /função/);
 
   const key = "secure-sync-state:v1:" + userA + ":" + coupleA + ":snapshot";
