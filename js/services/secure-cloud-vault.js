@@ -25,8 +25,26 @@
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError) throw authError;
     const user = authData && authData.user;
-    if (!user || user.id !== userId || user.is_anonymous !== false) {
+    if (!user || user.id !== userId || user.is_anonymous !== false ||
+        !Array.isArray(user.identities) || !user.identities.some(identity => identity.provider === "google")) {
       throw new Error("Vincule esta identidade a uma conta Google antes de enviar o backup criptografado.");
+    }
+
+    const localIdentity = await root.CCSecureStorage.get("ecdh-identity-private:v1:" + userId);
+    if (!localIdentity || !localIdentity.fingerprint || !localIdentity.publicKey) {
+      throw new Error("Cadastre a chave pública deste aparelho antes de criar o backup.");
+    }
+    const { data: publishedKey, error: publicKeyError } = await client
+      .from("couple_member_public_keys")
+      .select("user_id,key_version,curve,public_key,fingerprint")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (publicKeyError) throw publicKeyError;
+    if (!publishedKey || publishedKey.key_version !== 1 ||
+        publishedKey.curve !== "P-256" ||
+        publishedKey.fingerprint !== localIdentity.fingerprint ||
+        JSON.stringify(publishedKey.public_key) !== JSON.stringify(localIdentity.publicKey)) {
+      throw new Error("A chave pública deste aparelho ainda não está cadastrada corretamente no espaço do casal.");
     }
 
     const vault = root.CCSecureVault.exportForCloud();
