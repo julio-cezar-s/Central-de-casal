@@ -159,6 +159,7 @@
     migrationNeeded,
     migrate,
     verifyMigration,
+    exportForCloud,
     removeVerifiedLegacyCopies,
     lock
   });
