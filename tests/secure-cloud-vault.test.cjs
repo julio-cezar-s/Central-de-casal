@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 require("../js/services/secure-cloud-vault.js");
 
 const userId = "11111111-1111-4111-8111-111111111111";
+const coupleId = "22222222-2222-4222-8222-222222222222";
 const fingerprint = "A".repeat(64);
 let vault;
 let localIdentity;
@@ -33,7 +34,7 @@ function setup() {
       if (table === "couple_member_public_keys") return {
         select() { return this; },
         eq() { return this; },
-        async maybeSingle() { return { data: { user_id: userId, key_version: 1, curve: "P-256", public_key: localIdentity.publicKey, fingerprint }, error: null }; }
+        async maybeSingle() { return { data: { couple_id: coupleId, user_id: userId, key_version: 1, curve: "P-256", public_key: localIdentity.publicKey, fingerprint }, error: null }; }
       };
       assert.equal(table, "user_crypto_private_keys");
       return {
@@ -60,7 +61,7 @@ test("não envia backup enquanto a identidade for anônima", async () => {
   setup();
   anonymous = true;
   await assert.rejects(
-    globalThis.CCSecureCloudVault.publish(globalThis.mockClient, userId),
+    globalThis.CCSecureCloudVault.publish(globalThis.mockClient, coupleId, userId),
     /Vincule esta identidade/
   );
   assert.equal(remoteRows.length, 0);
