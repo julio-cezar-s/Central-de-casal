@@ -168,9 +168,12 @@ end $$;
 -- p_actor representa auth.uid() no modelo descartável. A identidade que
 -- cadastra a chave só pode cadastrar o próprio envelope; confirmação é ação
 -- separada e nunca recebe um booleano de confiança enviado pelo cliente.
+-- p_actor representa auth.uid() no modelo descartável. A identidade que
+-- cadastra a chave só pode cadastrar o próprio envelope; confirmação é ação
+-- separada e nunca recebe um booleano de confiança enviado pelo cliente.
 create function crypto_flow_model.register_envelope(
  p_couple uuid,p_epoch integer,p_actor uuid,p_user uuid,p_fingerprint text,p_envelope text
-) returns void language plpgsql as $
+) returns void language plpgsql as $func$
 begin
  if p_actor is distinct from p_user then raise exception 'cannot_register_for_another_member'; end if;
  if not exists(select 1 from crypto_flow_model.members
@@ -179,7 +182,30 @@ begin
  if not exists(select 1 from crypto_flow_model.epochs
   where couple_id=p_couple and epoch=p_epoch and status='pending')
  then raise exception 'epoch_not_pending'; end if;
- if p_fingerprint !~ '^[A-F0-9]{64}
+ if length(p_fingerprint)<>64 or p_fingerprint !~ '^[A-F0-9]+$' or length(p_envelope)<21 then
+  raise exception 'invalid_member_envelope';
+ end if;
+ if exists(select 1 from crypto_flow_model.member_envelopes
+  where couple_id=p_couple and user_id=p_actor and public_fingerprint=p_fingerprint)
+ then raise exception 'public_key_must_rotate'; end if;
+ insert into crypto_flow_model.member_envelopes
+ (couple_id,epoch,user_id,public_fingerprint,dek_envelope,fingerprint_confirmed)
+ values(p_couple,p_epoch,p_actor,p_fingerprint,p_envelope,false);
+end $func$;
+
+create function crypto_flow_model.confirm_own_fingerprint(
+ p_couple uuid,p_epoch integer,p_actor uuid,p_expected_fingerprint text
+) returns void language plpgsql as $func$
+begin
+ update crypto_flow_model.member_envelopes e
+ set fingerprint_confirmed=true
+ from crypto_flow_model.members m, crypto_flow_model.epochs ep
+ where e.couple_id=p_couple and e.epoch=p_epoch and e.user_id=p_actor
+  and e.public_fingerprint=p_expected_fingerprint
+  and m.couple_id=e.couple_id and m.user_id=e.user_id and m.revoked_at is null
+  and ep.couple_id=e.couple_id and ep.epoch=e.epoch and ep.status='pending';
+ if not found then raise exception 'own_fingerprint_confirmation_mismatch'; end if;
+end $func$;
 
 create function crypto_flow_model.reencrypt_history(p_couple uuid,p_epoch integer)
 returns void language plpgsql as $$
