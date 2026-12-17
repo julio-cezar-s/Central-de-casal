@@ -62,7 +62,7 @@ test("registros compartilhados: rejeita envelope e identificadores inválidos", 
     record_type: "unsupported", record_key: "not-a-uuid", data: {}
   }), /Tipo remoto/);
   await assert.rejects(records.openRecord(epoch.key, coupleId, {
-    ...await records.sealRecord(epoch.key, coupleId, 1, { ok: true }),
+    ...await records.sealRecord(epoch.key, coupleId, 1, { record_type: "mood", ok: true }),
     data: { version: 1, algorithm: "AES-GCM-256", epoch: 1, iv: "bad", ciphertext: "bad", extra: true }
   }), /Envelope remoto inválido/);
 });
