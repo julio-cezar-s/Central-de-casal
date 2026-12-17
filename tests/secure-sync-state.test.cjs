@@ -41,3 +41,24 @@ test("estado seguro: recusa nomes, identidades e envelopes corrompidos", async (
   items.set(key, { version: 1, userId: userA, coupleId: coupleA, name: "outbox", value: {} });
   await assert.rejects(state.read(userA, coupleA, "snapshot"), /inválido ou corrompido/);
 });
+
+
+test("estado seguro: importa fila legada já migrada sem apagar a cópia original", async () => {
+  const legacyId = "cc-sync-outbox-v1:linked:" + userA + ":" + coupleA;
+  const legacyValue = { "note:remote-1": { record_type: "note", record_key: "remote-1", data: { txt: "pendente" } } };
+  items.set(legacyId, structuredClone(legacyValue));
+
+  const result = await state.migrateLegacy(userA, coupleA);
+  assert.ok(result.migrated.includes("outbox"));
+  assert.deepEqual(await state.read(userA, coupleA, "outbox"), legacyValue);
+  assert.deepEqual(items.get(legacyId), legacyValue);
+});
+
+test("estado seguro: não sobrescreve cópias divergentes durante migração", async () => {
+  const legacyId = "cc-sync-keys-v1:linked:" + userA + ":" + coupleA;
+  items.set(legacyId, { old: "value" });
+  await state.write(userA, coupleA, "keys", { new: "value" });
+  await assert.rejects(state.migrateLegacy(userA, coupleA), /divergem/);
+  assert.deepEqual(items.get(legacyId), { old: "value" });
+  assert.deepEqual(await state.read(userA, coupleA, "keys"), { new: "value" });
+});
