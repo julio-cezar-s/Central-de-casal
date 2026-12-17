@@ -1,5 +1,10 @@
 -- RASCUNHO DE SCHEMA: NAO APLICAR DIRETAMENTE EM PRODUCAO.
 -- Baseado na estrutura inspecionada em 2026-12-17.
+-- ATENCAO: este schema sozinho NAO bloqueia a leitura de couple_records ou quizzes.
+-- As policies atuais dessas tabelas ainda autorizam membros relacionais ativos.
+-- Nao aplicar este rascunho isoladamente. A futura migration precisa substituir
+-- essas policies e validar a epoca no servidor, na mesma entrega que criptografa
+-- os payloads. Reentrada continua podendo ler registros legados ate essa etapa.
 -- Depende de public.couples, public.couple_members e auth.uid().
 -- Este artefato cria apenas tabelas auxiliares; NAO altera couple_records,
 -- quizzes, leave_couple(), review_couple_invite_request() nem ativa a sincronizacao.
