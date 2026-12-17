@@ -86,6 +86,7 @@ create table public.couple_crypto_epoch_public_keys (
   created_at timestamptz not null default pg_catalog.now(),
   primary key (couple_id, epoch, user_id),
   unique (couple_id, epoch, user_id, key_version),
+  unique (couple_id, epoch, user_id, fingerprint),
   unique (couple_id, user_id, fingerprint),
   foreign key (couple_id, epoch, user_id)
     references public.couple_crypto_epoch_members(couple_id, epoch, user_id) on delete restrict,
@@ -213,7 +214,7 @@ begin
   update public.couple_crypto_epochs
      set status = 'rotation_required'
    where couple_id = p_couple_id
-     and status = 'active';
+     and status in ('active','pending');
 
   update public.couple_crypto_state
      set status = case when p_reason = 'member_joined'
