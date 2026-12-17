@@ -69,7 +69,7 @@ test("não envia backup enquanto a identidade for anônima", async () => {
 
 test("cria backup somente com envelopes criptografados", async () => {
   setup();
-  const result = await globalThis.CCSecureCloudVault.publish(globalThis.mockClient, userId);
+  const result = await globalThis.CCSecureCloudVault.publish(globalThis.mockClient, coupleId, userId);
   assert.deepEqual(result, { saved: true, created: true });
   assert.equal(remoteRows.length, 1);
   assert.equal(remoteRows[0].user_id, userId);
@@ -87,7 +87,7 @@ test("atualiza somente o envelope do cofre se a identidade remota for a mesma", 
     key_version: 1
   });
   vault = { version: 1, passwordEnvelope: { newer: true }, recoveryEnvelope: { newer: true } };
-  const result = await globalThis.CCSecureCloudVault.publish(globalThis.mockClient, userId);
+  const result = await globalThis.CCSecureCloudVault.publish(globalThis.mockClient, coupleId, userId);
   assert.deepEqual(result, { saved: true, created: false });
   assert.deepEqual(remoteRows[0].vault, vault);
 });
@@ -102,7 +102,7 @@ test("bloqueia atualização se a identidade remota não corresponder", async ()
     key_version: 1
   });
   await assert.rejects(
-    globalThis.CCSecureCloudVault.publish(globalThis.mockClient, userId),
+    globalThis.CCSecureCloudVault.publish(globalThis.mockClient, coupleId, userId),
     /não corresponde/
   );
 });
