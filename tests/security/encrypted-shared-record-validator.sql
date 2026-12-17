@@ -62,6 +62,34 @@ begin
 
   begin
     insert into pg_temp.cc_encrypted_record_validator_test values
+      ('mood', '{"version":null,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
+    raise exception 'Expected rejection: null version';
+  exception when sqlstate '22023' then null;
+  end;
+
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test values
+      ('mood', '{"version":1,"algorithm":"AES-CBC","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
+    raise exception 'Expected rejection: unknown algorithm';
+  exception when sqlstate '22023' then null;
+  end;
+
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test values
+      ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":2147483648,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
+    raise exception 'Expected rejection: epoch overflow';
+  exception when sqlstate '22023' then null;
+  end;
+
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test values
+      ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAA!"}');
+    raise exception 'Expected rejection: invalid ciphertext encoding';
+  exception when sqlstate '22023' then null;
+  end;
+
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test values
       ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"other"}');
     raise exception 'Expected rejection: invalid libido role';
   exception when sqlstate '22023' then null;
