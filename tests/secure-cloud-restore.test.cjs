@@ -67,3 +67,19 @@ test("não sobrescreve cofre já existente",async()=>{
   setup(); CCSecureVault.hasVault=()=>true;
   await assert.rejects(CCSecureCloudRestore.restore(restoreClient,"valid-recovery-code","Senha-mestra-nova-2026"),/já possui um cofre/);
 });
+
+test("rejeita registro de backup que não pertence à conta autenticada",async()=>{
+  setup(); backup.user_id="33333333-3333-4333-8333-333333333333";
+  await assert.rejects(CCSecureCloudRestore.restore(restoreClient,"valid-recovery-code","Senha-mestra-nova-2026"),/Não foi encontrado um backup/);
+  assert.equal(stored,null); assert.equal(vaultInstalled,null);
+});
+test("preserva identidade local preexistente sem sobrescrevê-la",async()=>{
+  setup(); stored={version:1,userId,privateKey:{d:"local"},fingerprint:"LOCAL"};
+  await assert.rejects(CCSecureCloudRestore.restore(restoreClient,"valid-recovery-code","Senha-mestra-nova-2026"),/Já existe uma identidade criptográfica local/);
+  assert.equal(stored.privateKey.d,"local"); assert.equal(vaultInstalled,null); assert.equal(unlocked,false);
+});
+test("remove identidade parcial se a instalação do cofre falhar",async()=>{
+  setup(); CCSecureVault.installRecoveredVault=()=>{throw new Error("Falha ao gravar cofre");};
+  await assert.rejects(CCSecureCloudRestore.restore(restoreClient,"valid-recovery-code","Senha-mestra-nova-2026"),/Falha ao gravar cofre/);
+  assert.equal(stored,null); assert.equal(unlocked,false);
+});
