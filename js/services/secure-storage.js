@@ -190,6 +190,8 @@
     remove,
     keys,
     migrateLocalStorage,
-    removeMigratedLegacy
+    removeMigratedLegacy,
+    encryptForCloud,
+    decryptFromCloud
   });
 }(typeof globalThis !== "undefined" ? globalThis : this));
