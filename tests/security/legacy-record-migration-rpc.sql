@@ -116,4 +116,24 @@ BEGIN
 END
 $test$;
 
+-- Mesmo que um cliente autenticado defina o GUC manualmente, não pode
+-- aproveitar o bypass reservado ao contexto SECURITY DEFINER da RPC.
+GRANT SELECT, UPDATE ON public.couple_records TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('test.auth_uid','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+SELECT pg_catalog.set_config('app.cc_secure_record_migration','on',true);
+DO $direct_update$
+BEGIN
+  BEGIN
+    UPDATE public.couple_records
+       SET record_key = '99999999-9999-4999-8999-999999999999'
+     WHERE id = '22222222-2222-4222-8222-222222222222';
+    RAISE EXCEPTION 'Direct authenticated update unexpectedly changed immutable identity';
+  EXCEPTION WHEN SQLSTATE '22000' THEN
+    NULL;
+  END;
+END
+$direct_update$;
+RESET ROLE;
+
 ROLLBACK;
