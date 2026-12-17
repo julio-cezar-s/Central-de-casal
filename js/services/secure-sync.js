@@ -59,6 +59,95 @@
     return stored;
   }
 
+  function validDate(value) {
+    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }
+
+  function validateRecordData(type, data) {
+    const allowed = {
+      alert: ["sint", "lvl", "note", "date", "time", "seen"],
+      wellbeing: ["sint", "mot", "need", "lvl", "note", "date", "time", "seen"],
+      note: ["from", "txt", "date", "time", "seen"],
+      idea: ["c", "ti", "note", "who", "done"],
+      mood: ["date", "value"],
+      cycle_history: ["date"],
+      libido: ["date", "role", "value"]
+    }[type];
+    if (!allowed || !data || typeof data !== "object" || Array.isArray(data)) {
+      throw new TypeError("Dados do registro criptografado possuem formato inválido.");
+    }
+    if (Object.keys(data).some(key => !allowed.includes(key))) {
+      throw new TypeError("O registro contém um campo não permitido para sua categoria.");
+    }
+    const text = (key, max, min = 0) => {
+      if (Object.prototype.hasOwnProperty.call(data, key) &&
+          (typeof data[key] !== "string" || data[key].length < min || data[key].length > max)) {
+        throw new TypeError("Campo de texto inválido no registro " + type + ": " + key);
+      }
+    };
+    const integer = (key, min, max, required = false) => {
+      if ((required || Object.prototype.hasOwnProperty.call(data, key)) &&
+          (!Number.isInteger(data[key]) || data[key] < min || data[key] > max)) {
+        throw new TypeError("Campo numérico inválido no registro " + type + ": " + key);
+      }
+    };
+    const strings = key => {
+      if (!Object.prototype.hasOwnProperty.call(data, key)) return;
+      if (!Array.isArray(data[key]) || data[key].length > 20 ||
+          data[key].some(value => typeof value !== "string" || value.length > 80)) {
+        throw new TypeError("Lista de textos inválida no registro " + type + ": " + key);
+      }
+    };
+    const bool = key => {
+      if (Object.prototype.hasOwnProperty.call(data, key) && typeof data[key] !== "boolean") {
+        throw new TypeError("Campo booleano inválido no registro " + type + ": " + key);
+      }
+    };
+    const date = () => {
+      if (!validDate(data.date)) throw new TypeError("Data inválida no registro " + type + ".");
+    };
+    if (type === "alert" || type === "wellbeing") {
+      strings("sint");
+      if (type === "wellbeing") { strings("mot"); strings("need"); }
+      integer("lvl", 0, 3);
+      text("note", 2000);
+      if (Object.prototype.hasOwnProperty.call(data, "date") && !validDate(data.date)) {
+        throw new TypeError("Data inválida no registro " + type + ".");
+      }
+      if (Object.prototype.hasOwnProperty.call(data, "time") &&
+          (typeof data.time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.time))) {
+        throw new TypeError("Horário inválido no registro " + type + ".");
+      }
+      bool("seen");
+    } else if (type === "note") {
+      text("from", 3, 1); text("txt", 500, 1);
+      if (!["ela", "ele"].includes(data.from)) throw new TypeError("Remetente inválido no recado.");
+      if (Object.prototype.hasOwnProperty.call(data, "date") && !validDate(data.date)) {
+        throw new TypeError("Data inválida no recado.");
+      }
+      if (Object.prototype.hasOwnProperty.call(data, "time") &&
+          (typeof data.time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.time))) {
+        throw new TypeError("Horário inválido no recado.");
+      }
+      bool("seen");
+    } else if (type === "idea") {
+      text("c", 3, 1); text("ti", 60, 1); text("note", 120); text("who", 40); bool("done");
+      if (!["fil", "lug", "pre", "com", "out"].includes(data.c)) {
+        throw new TypeError("Categoria de ideia inválida.");
+      }
+    } else if (type === "mood") {
+      date(); integer("value", 1, 5, true);
+    } else if (type === "cycle_history") {
+      date();
+    } else if (type === "libido") {
+      date(); text("role", 3, 1); integer("value", 1, 5, true);
+      if (!["ela", "ele"].includes(data.role)) throw new TypeError("Papel de libido inválido.");
+    }
+    return true;
+  }
+
   async function sealRecords(coupleId, epoch, records) {
     requireDependencies();
     const couple = uuid(coupleId, "Identificador do casal");
@@ -80,6 +169,7 @@
           Object.prototype.hasOwnProperty.call(item.data, "record_type")) {
         throw new TypeError("Os dados do registro local possuem formato inválido.");
       }
+      validateRecordData(item.record_type, item.data);
       let remoteId = mapping.keys[identity];
       if (!remoteId) {
         if (!root.crypto || typeof root.crypto.randomUUID !== "function") {
@@ -128,6 +218,7 @@
       const record = opened.record;
       const data = { ...record };
       delete data.record_type;
+      validateRecordData(row.record_type, data);
       output.push(Object.freeze({
         record_type: row.record_type,
         record_key: opened.recordId,
