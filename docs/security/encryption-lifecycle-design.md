@@ -50,6 +50,9 @@ Se o usuário perder a senha mestra **e** o código de recuperação, os dados c
 
 ### 3.3 Chave compartilhada e confirmação
 
+**Regra de confirmação implementada no modelo de testes:** o cadastro do envelope da DEK e a confirmação da impressão digital são operações distintas. O participante só pode cadastrar o próprio envelope e confirmar a impressão digital vinculada à própria identidade; não existe parâmetro booleano enviado pelo cliente para declarar outra pessoa como confirmada. A ativação da época exige um envelope e uma confirmação válida para cada participante ativo. O modelo SQL descartável verifica também que a ativação falha quando falta confirmação e que uma identidade não consegue cadastrar uma chave em nome da outra. Isso ainda não é enforcement em produção: depende de RPCs com `auth.uid()`, RLS e constraints no futuro schema.
+
+
 - Cada participante gera um par ECDH P-256 por época criptográfica.
 - A chave privada fica cifrada pela DEK pessoal; somente a chave pública vai ao servidor.
 - Cada aparelho calcula a impressão digital da chave pública do parceiro.
