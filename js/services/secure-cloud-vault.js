@@ -14,13 +14,14 @@
     }
   }
 
-  async function publish(client, userId) {
+  async function publish(client, coupleId, userId) {
     requireReady();
     if (!client || !client.auth || typeof client.auth.getUser !== "function" ||
         typeof client.from !== "function") {
       throw new TypeError("Conexão segura com o Supabase indisponível.");
     }
     if (!validUuid(userId)) throw new TypeError("Identificador da conta inválido.");
+    if (!validUuid(coupleId)) throw new TypeError("Identificador do casal inválido.");
 
     const { data: authData, error: authError } = await client.auth.getUser();
     if (authError) throw authError;
@@ -37,6 +38,7 @@
     const { data: publishedKey, error: publicKeyError } = await client
       .from("couple_member_public_keys")
       .select("user_id,key_version,curve,public_key,fingerprint")
+      .eq("couple_id", coupleId)
       .eq("user_id", userId)
       .maybeSingle();
     if (publicKeyError) throw publicKeyError;
