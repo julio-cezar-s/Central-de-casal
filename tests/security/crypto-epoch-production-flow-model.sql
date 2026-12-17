@@ -311,10 +311,10 @@ do $test$ begin
   if sqlerrm<>'missing_confirmed_member_envelope' then raise; end if;
  end;
 end $test$;
-do $ begin
+do $fingerprint$ begin
  begin perform crypto_flow_model.confirm_own_fingerprint('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111',repeat('B',64)); raise exception 'confirmed_other_fingerprint';
  exception when others then if sqlerrm='confirmed_other_fingerprint' then raise; end if; if sqlerrm<>'own_fingerprint_confirmation_mismatch' then raise; end if; end;
-end $;
+end $fingerprint$;
 select crypto_flow_model.confirm_own_fingerprint('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'11111111-1111-4111-8111-111111111111',repeat('A',64));
 select crypto_flow_model.confirm_own_fingerprint('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'22222222-2222-4222-8222-222222222222',repeat('B',64));
 
