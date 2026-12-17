@@ -28,8 +28,13 @@ function setup() {
     exportIdentityForCloud: async () => ({ version: 1, algorithm: "AES-GCM-256", iv: "i".repeat(16), ciphertext: "c".repeat(80) })
   };
   globalThis.mockClient = {
-    auth: { getUser: async () => ({ data: { user: { id: userId, is_anonymous: anonymous } }, error: null }) },
+    auth: { getUser: async () => ({ data: { user: { id: userId, is_anonymous: anonymous, identities: anonymous ? [] : [{ provider: "google" }] } }, error: null }) },
     from(table) {
+      if (table === "couple_member_public_keys") return {
+        select() { return this; },
+        eq() { return this; },
+        async maybeSingle() { return { data: { user_id: userId, key_version: 1, curve: "P-256", public_key: localIdentity.publicKey, fingerprint }, error: null }; }
+      };
       assert.equal(table, "user_crypto_private_keys");
       return {
         select() { return this; },
