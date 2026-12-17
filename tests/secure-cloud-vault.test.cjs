@@ -39,7 +39,7 @@ function setup() {
         update(values) {
           return {
             eq() { return this; },
-            async select() { return this; },
+            select() { return this; },
             async maybeSingle() {
               Object.assign(remoteRows[0], structuredClone(values));
               return { data: { user_id: userId }, error: null };
