@@ -82,7 +82,10 @@ create table public.couple_crypto_epoch_public_keys (
   key_version smallint not null default 1 check (key_version = 1),
   curve text not null default 'P-256' check (curve = 'P-256'),
   public_key jsonb not null,
-  fingerprint char(64) not null check (fingerprint ~ '^[A-F0-9]{64}$'),
+  fingerprint char(64) not null check (
+    pg_catalog.length(fingerprint::text) = 64
+    and pg_catalog.translate(fingerprint::text,'0123456789ABCDEF','') = ''
+  ),
   created_at timestamptz not null default pg_catalog.now(),
   primary key (couple_id, epoch, user_id),
   unique (couple_id, epoch, user_id, key_version),
@@ -96,8 +99,10 @@ create table public.couple_crypto_epoch_public_keys (
       and public_key ?& array['kty','crv','x','y']
       and public_key ->> 'kty' = 'EC'
       and public_key ->> 'crv' = 'P-256'
-      and public_key ->> 'x' ~ '^[A-Za-z0-9_-]{43}$'
-      and public_key ->> 'y' ~ '^[A-Za-z0-9_-]{43}$'
+      and pg_catalog.length(public_key ->> 'x') = 43
+      and pg_catalog.translate(public_key ->> 'x','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
+      and pg_catalog.length(public_key ->> 'y') = 43
+      and pg_catalog.translate(public_key ->> 'y','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
     else false end
   )
 );
@@ -127,8 +132,10 @@ create table public.couple_crypto_epoch_key_envelopes (
       and envelope ->> 'version' = '1'
       and envelope ->> 'algorithm' = 'AES-GCM-256'
       and envelope ->> 'kdf' = 'ECDH-HKDF-SHA256'
-      and envelope ->> 'iv' ~ '^[A-Za-z0-9_-]{16}$'
-      and envelope ->> 'ciphertext' ~ '^[A-Za-z0-9_-]+
+      and pg_catalog.length(envelope ->> 'iv') = 16
+      and pg_catalog.translate(envelope ->> 'iv','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
+      and pg_catalog.length(envelope ->> 'ciphertext') between 22 and 349547
+      and pg_catalog.translate(envelope ->> 'ciphertext','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
     else false end
   )
 );
@@ -138,7 +145,10 @@ create table public.couple_crypto_epoch_fingerprint_confirmations (
   epoch integer not null,
   confirmer_user_id uuid not null,
   subject_user_id uuid not null,
-  fingerprint char(64) not null check (fingerprint ~ '^[A-F0-9]{64}$'),
+  fingerprint char(64) not null check (
+    pg_catalog.length(fingerprint::text) = 64
+    and pg_catalog.translate(fingerprint::text,'0123456789ABCDEF','') = ''
+  ),
   confirmed_at timestamptz not null default pg_catalog.now(),
   primary key (couple_id, epoch, confirmer_user_id, subject_user_id),
   check (confirmer_user_id <> subject_user_id),
@@ -637,7 +647,10 @@ create table public.couple_crypto_epoch_fingerprint_confirmations (
   epoch integer not null,
   confirmer_user_id uuid not null,
   subject_user_id uuid not null,
-  fingerprint char(64) not null check (fingerprint ~ '^[A-F0-9]{64}$'),
+  fingerprint char(64) not null check (
+    pg_catalog.length(fingerprint::text) = 64
+    and pg_catalog.translate(fingerprint::text,'0123456789ABCDEF','') = ''
+  ),
   confirmed_at timestamptz not null default pg_catalog.now(),
   primary key (couple_id, epoch, confirmer_user_id, subject_user_id),
   check (confirmer_user_id <> subject_user_id),
