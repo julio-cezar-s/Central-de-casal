@@ -33,7 +33,7 @@ A migração está marcada como rascunho e **não foi aplicada em produção**.
 - Casos: `tests/security/encrypted-shared-record-validator.sql`
 - Workflow: `.github/workflows/encrypted-sync-sql-tests.yml`
 
-O PostgreSQL descartável executa a função SQL proposta e confirma (workflow concluído com sucesso: [Encrypted shared record SQL tests](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50104064459)):
+O PostgreSQL descartável executa a função SQL proposta e confirma (workflow concluído com sucesso: [Encrypted shared record SQL tests](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50105360021)):
 - Compatibilidade dos sete tipos legados.
 - Aceitação de envelopes válidos das sete categorias.
 - Rejeição de metadados inválidos, campos extras, versões/algoritmos desconhecidos, épocas fracionárias ou fora do limite, IV/ciphertext malformados e categorias desconhecidas.
