@@ -13,7 +13,7 @@ const records = globalThis.CCSecureRecords;
 const coupleId = "11111111-1111-4111-8111-111111111111";
 const otherCoupleId = "22222222-2222-4222-8222-222222222222";
 
-test("registros compartilhados: cifra conteúdo e oculta tipo e campos", async () => {
+test("registros compartilhados: cifra campos e mantém apenas a categoria necessária à validação do servidor", async () => {
   const epoch = await records.createEpochKey();
   const privateRecord = {
     record_type: "wellbeing",
@@ -23,10 +23,10 @@ test("registros compartilhados: cifra conteúdo e oculta tipo e campos", async (
   };
   const sealed = await records.sealRecord(epoch.key, coupleId, 3, privateRecord);
 
-  assert.equal(sealed.record_type, "sealed");
+  assert.equal(sealed.record_type, "wellbeing");
   assert.match(sealed.record_key, /^[0-9a-f-]{36}$/);
   assert.equal(sealed.data.epoch, 3);
-  assert.equal(JSON.stringify(sealed).includes("wellbeing"), false);
+  assert.equal(JSON.stringify(sealed).includes("wellbeing"), true);
   assert.equal(JSON.stringify(sealed).includes("conteúdo privado"), false);
   assert.equal(JSON.stringify(sealed).includes("2026-12-16"), false);
   assert.deepEqual((await records.openRecord(epoch.key, coupleId, sealed)).record, privateRecord);
@@ -59,7 +59,7 @@ test("registros compartilhados: rejeita envelope e identificadores inválidos", 
   await assert.rejects(records.sealRecord(epoch.key, "casal-invalido", 1, { ok: true }), /Identificador do casal inválido/);
   await assert.rejects(records.sealRecord(epoch.key, coupleId, 0, { ok: true }), /Época criptográfica inválida/);
   await assert.rejects(records.openRecord(epoch.key, coupleId, {
-    record_type: "alert", record_key: "not-a-uuid", data: {}
+    record_type: "unsupported", record_key: "not-a-uuid", data: {}
   }), /Tipo remoto/);
   await assert.rejects(records.openRecord(epoch.key, coupleId, {
     ...await records.sealRecord(epoch.key, coupleId, 1, { ok: true }),
@@ -105,4 +105,26 @@ test("chave de época: envelope ECDH só abre para destinatário e casal correto
     records.unwrapEpochKey(bobWrappingKey, envelope, coupleId, 9, bobId, aliceId),
     /destinado a outra identidade/
   );
+});
+
+
+test("libido criptografada: publica somente o papel necessário ao consentimento", async () => {
+  const epoch = await records.createEpochKey();
+  const privateRecord = { record_type: "libido", date: "2026-12-17", role: "ela", value: 4 };
+  const sealed = await records.sealRecord(epoch.key, coupleId, 9, privateRecord);
+
+  assert.equal(sealed.record_type, "libido");
+  assert.equal(sealed.data.role, "ela");
+  assert.equal(sealed.data.date, undefined);
+  assert.equal(sealed.data.value, undefined);
+  assert.equal(JSON.stringify(sealed).includes("2026-12-17"), false);
+  assert.deepEqual((await records.openRecord(epoch.key, coupleId, sealed)).record, privateRecord);
+
+  await assert.rejects(records.sealRecord(epoch.key, coupleId, 9, {
+    ...privateRecord, role: "unknown"
+  }), /identificar o participante/);
+
+  await assert.rejects(records.openRecord(epoch.key, coupleId, {
+    ...sealed, data: { ...sealed.data, role: "ele" }
+  }), /Falha na autenticação|não corresponde aos metadados/);
 });
