@@ -87,6 +87,17 @@ O teste SQL completo foi aprovado em PostgreSQL descartável: [execução 501419
 
 O adaptador cliente `js/services/secure-legacy-migration.js` oferece `preview` (somente leitura) e `migrateBatch` (operação explícita, limitada a até 50 registros por chamada). Antes de cada lote, confere cofre desbloqueado, identidade autenticada, vínculo ativo e chave de época disponível. Para cada registro, cifra no dispositivo e chama a RPC com ID, revisão esperada, novo UUID e envelope. A revisão evita sobrescrever alterações concorrentes. O adaptador foi carregado no HTML, mas ainda não está conectado a uma tela nem foi executado contra o Supabase real.
 
+
+## Migração automática do estado local de sincronização
+
+Foi adicionado `js/services/secure-sync-state-bootstrap.js`, carregado antes dos serviços de conexão. Quando a identidade é restaurada e existe vínculo ativo, `ccRestoreIdentity()` chama a migração apenas se o cofre pessoal estiver desbloqueado.
+
+A rotina copia para `CCSecureStorage` os metadados de sincronização já migrados do `localStorage`: mapa de chaves, outbox, snapshot, cache remoto, revisões, conflitos, resoluções e autorização de importação. O estado é separado por usuário e casal. Se a cópia segura já existir e divergir da cópia legada, a rotina interrompe e preserva ambas. Nenhuma cópia antiga é apagada.
+
+A migração é local, não envia registros ao Supabase e não libera o sincronizador antigo. Se houver falha, a abertura do aplicativo continua, mas a falha fica registrada em `CC_CLOUD_STATE.syncError`; a sincronização permanece bloqueada.
+
+Testes do bootstrap: [workflow criptográfico 50142660749](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50142660749), concluído com sucesso. A execução cobre sintaxe e testes isolados; não substitui a verificação manual em navegador nem a validação em dois dispositivos.
+
 ## Proteção de dados existentes
 
 - Nenhum registro existente foi reescrito.
