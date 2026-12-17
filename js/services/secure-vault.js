@@ -139,6 +139,12 @@
     return root.CCSecureStorage.removeMigratedLegacy(migrationKeys());
   }
 
+  function exportForCloud() {
+    const saved = readVault();
+    if (!saved) throw new Error("Ainda não existe um cofre neste aparelho.");
+    return JSON.parse(JSON.stringify(saved.vault));
+  }
+
   function lock() {
     if (root.CCSecureStorage) root.CCSecureStorage.lock();
   }
