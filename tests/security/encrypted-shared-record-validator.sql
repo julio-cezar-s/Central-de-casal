@@ -11,7 +11,7 @@ create temporary table cc_encrypted_record_validator_test (
   data jsonb not null
 ) on commit drop;
 
-create trigger cc_test_validate_libido_consent
+create trigger zz_test_validate_libido_consent
 before insert or update of record_type, data
 on cc_encrypted_record_validator_test
 for each row execute function private.validate_libido_sharing_consent();
@@ -28,7 +28,7 @@ begin
   perform pg_catalog.set_config('test.auth_uid','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
 
   -- Compatibilidade: todos os sete formatos legados continuam aceitos.
-  insert into pg_temp.cc_encrypted_record_validator_test values
+  insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
     ('alert', '{"sint":["ansiedade"],"lvl":1,"note":"x","date":"2026-12-17","time":"12:30","seen":false}'),
     ('wellbeing', '{"sint":["cansaço"],"mot":["trabalho"],"need":["descanso"],"lvl":2,"note":"x","date":"2026-12-17","time":"12:30","seen":false}'),
     ('note', '{"from":"ela","txt":"oi","date":"2026-12-17","time":"12:30","seen":false}'),
@@ -40,65 +40,65 @@ begin
   -- Envelope válido para cada categoria. Os bytes são sintéticos: o teste
   -- valida o contrato SQL, não a autenticação AES-GCM.
   foreach v_type in array array['alert','wellbeing','note','idea','mood','cycle_history'] loop
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       (v_type, '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
   end loop;
 
-  insert into pg_temp.cc_encrypted_record_validator_test values
+  insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
     ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ela"}');
 
   -- Chaves extras e metadados inválidos devem ser recusados.
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","date":"2026-12-17"}');
     raise exception 'Expected rejection: unexpected envelope key';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"short","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: invalid IV';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":1.5,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: fractional epoch';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":null,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: null version';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-CBC","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: unknown algorithm';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":2147483648,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: epoch overflow';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('mood', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAA!"}');
     raise exception 'Expected rejection: invalid ciphertext encoding';
   exception when sqlstate '22023' then null;
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"other"}');
     raise exception 'Expected rejection: invalid libido role';
   exception when sqlstate '22023' then null;
@@ -123,7 +123,7 @@ begin
   end;
 
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test values
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
       ('unsupported', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}');
     raise exception 'Expected rejection: unsupported record category';
   exception when sqlstate '22023' then null;
