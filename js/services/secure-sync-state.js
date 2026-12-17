@@ -41,7 +41,7 @@
     if (stored === null) return clone(fallback);
     if (!stored || stored.version !== VERSION || stored.userId !== uuid(userId, "Identificador do usuário") ||
         stored.coupleId !== uuid(coupleId, "Identificador do casal") ||
-        stored.name !== name || !Object.prototype.hasOwnProperty.call(stored, "value")) {
+        stored.name !== name || !stored.value || typeof stored.value !== "object" || Array.isArray(stored.value)) {
       throw new Error("O estado criptografado da sincronização está inválido ou corrompido (" + name + ").");
     }
     return clone(stored.value);
@@ -50,7 +50,9 @@
   async function write(userId, coupleId, name, value) {
     dependencies();
     const id = storageId(userId, coupleId, name);
-    if (value === undefined) throw new TypeError("Não é permitido gravar estado indefinido.");
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new TypeError("O estado de sincronização precisa ser um objeto JSON.");
+    }
     const record = {
       version: VERSION,
       userId: uuid(userId, "Identificador do usuário"),
