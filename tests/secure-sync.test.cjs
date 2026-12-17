@@ -99,3 +99,20 @@ test("adaptador de sincronização: libido mantém somente papel público e aute
     ...sealed, data: { ...sealed.data, role: "ele" }
   }]), /Falha na autenticação|não corresponde aos metadados/);
 });
+
+
+test("adaptador de sincronização: valida campos obrigatórios antes e depois da criptografia", async () => {
+  await assert.rejects(sync.sealRecords(coupleId, epoch, [{
+    record_type: "note", record_key: "note-without-text", data: { from: "ela" }
+  }]), /Texto do recado obrigatório/);
+
+  const key = await epochKey;
+  const malformed = await globalThis.CCSecureRecords.sealRecord(
+    key, coupleId, epoch, { record_type: "idea", c: "fil" }
+  );
+  await assert.rejects(sync.openRows(coupleId, [malformed]), /Título da ideia obrigatório/);
+
+  await assert.rejects(sync.sealRecords(coupleId, epoch, [{
+    record_type: "mood", record_key: "invalid-date", data: { date: "2026-02-30", value: 3 }
+  }]), /Data inválida/);
+});
