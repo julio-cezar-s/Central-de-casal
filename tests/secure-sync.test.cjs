@@ -60,7 +60,7 @@ test("adaptador de sincronização: abre linha remota e reconstrói dados locais
   }]);
 
   assert.equal(opened.record_type, "wellbeing");
-  assert.equal(opened.record_key, sealed.record_key);
+  assert.equal(opened.record_key, local[0].record_key);
   assert.deepEqual(opened.data, local[0].data);
   assert.equal(opened.revision, 3);
 });
@@ -115,4 +115,25 @@ test("adaptador de sincronização: valida campos obrigatórios antes e depois d
   await assert.rejects(sync.sealRecords(coupleId, epoch, [{
     record_type: "mood", record_key: "invalid-date", data: { date: "2026-02-30", value: 3 }
   }]), /Data inválida/);
+});
+
+
+test("adaptador de sincronização: aparelho parceiro memoriza a chave remota como identidade estável", async () => {
+  const local = [{
+    record_type: "mood",
+    record_key: "cc1:mood:all:2026-12-17",
+    data: { date: "2026-12-17", value: 4 }
+  }];
+  const [sealed] = await sync.sealRecords(coupleId, epoch, local);
+  secureItems.delete("secure-sync-record-map:v1:" + coupleId);
+  const [opened] = await sync.openRows(coupleId, [{
+    ...sealed, revision: 1, deleted_at: null, updated_at: "2026-12-17T16:00:00Z"
+  }]);
+  assert.equal(opened.record_key, sealed.record_key);
+
+  const [updated] = await sync.sealRecords(coupleId, epoch, [{
+    ...opened, data: { ...opened.data, value: 5 }
+  }]);
+  assert.equal(updated.record_key, sealed.record_key);
+  assert.notEqual(updated.data.ciphertext, sealed.data.ciphertext);
 });
