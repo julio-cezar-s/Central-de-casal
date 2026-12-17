@@ -145,6 +145,16 @@
     return JSON.parse(JSON.stringify(saved.vault));
   }
 
+  function installRecoveredVault(vault) {
+    dependencies();
+    if (readVault()) throw new Error("Este aparelho já possui um cofre. Nenhum dado foi sobrescrito.");
+    if (!vault || vault.version !== 1 || !vault.passwordEnvelope || !vault.recoveryEnvelope) {
+      throw new Error("O cofre recuperado possui formato inválido.");
+    }
+    writeVault(vault);
+    return true;
+  }
+
   function lock() {
     if (root.CCSecureStorage) root.CCSecureStorage.lock();
   }
@@ -160,6 +170,7 @@
     migrate,
     verifyMigration,
     exportForCloud,
+    installRecoveredVault,
     removeVerifiedLegacyCopies,
     lock
   });
