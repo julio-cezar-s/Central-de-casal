@@ -165,6 +165,23 @@ if(ccRegisterCrypto)ccRegisterCrypto.onclick=async()=>{
     toast(CC_CLOUD_STATE.cryptoKeyStatus);
   }
 };
+const ccBackupVault=q('#cc-backup-secure-vault');
+if(ccBackupVault)ccBackupVault.onclick=async()=>{
+  if(CC_CLOUD_STATE.cloudBackupBusy)return;
+  const userId=CC_CLOUD_STATE.userId,coupleId=CC_CLOUD_STATE.coupleId;
+  CC_CLOUD_STATE={...CC_CLOUD_STATE,cloudBackupBusy:true,cloudBackupStatus:'Preparando o backup criptografado…'};
+  render();
+  try{
+    const result=await CCSecureCloudVault.publish(ccSupabase(),coupleId,userId);
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cloudBackupBusy:false,cloudBackupStatus:result.created?'Backup criptografado criado no Supabase.':'Envelope do cofre atualizado; a identidade privada remota foi preservada.'};
+    render();
+    toast('Backup criptografado salvo. Nenhuma senha em texto puro foi enviada.');
+  }catch(error){
+    CC_CLOUD_STATE={...CC_CLOUD_STATE,cloudBackupBusy:false,cloudBackupStatus:error&&error.message?error.message:'Não foi possível salvar o backup criptografado.'};
+    render();
+    toast(CC_CLOUD_STATE.cloudBackupStatus);
+  }
+};
 const ccRefreshPartner=q('#cc-refresh-partner-crypto');
 if(ccRefreshPartner)ccRefreshPartner.onclick=async()=>{
   if(CC_CLOUD_STATE.cryptoKeyBusy)return;
