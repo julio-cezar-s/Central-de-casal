@@ -150,6 +150,71 @@
     return true;
   }
 
+  function buildLocalRecords(state, cloudState) {
+    if (!state || typeof state !== "object" || Array.isArray(state)) {
+      throw new TypeError("O estado local do casal está indisponível.");
+    }
+    const records = [];
+    const add = (type, key, data) => {
+      const record = { record_type: type, record_key: String(key), data };
+      localIdentity(record);
+      validateRecordData(type, data);
+      records.push(record);
+    };
+    const addList = (stateKey, type, fields) => {
+      const list = Array.isArray(state[stateKey]) ? state[stateKey] : [];
+      list.forEach(item => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return;
+        let localId = item._ccSyncId || item.id;
+        if (localId === undefined || localId === null || String(localId) === "") {
+          if (!root.crypto || typeof root.crypto.randomUUID !== "function") {
+            throw new Error("Não foi possível criar uma identidade local segura para um registro.");
+          }
+          localId = root.crypto.randomUUID();
+          item._ccSyncId = localId;
+        }
+        const data = {};
+        fields.forEach(field => {
+          if (!Object.prototype.hasOwnProperty.call(item, field)) return;
+          const value = item[field];
+          if (Array.isArray(value)) data[field] = value.slice();
+          else if (typeof value === "string" || typeof value === "boolean" ||
+              (typeof value === "number" && Number.isFinite(value))) data[field] = value;
+        });
+        add(type, String(localId), data);
+      });
+    };
+
+    addList("alerts", "alert", ["sint", "lvl", "note", "date", "time", "seen"]);
+    addList("me", "wellbeing", ["sint", "mot", "need", "lvl", "note", "date", "time", "seen"]);
+    addList("rec", "note", ["from", "txt", "date", "time", "seen"]);
+    addList("ideas", "idea", ["c", "ti", "note", "who", "done"]);
+
+    const moods = state.ck && typeof state.ck === "object" && !Array.isArray(state.ck) ? state.ck : {};
+    Object.entries(moods).forEach(([date, value]) => {
+      if (!validDate(date) || !Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 5) return;
+      add("mood", "cc1:mood:all:" + date, { date, value: Number(value) });
+    });
+    (Array.isArray(state.hist) ? state.hist : []).forEach(date => {
+      if (validDate(date)) add("cycle_history", "cc1:cycle_history:all:" + date, { date });
+    });
+
+    const role = cloudState && cloudState.phase === "linked" &&
+      cloudState.personRole === state.role && ["ela", "ele"].includes(cloudState.personRole)
+      ? cloudState.personRole : null;
+    const sharingEnabled = !!(role && cloudState.libidoShareEnabled === true);
+    if (sharingEnabled) {
+      const libido = state.lib && typeof state.lib === "object" && !Array.isArray(state.lib) ? state.lib : {};
+      Object.entries(libido).forEach(([date, values]) => {
+        if (!validDate(date) || !values || typeof values !== "object" || Array.isArray(values)) return;
+        const value = values[role];
+        if (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 5) return;
+        add("libido", "cc1:libido:" + role + ":" + date, { date, role, value: Number(value) });
+      });
+    }
+    return records;
+  }
+
   async function sealRecords(coupleId, epoch, records) {
     requireDependencies();
     const couple = uuid(coupleId, "Identificador do casal");
@@ -263,6 +328,7 @@
   }
 
   root.CCSecureSync = Object.freeze({
+    buildLocalRecords,
     sealRecords,
     openRows
   });
