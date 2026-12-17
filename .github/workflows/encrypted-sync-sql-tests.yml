@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'supabase/migrations/20261217010000_validate_encrypted_shared_records.sql'
+      - 'supabase/migrations/20261217020000_migrate_legacy_encrypted_records.sql'
+      - 'tests/security/legacy-record-migration-rpc.sql'
       - 'tests/security/encrypted-shared-record-validator.sql'
       - 'tests/security/encrypted-validator-test-setup.sql'
       - '.github/workflows/encrypted-sync-sql-tests.yml'
@@ -45,3 +47,11 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f tests/security/encrypted-shared-record-validator.sql
+      - name: Apply controlled legacy migration RPC draft in disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261217020000_migrate_legacy_encrypted_records.sql
+      - name: Test atomic migration, authorization, revision and collision handling
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f tests/security/legacy-record-migration-rpc.sql
