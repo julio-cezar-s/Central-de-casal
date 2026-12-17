@@ -23,8 +23,8 @@ begin
       'alert', 'wellbeing', 'note', 'idea', 'mood', 'cycle_history', 'libido'
     )
        or not (new.data ?& array['version','algorithm','epoch','iv','ciphertext'])
-       or new.data->'version' <> '1'::jsonb
-       or new.data->>'algorithm' <> 'AES-GCM-256'
+       or new.data->'version' is distinct from '1'::jsonb
+       or new.data->>'algorithm' is distinct from 'AES-GCM-256'
        or pg_catalog.jsonb_typeof(new.data->'epoch') is distinct from 'number'
        or (new.data->>'epoch') !~ '^[1-9][0-9]{0,9}
     'alert', 'wellbeing', 'note', 'idea', 'mood', 'cycle_history', 'libido'
