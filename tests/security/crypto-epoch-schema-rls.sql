@@ -165,6 +165,15 @@ do $fingerprint_reuse$ begin
     if sqlstate <> '23505' then raise; end if;
   end;
 end $fingerprint_reuse$;
+do $incomplete_epoch$ begin
+  begin
+    perform public.activate_couple_crypto_epoch('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2);
+    raise exception 'incomplete_epoch_activation_was_allowed';
+  exception when others then
+    if sqlerrm='incomplete_epoch_activation_was_allowed' then raise; end if;
+    if sqlerrm<>'missing_public_key_or_dek_envelope' then raise; end if;
+  end;
+end $incomplete_epoch$;
 reset role;
 
 -- Solo: um membro pode criar envelope para si mesmo sem confirmacao de terceiro.
@@ -198,6 +207,12 @@ do $privileges$ begin
   end if;
   if pg_catalog.has_table_privilege('anon','public.couple_crypto_epoch_key_envelopes','insert') then
     raise exception 'anon_has_envelope_insert';
+  end if;
+  if pg_catalog.has_table_privilege('authenticated','public.couple_crypto_epoch_public_keys','update') then
+    raise exception 'authenticated_can_update_public_keys';
+  end if;
+  if pg_catalog.has_table_privilege('authenticated','public.couple_crypto_epoch_key_envelopes','delete') then
+    raise exception 'authenticated_can_delete_envelopes';
   end if;
 end $privileges$;
 
