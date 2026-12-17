@@ -83,10 +83,52 @@
     }
   }
 
+  async function migrateLegacy(userId, coupleId) {
+    dependencies();
+    const user = uuid(userId, "Identificador do usuário");
+    const couple = uuid(coupleId, "Identificador do casal");
+    const scope = ":linked:" + user + ":" + couple;
+    const legacy = {
+      keys: "cc-sync-keys-v1",
+      outbox: "cc-sync-outbox-v1",
+      snapshot: "cc-sync-snapshot-v1",
+      remote: "cc-sync-remote-v1",
+      revisions: "cc-sync-revisions-v1",
+      conflicts: "cc-sync-conflicts-v1",
+      resolutions: "cc-sync-resolutions-v1",
+      import: "cc-sync-import-approved-v1"
+    };
+    const result = { migrated: [], alreadyPresent: [], absent: [] };
+
+    for (const [name, base] of Object.entries(legacy)) {
+      const oldValue = await root.CCSecureStorage.get(base + scope);
+      if (oldValue === null) {
+        result.absent.push(name);
+        continue;
+      }
+      const current = await read(user, couple, name, null);
+      if (current !== null) {
+        if (JSON.stringify(current) !== JSON.stringify(oldValue)) {
+          throw new Error("O estado seguro e a cópia legada divergem (" + name + "). Nenhuma das versões foi sobrescrita.");
+        }
+        result.alreadyPresent.push(name);
+        continue;
+      }
+      await write(user, couple, name, oldValue);
+      const verified = await read(user, couple, name, null);
+      if (JSON.stringify(verified) !== JSON.stringify(oldValue)) {
+        throw new Error("A migração do estado de sincronização não pôde ser verificada (" + name + "). A cópia antiga foi preservada.");
+      }
+      result.migrated.push(name);
+    }
+    return result;
+  }
+
   root.CCSecureSyncState = Object.freeze({
     names: NAMES,
     read,
     write,
-    update
+    update,
+    migrateLegacy
   });
 }(typeof globalThis !== "undefined" ? globalThis : this));
