@@ -5,9 +5,16 @@
 begin;
 
 create temporary table cc_encrypted_record_validator_test (
+  couple_id uuid not null default '11111111-1111-4111-8111-111111111111',
+  updated_by uuid not null default 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   record_type text not null,
   data jsonb not null
 ) on commit drop;
+
+create trigger cc_test_validate_libido_consent
+before insert or update of record_type, data
+on cc_encrypted_record_validator_test
+for each row execute function private.validate_libido_sharing_consent();
 
 create trigger cc_test_validate_payload
 before insert on cc_encrypted_record_validator_test
@@ -18,6 +25,8 @@ declare
   v_type text;
   v_payload jsonb;
 begin
+  perform pg_catalog.set_config('test.auth_uid','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
+
   -- Compatibilidade: todos os sete formatos legados continuam aceitos.
   insert into pg_temp.cc_encrypted_record_validator_test values
     ('alert', '{"sint":["ansiedade"],"lvl":1,"note":"x","date":"2026-12-17","time":"12:30","seen":false}'),
@@ -93,6 +102,24 @@ begin
       ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"other"}');
     raise exception 'Expected rejection: invalid libido role';
   exception when sqlstate '22023' then null;
+  end;
+
+  -- O metadado role não substitui consentimento: o gatilho de produção continua ativo.
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
+      ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ele"}');
+    raise exception 'Expected rejection: role does not match authenticated member';
+  exception when sqlstate '42501' then null;
+  end;
+
+  update public.couple_members set libido_share_enabled = false
+   where couple_id = '11111111-1111-4111-8111-111111111111'
+     and user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  begin
+    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
+      ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ela"}');
+    raise exception 'Expected rejection: consent disabled';
+  exception when sqlstate '42501' then null;
   end;
 
   begin
