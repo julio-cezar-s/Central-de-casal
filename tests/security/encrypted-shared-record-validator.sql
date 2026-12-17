@@ -5,6 +5,7 @@
 begin;
 
 create temporary table cc_encrypted_record_validator_test (
+  id bigserial primary key,
   couple_id uuid not null default '11111111-1111-4111-8111-111111111111',
   updated_by uuid not null default 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   record_type text not null,
@@ -17,13 +18,14 @@ on cc_encrypted_record_validator_test
 for each row execute function private.validate_libido_sharing_consent();
 
 create trigger cc_test_validate_payload
-before insert on cc_encrypted_record_validator_test
+before insert or update of record_type, data on cc_encrypted_record_validator_test
 for each row execute function private.validate_couple_record_payload();
 
 do $test$
 declare
   v_type text;
   v_payload jsonb;
+  v_libido_id bigint;
 begin
   perform pg_catalog.set_config('test.auth_uid','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',true);
 
@@ -45,7 +47,8 @@ begin
   end loop;
 
   insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
-    ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ela"}');
+    ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ela"}')
+    returning id into v_libido_id;
 
   -- Chaves extras e metadados inválidos devem ser recusados.
   begin
@@ -112,13 +115,23 @@ begin
   exception when sqlstate '42501' then null;
   end;
 
+  -- UPDATE também precisa revalidar papel e consentimento.
+  begin
+    update pg_temp.cc_encrypted_record_validator_test
+       set data = pg_catalog.jsonb_set(data, '{role}', '"ele"'::jsonb)
+     where id = v_libido_id;
+    raise exception 'Expected rejection: update role mismatch';
+  exception when sqlstate '42501' then null;
+  end;
+
   update public.couple_members set libido_share_enabled = false
    where couple_id = '11111111-1111-4111-8111-111111111111'
      and user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   begin
-    insert into pg_temp.cc_encrypted_record_validator_test(record_type,data) values
-      ('libido', '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","role":"ela"}');
-    raise exception 'Expected rejection: consent disabled';
+    update pg_temp.cc_encrypted_record_validator_test
+       set data = pg_catalog.jsonb_set(data, '{ciphertext}', '"BBBBBBBBBBBBBBBBBBBBBB"'::jsonb)
+     where id = v_libido_id;
+    raise exception 'Expected rejection: update after consent disabled';
   exception when sqlstate '42501' then null;
   end;
 
