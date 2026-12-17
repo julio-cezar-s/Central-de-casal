@@ -25,9 +25,17 @@
     return value;
   }
 
-  function context(coupleId, recordId, epoch) {
+  const RECORD_TYPES = Object.freeze(["alert", "wellbeing", "note", "idea", "mood", "cycle_history", "libido"]);
+
+  function requireRecordType(value) {
+    if (!RECORD_TYPES.includes(value)) throw new TypeError("Tipo de registro compartilhado inválido.");
+    return value;
+  }
+
+  function context(coupleId, recordId, epoch, recordType) {
     return CONTEXT_PREFIX + requireUuid(coupleId, "Identificador do casal") + ":" +
-      requireUuid(recordId, "Identificador do registro") + ":" + requireEpoch(epoch);
+      requireUuid(recordId, "Identificador do registro") + ":" + requireEpoch(epoch) +
+      ":" + requireRecordType(recordType);
   }
 
   function createRecordId() {
@@ -92,41 +100,58 @@
 
   async function sealRecord(dataKey, coupleId, epoch, record) {
     const crypto = engine();
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+      throw new TypeError("O registro compartilhado precisa ser um objeto.");
+    }
+    const recordType = requireRecordType(record.record_type);
+    if (recordType === "libido" && !["ela", "ele"].includes(record.role)) {
+      throw new TypeError("O registro de libido precisa identificar o participante autorizado.");
+    }
     const id = createRecordId();
-    const aad = context(coupleId, id, epoch);
+    const aad = context(coupleId, id, epoch, recordType);
     const plaintext = JSON.stringify(record);
     if (typeof plaintext !== "string" || new TextEncoder().encode(plaintext).length > MAX_RECORD_BYTES) {
       throw new RangeError("O registro excede o limite seguro de tamanho.");
     }
     const encrypted = await crypto.encryptText(dataKey, plaintext, aad);
+    const publicData = {
+      version: VERSION,
+      algorithm: "AES-GCM-256",
+      epoch,
+      iv: encrypted.iv,
+      ciphertext: encrypted.ciphertext
+    };
+    // A função SQL de consentimento precisa conferir a identidade do participante.
+    // Nenhum outro campo do registro de libido é publicado.
+    if (recordType === "libido") publicData.role = record.role;
     return Object.freeze({
-      record_type: "sealed",
+      record_type: recordType,
       record_key: id,
-      data: Object.freeze({
-        version: VERSION,
-        algorithm: "AES-GCM-256",
-        epoch,
-        iv: encrypted.iv,
-        ciphertext: encrypted.ciphertext
-      })
+      data: Object.freeze(publicData)
     });
   }
 
   async function openRecord(dataKey, coupleId, remoteRecord) {
     const crypto = engine();
-    if (!remoteRecord || remoteRecord.record_type !== "sealed") {
+    if (!remoteRecord || !RECORD_TYPES.includes(remoteRecord.record_type)) {
       throw new Error("Tipo remoto de registro criptografado inválido.");
     }
+    const recordType = requireRecordType(remoteRecord.record_type);
     const id = requireUuid(remoteRecord.record_key, "Identificador remoto");
     const envelope = remoteRecord.data;
+    const allowedKeys = recordType === "libido"
+      ? ["version", "algorithm", "epoch", "iv", "ciphertext", "role"]
+      : ["version", "algorithm", "epoch", "iv", "ciphertext"];
     if (!envelope || envelope.version !== VERSION ||
         envelope.algorithm !== "AES-GCM-256" ||
         !Number.isSafeInteger(envelope.epoch) || envelope.epoch < 1 ||
         typeof envelope.iv !== "string" || typeof envelope.ciphertext !== "string" ||
-        Object.keys(envelope).some(key => !["version", "algorithm", "epoch", "iv", "ciphertext"].includes(key))) {
+        Object.keys(envelope).length !== allowedKeys.length ||
+        Object.keys(envelope).some(key => !allowedKeys.includes(key)) ||
+        (recordType === "libido" && !["ela", "ele"].includes(envelope.role))) {
       throw new Error("Envelope remoto inválido ou incompatível.");
     }
-    const aad = context(coupleId, id, envelope.epoch);
+    const aad = context(coupleId, id, envelope.epoch, recordType);
     const plaintext = await crypto.decryptText(dataKey, {
       version: VERSION,
       algorithm: "AES-GCM-256",
@@ -139,8 +164,10 @@
     let record;
     try { record = JSON.parse(plaintext); }
     catch (error) { throw new Error("O conteúdo descriptografado não é JSON válido."); }
-    if (!record || typeof record !== "object" || Array.isArray(record)) {
-      throw new Error("O conteúdo descriptografado possui formato inválido.");
+    if (!record || typeof record !== "object" || Array.isArray(record) ||
+        record.record_type !== recordType ||
+        (recordType === "libido" && record.role !== envelope.role)) {
+      throw new Error("O conteúdo descriptografado não corresponde aos metadados autenticados.");
     }
     return { recordId: id, epoch: envelope.epoch, record };
   }
