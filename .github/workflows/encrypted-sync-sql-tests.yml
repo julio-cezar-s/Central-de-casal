@@ -1,0 +1,47 @@
+name: Encrypted shared record SQL tests
+
+on:
+  push:
+    paths:
+      - 'supabase/migrations/20261217010000_validate_encrypted_shared_records.sql'
+      - 'tests/security/encrypted-shared-record-validator.sql'
+      - 'tests/security/encrypted-validator-test-setup.sql'
+      - '.github/workflows/encrypted-sync-sql-tests.yml'
+  pull_request:
+    paths:
+      - 'supabase/migrations/20261217010000_validate_encrypted_shared_records.sql'
+      - 'tests/security/encrypted-shared-record-validator.sql'
+      - 'tests/security/encrypted-validator-test-setup.sql'
+      - '.github/workflows/encrypted-sync-sql-tests.yml'
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: encrypted_sync_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d encrypted_sync_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable PostgreSQL schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f tests/security/encrypted-validator-test-setup.sql
+      - name: Apply draft validator migration in disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261217010000_validate_encrypted_shared_records.sql
+      - name: Test legacy compatibility, encrypted envelopes and libido consent
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d encrypted_sync_test -v ON_ERROR_STOP=1 -f tests/security/encrypted-shared-record-validator.sql
