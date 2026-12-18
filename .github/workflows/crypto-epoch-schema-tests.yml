@@ -15,6 +15,8 @@ on:
       - 'docs/security/crypto-epoch-schema-draft.sql'
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
+      - 'docs/security/crypto-epoch-membership-integration-draft.sql'
+      - 'tests/security/crypto-epoch-membership-integration.sql'
       - '.github/workflows/crypto-epoch-schema-tests.yml'
   workflow_dispatch:
 
