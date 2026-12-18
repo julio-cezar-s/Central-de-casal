@@ -241,3 +241,16 @@ Os RPCs continuam exclusivos do `service_role`. O Edge Function deve fornecer `p
 A workflow aplica o schema e a integração apenas em PostgreSQL 17 descartável. O novo teste verifica: rollback da saída se o estado criptográfico estiver ausente; revogação e promoção com rotação no mesmo commit; reentrada com novo `joined_at`; transição para `join_pending`; e grants restritos ao `service_role`.
 
 **Ainda não é uma migration de produção.** Antes de qualquer aplicação real, é necessário integrar a política de época às tabelas `couple_records` e quizzes, planejar a recriptografia dos dados e fazer uma revisão completa dos RPCs/Edge Function com testes de concorrência. A sincronização permanece bloqueada.
+
+
+## 13. RLS de leitura vinculada à época (rascunho)
+
+Foi criado `docs/security/crypto-epoch-data-access-draft.sql` com a função privada `private.cc_can_read_crypto_epoch()` e a substituição das policies SELECT de `couple_records`, `couple_quizzes` e `couple_quiz_answers`.
+
+A função exige vínculo ativo e igualdade entre o `joined_at` atual e o snapshot da época. Permite que o membro remanescente leia épocas `rotation_required`/`retired` para recriptografar o histórico, mas não libera épocas `pending`. O antigo SELECT permissivo é removido em cada tabela; isso é essencial porque policies permissivas se combinam por OR.
+
+O rascunho adiciona `crypto_epoch` nullable e FKs compostas. Linhas sem época ficam invisíveis pela policy nova; portanto, é obrigatório fazer preview e backfill integral antes de qualquer cutover real. A migration não preenche dados existentes.
+
+O arquivo é deliberadamente limitado a SELECT: não cifra conteúdo, não troca os triggers de validação e não altera policies de escrita. Perguntas/títulos de quizzes e respostas ainda estão em texto legível no schema atual; a criptografia dos conteúdos, o envelope privado das respostas e os RPCs de escrita continuam sendo etapas separadas. Não aplicar este arquivo isoladamente em produção.
+
+Testes adicionados em `tests/security/crypto-epoch-data-access.sql` cobrem membro do snapshot, membro revogado, reentrada, leitura do histórico pelo participante restante, resposta privada/compartilhada/revogada e bloqueio de época pendente. O workflow aplica todos os rascunhos apenas em PostgreSQL 17 descartável.
