@@ -64,3 +64,66 @@ create table public.couple_invite_requests(
  reviewed_at timestamptz,
  reviewed_by uuid
 );
+
+
+-- Tabelas minimas para testar a troca das policies de leitura por época.
+create table public.couple_records(
+ id uuid primary key,
+ couple_id uuid not null references public.couples(id),
+ record_type text not null,
+ record_key text not null,
+ data jsonb not null,
+ revision integer not null default 1,
+ deleted_at timestamptz
+);
+alter table public.couple_records enable row level security;
+grant select on public.couple_records to authenticated;
+create policy couple_records_select_for_members
+ on public.couple_records for select to authenticated
+ using ((select private.is_active_couple_member(couple_id)));
+
+create table public.couple_quizzes(
+ id uuid primary key,
+ couple_id uuid not null references public.couples(id),
+ created_by uuid not null references auth.users(id),
+ recipient_id uuid not null references auth.users(id),
+ title text not null,
+ questions jsonb not null,
+ answers_shared_at timestamptz
+);
+alter table public.couple_quizzes enable row level security;
+grant select on public.couple_quizzes to authenticated;
+create policy couple_quizzes_select_participants
+ on public.couple_quizzes for select to authenticated
+ using (
+   (select private.is_active_couple_member(couple_id))
+   and (created_by=(select auth.uid()) or recipient_id=(select auth.uid()))
+ );
+
+create table public.couple_quiz_answers(
+ quiz_id uuid primary key references public.couple_quizzes(id),
+ couple_id uuid not null references public.couples(id),
+ responder_id uuid not null references auth.users(id),
+ answers jsonb not null,
+ shared_at timestamptz
+);
+alter table public.couple_quiz_answers enable row level security;
+grant select on public.couple_quiz_answers to authenticated;
+create policy couple_quiz_answers_select_private_or_shared
+ on public.couple_quiz_answers for select to authenticated
+ using (
+   (select private.is_active_couple_member(couple_id))
+   and (
+     responder_id=(select auth.uid())
+     or (
+       shared_at is not null
+       and exists (
+         select 1 from public.couple_quizzes q
+          where q.id=couple_quiz_answers.quiz_id
+            and q.couple_id=couple_quiz_answers.couple_id
+            and q.created_by=(select auth.uid())
+            and q.answers_shared_at is not null
+       )
+     )
+   )
+ );
