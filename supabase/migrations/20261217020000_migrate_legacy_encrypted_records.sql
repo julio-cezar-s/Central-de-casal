@@ -79,7 +79,15 @@ BEGIN
      OR p_encrypted_data->'version' IS DISTINCT FROM '1'::jsonb
      OR p_encrypted_data->>'algorithm' IS DISTINCT FROM 'AES-GCM-256'
      OR pg_catalog.jsonb_typeof(p_encrypted_data->'epoch') IS DISTINCT FROM 'number'
-     OR (p_encrypted_data->>'epoch') !~ '^[1-9][0-9]{0,9}
+     OR (p_encrypted_data->>'epoch') !~ '^[1-9][0-9]{0,9}$'
+     OR pg_catalog.char_length(p_encrypted_data->>'epoch') > 10
+     OR (pg_catalog.char_length(p_encrypted_data->>'epoch') = 10
+         AND p_encrypted_data->>'epoch' > '2147483647')
+     OR pg_catalog.jsonb_typeof(p_encrypted_data->'iv') IS DISTINCT FROM 'string'
+     OR (p_encrypted_data->>'iv') !~ '^[A-Za-z0-9_-]{16}$'
+     OR pg_catalog.jsonb_typeof(p_encrypted_data->'ciphertext') IS DISTINCT FROM 'string'
+     OR pg_catalog.char_length(p_encrypted_data->>'ciphertext') NOT BETWEEN 22 AND 349547
+     OR (p_encrypted_data->>'ciphertext') !~ '^[A-Za-z0-9_-]+$' THEN
     RAISE EXCEPTION 'Invalid encrypted migration request' USING errcode = '22023';
   END IF;
 
