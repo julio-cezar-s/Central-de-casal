@@ -28,6 +28,7 @@ create table public.couple_members(
   couple_id uuid not null references public.couples(id),
   user_id uuid not null references auth.users(id),
   slot smallint not null check(slot in (1,2)),
+  member_role text not null default 'member' check(member_role in ('owner','member')),
   joined_at timestamptz not null default now(),
   revoked_at timestamptz,
   primary key(couple_id,user_id)
@@ -43,3 +44,23 @@ as $$
  )
 $$;
 grant execute on function private.is_active_couple_member(uuid) to authenticated;
+
+
+-- Tabelas minimas para testar os RPCs reais de convite em isolamento.
+create table public.couple_invites(
+ id uuid primary key,
+ couple_id uuid not null references public.couples(id),
+ created_by uuid not null references auth.users(id),
+ expires_at timestamptz not null,
+ consumed_at timestamptz,
+ canceled_at timestamptz,
+ accepted_by uuid
+);
+create table public.couple_invite_requests(
+ id uuid primary key,
+ invite_id uuid not null references public.couple_invites(id),
+ requester_id uuid not null references auth.users(id),
+ status text not null default 'pending' check(status in ('pending','approved','rejected')),
+ reviewed_at timestamptz,
+ reviewed_by uuid
+);
