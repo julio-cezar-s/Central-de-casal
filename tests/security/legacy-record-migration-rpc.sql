@@ -102,7 +102,7 @@ BEGIN
   -- A RPC não aceita uma época que não seja a época ativa do casal.
   BEGIN
     PERFORM public.migrate_legacy_couple_record(
-      '88888888-8888-4888-8888-888888888888',1,
+      v_id,2,
       'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}'
     );
