@@ -225,3 +225,19 @@ Os testes cobrem: chave pública de outro usuário rejeitada, leitura de envelop
 
 
 **Aviso de segurança importante:** o RLS atual de `couple_records` e das tabelas de quizzes ainda autoriza leitura com base apenas na associação ativa. Este rascunho não substitui essas políticas. Portanto, não bloqueia sozinho a leitura de registros legados por alguém que volte ao casal. A futura implantação só poderá ocorrer junto da migração dos payloads e da substituição das políticas dessas tabelas por regras que validem a época e o snapshot de associação.
+
+
+## 12. Integração transacional de saída e reentrada (17/12/2026)
+
+Foi criado `docs/security/crypto-epoch-membership-integration-draft.sql`, que substitui em ambiente de teste os dois RPCs existentes de membership:
+
+- `public.leave_couple(uuid)`: após revogar o participante, chama `private.cc_mark_crypto_rotation(couple_id,'member_left')` antes do commit. A promoção do membro restante permanece na mesma transação.
+- `public.review_couple_invite_request(uuid,uuid,boolean)`: após aprovar e reativar/criar o membro, chama `private.cc_mark_crypto_rotation(couple_id,'member_joined')` antes de consumir/confirmar o convite. A nova data `joined_at` marca uma nova geração de membership.
+
+A ordem original dos locks é preservada: advisory lock do casal, `couples FOR UPDATE`, depois alterações de membership. O helper usa o mesmo lock e bloqueia a linha de estado criptográfico. Se a marcação criptográfica falhar, a transação inteira deve reverter a alteração de membership.
+
+Os RPCs continuam exclusivos do `service_role`. O Edge Function deve fornecer `p_actor_id` exclusivamente a partir da identidade autenticada validada no servidor (`ctx.userClaims.id`), nunca de um valor enviado pelo navegador. Nenhuma permissão de execução foi ampliada para `anon` ou `authenticated`.
+
+A workflow aplica o schema e a integração apenas em PostgreSQL 17 descartável. O novo teste verifica: rollback da saída se o estado criptográfico estiver ausente; revogação e promoção com rotação no mesmo commit; reentrada com novo `joined_at`; transição para `join_pending`; e grants restritos ao `service_role`.
+
+**Ainda não é uma migration de produção.** Antes de qualquer aplicação real, é necessário integrar a política de época às tabelas `couple_records` e quizzes, planejar a recriptografia dos dados e fazer uma revisão completa dos RPCs/Edge Function com testes de concorrência. A sincronização permanece bloqueada.
