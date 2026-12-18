@@ -12,9 +12,41 @@ CREATE TABLE public.couple_records (
   created_at timestamptz,
   updated_at timestamptz,
   revision integer not null default 1,
+  crypto_epoch integer,
   deleted_at timestamptz,
   UNIQUE(couple_id,record_type,record_key)
 );
+
+ALTER TABLE public.couple_members
+  ADD COLUMN joined_at timestamptz NOT NULL DEFAULT now();
+
+CREATE TABLE public.couple_crypto_epochs (
+  couple_id uuid NOT NULL,
+  epoch integer NOT NULL,
+  status text NOT NULL,
+  PRIMARY KEY(couple_id,epoch)
+);
+CREATE TABLE public.couple_crypto_state (
+  couple_id uuid PRIMARY KEY,
+  current_epoch integer,
+  status text NOT NULL
+);
+CREATE TABLE public.couple_crypto_epoch_members (
+  couple_id uuid NOT NULL,
+  epoch integer NOT NULL,
+  user_id uuid NOT NULL,
+  member_joined_at timestamptz NOT NULL,
+  PRIMARY KEY(couple_id,epoch,user_id)
+);
+INSERT INTO public.couple_crypto_epochs(couple_id,epoch,status)
+VALUES ('11111111-1111-4111-8111-111111111111',1,'active');
+INSERT INTO public.couple_crypto_state(couple_id,current_epoch,status)
+VALUES ('11111111-1111-4111-8111-111111111111',1,'keys_ready');
+INSERT INTO public.couple_crypto_epoch_members(couple_id,epoch,user_id,member_joined_at)
+SELECT '11111111-1111-4111-8111-111111111111',1,user_id,joined_at
+FROM public.couple_members
+WHERE couple_id='11111111-1111-4111-8111-111111111111'
+  AND user_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 CREATE OR REPLACE FUNCTION private.is_active_couple_member(p_couple_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SET search_path TO ''
@@ -62,9 +94,21 @@ BEGIN
   SELECT * INTO v_row FROM public.couple_records WHERE id = v_id;
   IF v_row.record_key <> v_new_key OR NOT (v_row.data ? 'ciphertext')
      OR v_row.revision <> 2
+     OR v_row.crypto_epoch <> 1
      OR v_row.created_by <> 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid THEN
     RAISE EXCEPTION 'Migrated row did not preserve identity/audit invariants';
   END IF;
+
+  -- A RPC não aceita uma época que não seja a época ativa do casal.
+  BEGIN
+    PERFORM public.migrate_legacy_couple_record(
+      '88888888-8888-4888-8888-888888888888',1,
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}'
+    );
+    RAISE EXCEPTION 'Expected inactive epoch rejection';
+  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
+  END;
 
   -- Repetição com revisão antiga não pode sobrescrever o envelope.
   BEGIN
