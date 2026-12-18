@@ -1,4 +1,4 @@
-name: Crypto and key exchange tests (epoch-bound quiz answers)
+name: Crypto and key exchange tests — epoch-bound quiz answers
 
 on:
   push:
