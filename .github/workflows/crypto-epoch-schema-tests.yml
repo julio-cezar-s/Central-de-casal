@@ -8,7 +8,11 @@ on:
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
       - 'docs/security/crypto-epoch-membership-integration-draft.sql'
+      - 'tests/security/crypto-epoch-data-access.sql'
+      - 'docs/security/crypto-epoch-data-access-draft.sql'
       - 'tests/security/crypto-epoch-membership-integration.sql'
+      - 'tests/security/crypto-epoch-data-access.sql'
+      - 'docs/security/crypto-epoch-data-access-draft.sql'
       - '.github/workflows/crypto-epoch-schema-tests.yml'
   pull_request:
     paths:
@@ -54,9 +58,11 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-epoch-schema-draft.sql
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-epoch-membership-integration-draft.sql
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-epoch-data-access-draft.sql
       - name: Verify RLS and epoch lifecycle schema
         env:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-schema-rls.sql
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-membership-integration.sql
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-epoch-data-access.sql
