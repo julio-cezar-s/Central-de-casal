@@ -26,6 +26,7 @@ on:
       - 'docs/security/crypto-epoch-data-access-draft.sql'
       - 'docs/security/crypto-quiz-encryption-draft.sql'
       - 'docs/security/crypto-quiz-encrypted-rpcs-draft.sql'
+      - 'docs/security/crypto-quiz-sharing-rpcs-draft.sql'
       - 'tests/security/crypto-quiz-encryption-test-setup.sql'
       - 'tests/security/crypto-quiz-encryption.sql'
       - 'tests/security/crypto-quiz-encrypted-rpcs.sql'
