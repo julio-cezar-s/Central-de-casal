@@ -17,6 +17,7 @@ run_share() {
   output="$("${psql_base[@]}" 2>&1 <<SQL
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','$RESPONDER_ID',false);
+select pg_catalog.pg_sleep(0.15);
 select public.share_couple_quiz_answer(
   '$QUIZ_ID',
   pg_catalog.jsonb_build_object(
@@ -45,6 +46,7 @@ run_revoke() {
   "${psql_base[@]}" <<SQL
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','$RESPONDER_ID',false);
+select pg_catalog.pg_sleep(0.15);
 select public.revoke_couple_quiz_answer_share('$QUIZ_ID');
 SQL
 }
@@ -54,6 +56,7 @@ run_edit() {
   "${psql_base[@]}" <<SQL
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','$RESPONDER_ID',false);
+select pg_catalog.pg_sleep(0.15);
 select public.save_couple_quiz_answer(
   '$QUIZ_ID',
   pg_catalog.jsonb_build_object(
