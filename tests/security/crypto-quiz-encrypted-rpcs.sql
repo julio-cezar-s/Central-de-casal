@@ -6,6 +6,7 @@
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
 select public.create_couple_quiz_encrypted(
+  'a8888888-8888-4888-8888-888888888888',
   'a4444444-4444-4444-8444-444444444444',
   'a2222222-2222-4222-8222-222222222222',
   1,
@@ -39,6 +40,7 @@ do $nonmember_create$
 begin
   begin
     perform public.create_couple_quiz_encrypted(
+      'b1111111-1111-4111-8111-111111111111',
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',1,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
@@ -59,6 +61,7 @@ do $outsider_recipient$
 begin
   begin
     perform public.create_couple_quiz_encrypted(
+      'b2222222-2222-4222-8222-222222222222',
       'a4444444-4444-4444-8444-444444444444',
       'a3333333-3333-4333-8333-333333333333',1,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
@@ -76,6 +79,7 @@ do $bad_quiz_envelopes$
 begin
   begin
     perform public.create_couple_quiz_encrypted(
+      'b3333333-3333-4333-8333-333333333333',
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',1,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA"}',
@@ -88,6 +92,7 @@ begin
 
   begin
     perform public.create_couple_quiz_encrypted(
+      'b4444444-4444-4444-8444-444444444444',
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',2,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
