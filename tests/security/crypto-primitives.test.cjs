@@ -123,3 +123,32 @@ test("dados compartilhados ficam vinculados ao casal, registro, época e finalid
     /autenticação dos dados/i
   );
 });
+
+test("envelopes de chave usam PBKDF2-SHA256 e rejeitam senha incorreta", async () => {
+  const api = loadCryptoServices();
+  const rawKey = await api.CCCrypto.generateDataKey();
+  const envelope = await api.CCCrypto.createKeyEnvelope("senha-mestra-de-teste", rawKey);
+  const restored = await api.CCCrypto.openKeyEnvelope("senha-mestra-de-teste", envelope);
+
+  assert.equal(Buffer.from(restored).toString("hex"), Buffer.from(rawKey).toString("hex"));
+  await assert.rejects(
+    api.CCCrypto.openKeyEnvelope("senha-incorreta-de-teste", envelope),
+    /não foi possível desbloquear a chave/i
+  );
+  await assert.rejects(
+    api.CCCrypto.openKeyEnvelope("senha-mestra-de-teste", { ...envelope, iterations: 1 }),
+    /parâmetro de derivação/i
+  );
+  rawKey.fill(0);
+  restored.fill(0);
+});
+
+test("cada operação AES-GCM gera um IV aleatório distinto", async () => {
+  const api = loadCryptoServices();
+  const key = await api.CCCrypto.generateDataKey();
+  const envelopes = await Promise.all(
+    Array.from({ length: 32 }, () => api.CCCrypto.encryptText(key, "mesmo conteúdo", "iv-uniqueness:v1"))
+  );
+  const ivs = envelopes.map(item => item.iv);
+  assert.equal(new Set(ivs).size, ivs.length);
+});
