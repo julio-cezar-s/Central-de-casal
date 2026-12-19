@@ -68,6 +68,8 @@
 **Arquivos:**
 - Modificar: `docs/security/crypto-quiz-encryption-draft.sql`
 - Modificar: `tests/security/crypto-quiz-encryption.sql`
+- Criar: `docs/security/crypto-quiz-encrypted-rpcs-draft.sql`
+- Criar: `tests/security/crypto-quiz-encrypted-rpcs.sql`
 
 **Interface:**
 - `public.create_couple_quiz_encrypted(p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`
