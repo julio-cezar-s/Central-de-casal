@@ -72,7 +72,7 @@
 - Criar: `tests/security/crypto-quiz-encrypted-rpcs.sql`
 
 **Interface:**
-- `public.create_couple_quiz_encrypted(p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`
+- `public.create_couple_quiz_encrypted(p_quiz_id uuid, p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`
 - `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
 - O respondente é sempre `auth.uid()`; o criador e a época são derivados das linhas do banco.
 
