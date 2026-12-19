@@ -7,6 +7,9 @@ alter table public.couple_quizzes
 
 
 
+grant insert on public.couple_quizzes to authenticated;
+grant insert, update on public.couple_quiz_answers to authenticated;
+
 -- Policies de escrita do schema legado, usadas para provar que os triggers
 -- bloqueiam somente os novos campos E2E, sem depender de negar a linha por RLS.
 create policy couple_quiz_answers_insert_recipient
