@@ -351,7 +351,7 @@ revoke all on function private.cc_is_valid_quiz_key_envelope(jsonb,integer,uuid,
 
 revoke all on function public.create_couple_quiz_encrypted(uuid,uuid,uuid,integer,jsonb,jsonb)
   from public, anon, authenticated;
-grant execute on function public.create_couple_quiz_encrypted(uuid,uuid,integer,jsonb,jsonb)
+grant execute on function public.create_couple_quiz_encrypted(uuid,uuid,uuid,integer,jsonb,jsonb)
   to authenticated;
 
 revoke all on function public.save_couple_quiz_answer(uuid,jsonb,jsonb)
@@ -359,7 +359,7 @@ revoke all on function public.save_couple_quiz_answer(uuid,jsonb,jsonb)
 grant execute on function public.save_couple_quiz_answer(uuid,jsonb,jsonb)
   to authenticated;
 
-comment on function public.create_couple_quiz_encrypted(uuid,uuid,integer,jsonb,jsonb) is
+comment on function public.create_couple_quiz_encrypted(uuid,uuid,uuid,integer,jsonb,jsonb) is
   'Rascunho E2E: cria quiz com titulo/perguntas cifrados, deriva criador de auth.uid() e exige membros/epoca ativa.';
 comment on function public.save_couple_quiz_answer(uuid,jsonb,jsonb) is
   'Rascunho E2E: salva ciphertext e envelope privado do respondente atomicamente; edicao revoga chave do criador.';
