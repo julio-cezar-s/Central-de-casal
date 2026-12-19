@@ -100,9 +100,9 @@ test("dados compartilhados ficam vinculados ao casal, registro, época e finalid
   const record = { record_type: "note", text: "anotação privada" };
   const envelope = await api.CCSharedCrypto.encryptRecord(key, COUPLE, recordId, 7, record);
 
-  assert.deepEqual(
-    await api.CCSharedCrypto.decryptRecord(key, COUPLE, recordId, 7, envelope),
-    record
+  assert.equal(
+    JSON.stringify(await api.CCSharedCrypto.decryptRecord(key, COUPLE, recordId, 7, envelope)),
+    JSON.stringify(record)
   );
   await assert.rejects(
     api.CCSharedCrypto.decryptRecord(key, "cccccccc-cccc-4ccc-8ccc-cccccccccccc", recordId, 7, envelope),
