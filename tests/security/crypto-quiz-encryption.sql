@@ -93,6 +93,47 @@ insert into public.couple_quiz_answer_key_envelopes(
   'respondent',1,'66666666-6666-4666-8666-666666666666',
   '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"22222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
 
+-- Cliente autenticado nao pode inserir/alterar colunas E2E diretamente.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $direct_quiz_write$
+begin
+  begin
+    insert into public.couple_quizzes(
+      id,couple_id,created_by,recipient_id,title,questions,crypto_epoch,title_envelope,questions_envelope
+    ) values (
+      '77777777-7777-4777-8777-777777777777',
+      '44444444-4444-4444-8444-444444444444',
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      'Tentativa direta','[{"id":"q1","text":"Teste"}]',1,
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+    );
+    raise exception 'authenticated_inserted_encrypted_quiz_fields';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$direct_quiz_write$;
+reset role;
+
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $direct_answer_write$
+begin
+  begin
+    update public.couple_quiz_answers
+       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}'
+     where quiz_id='55555555-5555-4555-8555-555555555555';
+    raise exception 'authenticated_updated_encrypted_answer_fields';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$direct_answer_write$;
+reset role;
+
 -- O respondente pode ler apenas seu proprio envelope.
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
