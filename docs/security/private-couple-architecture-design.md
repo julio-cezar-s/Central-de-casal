@@ -60,3 +60,23 @@ A proposta protege contra leitura do banco/backup pelo provedor, vazamento de ci
 - Trabalhar somente na branch `security/crypto-quiz-encryption` até revisão explícita.
 - Não aplicar SQL no Supabase de produção, não alterar dados reais, não fazer deploy e não remover o bloqueio de sincronização sem autorização expressa.
 - Cada etapa deve começar com teste reproduzível, mudança pequena e verificação de regressão.
+
+
+## Auditoria técnica — primeira etapa (19/12/2026)
+
+A validação isolada da base criptográfica foi iniciada na branch de desenvolvimento, sem alterações em produção.
+
+- ECDH P-256 + HKDF-SHA-256: os dois participantes derivam uma chave compatível e conseguem autenticar a mesma mensagem de teste.
+- Fingerprints: uma fingerprint do parceiro adulterada é rejeitada.
+- AES-GCM-256: alterações no ciphertext e no contexto autenticado são rejeitadas.
+- Contexto de dados: registros são vinculados ao casal, identificador, época e finalidade (registro/quiz).
+- IV: operações repetidas geram IVs distintos nos testes automatizados.
+- Envelope de chave: recuperação com senha correta funciona; senha incorreta e parâmetros PBKDF2 abaixo do mínimo são rejeitados.
+- Par de identidade ECDH: foi encontrada uma lacuna em que a função aceitava uma chave pública própria incompatível com a chave privada fornecida. A derivação agora verifica a correspondência por meio de um par ECDH efêmero de prova, sem tornar a chave privada do participante exportável.
+
+**Verificações automatizadas:**
+- Workflow de primitivas E2E: [run 50487315438](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50487315438) — concluído com sucesso.
+- Suíte de regressão criptográfica e respostas de quiz: [run 50487209286](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50487209286) — concluído com sucesso.
+- O teste de correspondência entre chave pública e privada foi observado falhando antes da correção e passando depois.
+
+**Limites desta etapa:** estes testes validam primitivas e contratos criptográficos isolados. Ainda não comprovam o pareamento pela interface nos dois celulares, o fluxo completo de épocas, o transporte remoto ciphertext-only, a recuperação em aparelho limpo nem a segurança operacional em produção. A sincronização continua bloqueada; nenhuma migration de produção ou deploy foi realizado.
