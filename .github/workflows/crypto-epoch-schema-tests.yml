@@ -17,6 +17,9 @@ on:
       - 'docs/security/crypto-epoch-schema-draft.sql'
       - 'docs/security/crypto-epoch-membership-integration-draft.sql'
       - 'docs/security/crypto-epoch-data-access-draft.sql'
+      - 'docs/security/crypto-quiz-encryption-draft.sql'
+      - 'tests/security/crypto-quiz-encryption-test-setup.sql'
+      - 'tests/security/crypto-quiz-encryption.sql'
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
       - 'tests/security/crypto-epoch-membership-integration.sql'
@@ -65,6 +68,22 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-encryption-test-setup.sql
       - name: Verify quiz envelope tests fail before schema implementation (TDD RED)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          output=$(psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-encryption.sql 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          test "$status" -ne 0
+          echo "$output" | grep -q 'missing_couple_quizzes_title_envelope'
+      - name: Apply encrypted quiz storage draft to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-quiz-encryption-draft.sql
+      - name: Verify encrypted quiz storage and RLS
         env:
           PGPASSWORD: postgres
         run: |
