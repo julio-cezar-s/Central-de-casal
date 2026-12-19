@@ -37,7 +37,7 @@ Limite criptográfico importante: se o criador já abriu ou copiou uma resposta 
 
 ## 3. Estrutura de armazenamento proposta
 
-Manter os campos legados durante a migração, mas adicionar:
+Manter os campos legados durante a migração, permitir NULL nos campos plaintext e impor modos de armazenamento exclusivos: linha legada com plaintext e sem envelopes, ou linha E2E com plaintext NULL e envelopes completos. Não duplicar plaintext e ciphertext na mesma linha. Adicionar:
 
 - `couple_quizzes.crypto_epoch`
 - `couple_quizzes.title_envelope`
@@ -54,14 +54,14 @@ Os campos plaintext antigos só podem ser removidos em uma etapa posterior, depo
 
 Substituir as duas atualizações diretas atuais por RPCs transacionais:
 
-1. `share_couple_quiz_answer(p_quiz_id, p_creator_key_envelope)`
+1. `create_couple_quiz_encrypted(p_couple_id, p_recipient_id, p_crypto_epoch, p_title_envelope, p_questions_envelope)` — deriva o criador de `auth.uid()`, valida ambos os membros e o snapshot `joined_at`, exige época ativa/`keys_ready` e grava `title`/`questions` como NULL.\n2. `share_couple_quiz_answer(p_quiz_id, p_creator_key_envelope)`
    - Exige `auth.uid() = recipient_id` do quiz.
    - Exige associação ativa, resposta existente, época autorizada e envelope com formato/tamanho válidos.
    - Insere ou substitui somente o envelope endereçado ao criador.
    - Atualiza `shared_at` na resposta e `answers_shared_at` no quiz na mesma transação.
    - Falha integralmente se qualquer etapa falhar.
 
-2. `revoke_couple_quiz_answer_share(p_quiz_id)`
+3. `revoke_couple_quiz_answer_share(p_quiz_id)`
    - Exige `auth.uid() = recipient_id`.
    - Remove o envelope destinado ao criador.
    - Limpa os dois marcadores de compartilhamento na mesma transação.
@@ -105,7 +105,7 @@ A validação semântica (IDs de perguntas, quantidade de respostas, tipos, limi
 
 ## 8. Bloqueios atuais
 
-- `js/features/couple/quiz.js` ainda seleciona e grava `title`, `questions` e `answers` em claro.
+- `js/features/couple/quiz.js` ainda seleciona e grava `title`, `questions` e `answers` em claro; criação manual e packs precisam chamar `create_couple_quiz_encrypted` após cifrar no cliente.
 - O fluxo atual de compartilhar/revogar usa duas chamadas separadas e precisa ser substituído por RPC atômica.
 - O schema de épocas e as policies de acesso ainda são rascunhos testados somente em PostgreSQL descartável.
 - Nenhuma migration de quiz cifrado foi aplicada à produção.
