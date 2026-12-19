@@ -98,15 +98,15 @@
 - `public.share_couple_quiz_answer(p_quiz_id uuid, p_creator_key_envelope jsonb) returns void`
 - `public.revoke_couple_quiz_answer_share(p_quiz_id uuid) returns void`
 
-- [ ] Testar que compartilhar sem resposta ou sem envelope do criador falha sem alterar dados.
-- [ ] Testar que o respondente não consegue endereçar a chave a terceiro.
-- [ ] Testar que falha de constraint/RPC não deixa envelope e marcadores divergentes.
-- [ ] Implementar compartilhamento: validar respondente, criador e época; inserir envelope do criador; atualizar ambos os marcadores na mesma transação.
-- [ ] Implementar revogação: excluir somente envelope do criador; limpar os dois marcadores; preservar ciphertext e envelope do respondente.
-- [ ] Testar concorrência entre edição, compartilhamento e revogação.
-- [ ] Reexecutar a suíte completa.
+- [x] Testar que compartilhar sem resposta ou sem envelope válido falha sem alterar dados.
+- [x] Testar que o respondente não consegue endereçar a chave a terceiro.
+- [x] Testar que falha de constraint/RPC não deixa envelope e marcadores divergentes.
+- [x] Implementar compartilhamento: validar respondente, criador e época; inserir envelope do criador; atualizar ambos os marcadores na mesma transação.
+- [x] Implementar revogação: excluir somente o envelope do criador; limpar os dois marcadores; preservar ciphertext e envelope do respondente.
+- [x] Testar concorrência entre edição, compartilhamento e revogação em três rodadas concorrentes.
+- [x] Reexecutar a suíte completa.
 
-## Tarefa 4 — Integração no CI e documentação
+**Validação da Tarefa 3:** [workflow PostgreSQL 17 — run 50483345115](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50483345115), concluído com sucesso em 19/12/2026. A suíte validou compartilhamento com consentimento, rejeição de envelope inválido/quiz sem resposta, RLS do criador, revogação idempotente inclusive durante rotação e preservação da chave do respondente. O teste concorrente executou edição, compartilhamento e revogação em três rodadas, mantendo as invariantes de ciphertext, chave do respondente e marcadores.\n\n## Tarefa 4 — Integração no CI e documentação
 
 **Arquivos:**
 - Modificar: `.github/workflows/crypto-epoch-schema-tests.yml`
