@@ -36,7 +36,9 @@
 
 **Arquivos:**
 - Modificar: `docs/security/crypto-epoch-schema-draft.sql`
+- Modificar: `docs/security/crypto-epoch-membership-integration-draft.sql` apenas se os testes revelarem lacuna no contrato de saída/reentrada
 - Modificar: `tests/security/crypto-epoch-schema-rls.sql`
+- Modificar: `tests/security/crypto-epoch-membership-integration.sql`
 - Modificar: `.github/workflows/crypto-epoch-schema-tests.yml`
 - Testar: `tests/security/crypto-epoch-schema-test-setup.sql`
 
@@ -98,6 +100,7 @@
 **Arquivos:**
 - Modificar: `js/services/secure-epoch-vault.js`
 - Modificar: `js/services/secure-records.js`
+- Modificar: `js/services/secure-storage.js`
 - Testar: `tests/security/crypto-epoch-handshake.test.cjs`
 
 **Interfaces:**
@@ -105,7 +108,7 @@
 - Adicionar método para criar envelope para parceiro com a wrapping key derivada pela identidade da época.
 - Adicionar método para abrir envelope recebido e salvar DEK local sem substituir chave já existente.
 - Para casal com duas pessoas, cada participante cria envelope destinado à outra pessoa usando a mesma DEK local já criada/aberta; o servidor recebe um envelope por destinatário e a policy continua recipient-only.
-- Para época solo, criar envelope de auto-recuperação cifrado com chave derivada do cofre pessoal, usando contexto AAD próprio `coupleId + epoch + userId`; não chamar `wrapEpochKey` com remetente e destinatário iguais e não publicar chave pessoal em claro.
+- Para época solo, adicionar em `CCSecureStorage` operações específicas `encryptEpochRecovery(coupleId, epoch, userId, rawEpochKey)` e `decryptEpochRecovery(coupleId, epoch, userId, envelope)`, que usam a DEK pessoal sem expô-la e AAD próprio `coupleId + epoch + userId`; não reutilizar o contexto de backup cloud, não chamar `wrapEpochKey` com remetente e destinatário iguais e não publicar chave pessoal em claro.
 - Validar rigorosamente formato, remetente, destinatário, casal, época e versão antes de abrir qualquer envelope.
 
 - [ ] **Passo 1: escrever testes RED**
