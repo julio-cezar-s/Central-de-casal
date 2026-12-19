@@ -166,6 +166,7 @@ begin
      and new.answers_envelope is not distinct from old.answers_envelope
      and new.crypto_epoch is not distinct from old.crypto_epoch then
     new.updated_at := pg_catalog.now();
+    new.submitted_at := pg_catalog.now();
     return new;
   end if;
 
