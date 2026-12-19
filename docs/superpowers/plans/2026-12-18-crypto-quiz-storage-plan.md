@@ -92,6 +92,7 @@
 **Arquivos:**
 - Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
 - Criar: `tests/security/crypto-quiz-sharing-rpcs.sql`
+- Criar: `tests/security/crypto-quiz-sharing-concurrency.sh`
 
 **Interfaces:**
 - `public.share_couple_quiz_answer(p_quiz_id uuid, p_creator_key_envelope jsonb) returns void`
