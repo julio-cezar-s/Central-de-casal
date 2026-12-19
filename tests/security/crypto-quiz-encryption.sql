@@ -310,4 +310,27 @@ begin
 end
 $invalid_envelopes$;
 
+-- Nao permite misturar plaintext e envelope na mesma linha.
+do $mixed_storage_mode$
+begin
+  begin
+    update public.couple_quizzes
+       set title='plaintext indevido'
+     where id='a5555555-5555-4555-8555-555555555555';
+    raise exception 'quiz_mixed_plaintext_and_ciphertext_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    update public.couple_quiz_answers
+       set answers='{"q1":"plaintext indevido"}'
+     where quiz_id='a5555555-5555-4555-8555-555555555555';
+    raise exception 'answer_mixed_plaintext_and_ciphertext_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$mixed_storage_mode$;
+
 select 'Estrutura inicial e isolamento RLS dos envelopes de chave de quiz aprovados.' as resultado;
