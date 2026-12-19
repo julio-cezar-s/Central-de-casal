@@ -42,14 +42,21 @@ alter table public.couple_quizzes
     ),
   add constraint couple_quizzes_envelopes_same_epoch
     check (
-      (title_envelope is null or title_envelope->>'epoch' = crypto_epoch::text)
-      and (questions_envelope is null or questions_envelope->>'epoch' = crypto_epoch::text)
+      (title_envelope is null and questions_envelope is null and crypto_epoch is null)
+      or (
+        title_envelope is not null and questions_envelope is not null
+        and crypto_epoch is not null
+        and title_envelope->>'epoch' = crypto_epoch::text
+        and questions_envelope->>'epoch' = crypto_epoch::text
+      )
     );
 
 alter table public.couple_quiz_answers
   add column answers_envelope jsonb;
 
 alter table public.couple_quiz_answers
+  add constraint couple_quiz_answers_envelope_requires_epoch
+    check (answers_envelope is null or crypto_epoch is not null),
   add constraint couple_quiz_answers_envelope_valid
     check (
       answers_envelope is null or (
@@ -66,6 +73,67 @@ alter table public.couple_quiz_answers
         and pg_catalog.translate(answers_envelope->>'ciphertext','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
       )
     );
+
+-- Os campos E2E permanecem somente leitura para o cliente direto ate que
+-- RPCs SECURITY DEFINER transacionais sejam adicionadas. O trigger e INVOKER:
+-- em chamadas PostgREST current_user e authenticated; dentro da futura RPC,
+-- current_user sera o proprietario confiavel da funcao (postgres).
+create or replace function private.cc_guard_quiz_crypto_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if (
+    (tg_op = 'INSERT' and (
+      new.crypto_epoch is not null or new.title_envelope is not null
+      or new.questions_envelope is not null
+    ))
+    or
+    (tg_op = 'UPDATE' and (
+      new.crypto_epoch is distinct from old.crypto_epoch
+      or new.title_envelope is distinct from old.title_envelope
+      or new.questions_envelope is distinct from old.questions_envelope
+    ))
+  ) and current_user <> 'postgres' then
+    raise exception 'quiz_crypto_fields_require_server_rpc' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger couple_quizzes_guard_crypto_fields
+before insert or update on public.couple_quizzes
+for each row execute function private.cc_guard_quiz_crypto_fields();
+
+create or replace function private.cc_guard_quiz_answer_crypto_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if (
+    (tg_op = 'INSERT' and (
+      new.crypto_epoch is not null or new.answers_envelope is not null
+    ))
+    or
+    (tg_op = 'UPDATE' and (
+      new.crypto_epoch is distinct from old.crypto_epoch
+      or new.answers_envelope is distinct from old.answers_envelope
+    ))
+  ) and current_user <> 'postgres' then
+    raise exception 'quiz_answer_crypto_fields_require_server_rpc' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger couple_quiz_answers_guard_crypto_fields
+before insert or update on public.couple_quiz_answers
+for each row execute function private.cc_guard_quiz_answer_crypto_fields();
+
+revoke all on function private.cc_guard_quiz_crypto_fields() from public, anon, authenticated;
+revoke all on function private.cc_guard_quiz_answer_crypto_fields() from public, anon, authenticated;
 
 create table public.couple_quiz_answer_key_envelopes (
   quiz_id uuid not null,
