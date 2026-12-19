@@ -1,0 +1,94 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const path = require("node:path");
+const { webcrypto } = require("node:crypto");
+
+function loadCryptoServices() {
+  const sandbox = {
+    crypto: webcrypto,
+    TextEncoder,
+    TextDecoder,
+    Uint8Array,
+    ArrayBuffer,
+    btoa: value => Buffer.from(value, "binary").toString("base64"),
+    atob: value => Buffer.from(value, "base64").toString("binary")
+  };
+  vm.createContext(sandbox);
+  for (const file of ["crypto.js", "ecdh.js"]) {
+    const source = fs.readFileSync(path.join(__dirname, "../../js/services", file), "utf8");
+    vm.runInContext(source, sandbox, { filename: file });
+  }
+  return sandbox;
+}
+
+const USER_A = "11111111-1111-4111-8111-111111111111";
+const USER_B = "22222222-2222-4222-8222-222222222222";
+const COUPLE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+async function createIdentities(api) {
+  const keyA = await api.CCCrypto.generateDataKey();
+  const keyB = await api.CCCrypto.generateDataKey();
+  const identityA = await api.CCEcdh.createIdentityKeyPair(USER_A, keyA);
+  const identityB = await api.CCEcdh.createIdentityKeyPair(USER_B, keyB);
+  const privateA = await api.CCEcdh.unlockIdentityPrivateKey(keyA, identityA, USER_A);
+  const privateB = await api.CCEcdh.unlockIdentityPrivateKey(keyB, identityB, USER_B);
+  const fingerprintA = await api.CCEcdh.getPublicKeyFingerprint(identityA.publicKey, USER_A);
+  const fingerprintB = await api.CCEcdh.getPublicKeyFingerprint(identityB.publicKey, USER_B);
+  return { keyA, keyB, identityA, identityB, privateA, privateB, fingerprintA, fingerprintB };
+}
+
+test("ECDH + HKDF gera a mesma chave nos dois participantes", async () => {
+  const api = loadCryptoServices();
+  const ids = await createIdentities(api);
+  const sharedA = await api.CCEcdh.deriveCoupleKey(
+    ids.privateA, ids.identityA.publicKey, ids.identityB.publicKey,
+    USER_A, USER_B, COUPLE, ids.fingerprintB
+  );
+  const sharedB = await api.CCEcdh.deriveCoupleKey(
+    ids.privateB, ids.identityB.publicKey, ids.identityA.publicKey,
+    USER_B, USER_A, COUPLE, ids.fingerprintA
+  );
+  const encrypted = await api.CCCrypto.encryptText(sharedA, "segredo de teste", "e2e-test:v1");
+  assert.equal(await api.CCCrypto.decryptText(sharedB, encrypted, "e2e-test:v1"), "segredo de teste");
+});
+
+test("ECDH rejeita chave pública própria que não corresponde à chave privada", async () => {
+  const api = loadCryptoServices();
+  const ids = await createIdentities(api);
+  await assert.rejects(
+    api.CCEcdh.deriveCoupleKey(
+      ids.privateA, ids.identityB.publicKey, ids.identityB.publicKey,
+      USER_A, USER_B, COUPLE, ids.fingerprintB
+    ),
+    /chave privada.*chave pública|par de chaves/i
+  );
+});
+
+test("ECDH rejeita fingerprint do parceiro adulterada", async () => {
+  const api = loadCryptoServices();
+  const ids = await createIdentities(api);
+  await assert.rejects(
+    api.CCEcdh.deriveCoupleKey(
+      ids.privateA, ids.identityA.publicKey, ids.identityB.publicKey,
+      USER_A, USER_B, COUPLE, "0".repeat(64)
+    ),
+    /impressão digital/i
+  );
+});
+
+test("AES-GCM rejeita contexto e ciphertext adulterados", async () => {
+  const api = loadCryptoServices();
+  const key = await api.CCCrypto.generateDataKey();
+  const envelope = await api.CCCrypto.encryptText(key, "conteúdo privado", "couple:record:1");
+  await assert.rejects(
+    api.CCCrypto.decryptText(key, envelope, "couple:record:2"),
+    /autenticação dos dados/i
+  );
+  const changed = { ...envelope, ciphertext: envelope.ciphertext.slice(0, -1) + (envelope.ciphertext.endsWith("A") ? "B" : "A") };
+  await assert.rejects(
+    api.CCCrypto.decryptText(key, changed, "couple:record:1"),
+    /autenticação dos dados/i
+  );
+});
