@@ -54,7 +54,7 @@ Os campos plaintext antigos só podem ser removidos em uma etapa posterior, depo
 
 Substituir os INSERTs/UPDATEs diretos de conteúdo e as duas atualizações de compartilhamento por RPCs transacionais:
 
-1. `create_couple_quiz_encrypted(p_couple_id, p_recipient_id, p_crypto_epoch, p_title_envelope, p_questions_envelope)` — deriva o criador de `auth.uid()`, valida ambos os membros e o snapshot `joined_at`, exige época ativa/`keys_ready` e grava `title`/`questions` como NULL.
+1. `create_couple_quiz_encrypted(p_quiz_id, p_couple_id, p_recipient_id, p_crypto_epoch, p_title_envelope, p_questions_envelope)` — recebe um UUID do quiz gerado criptograficamente pelo cliente para vincular a AAD antes da cifra; deriva o criador de `auth.uid()`, valida ambos os membros e o snapshot `joined_at`, exige época ativa/`keys_ready` e grava `title`/`questions` como NULL.
 2. `save_couple_quiz_answer(p_quiz_id, p_answers_envelope, p_respondent_key_envelope)`
    - Exige `auth.uid() = recipient_id` do quiz e época ativa/`keys_ready`.
    - Salva apenas ciphertext e envelope da chave endereçado ao respondente.
