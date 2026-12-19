@@ -106,6 +106,50 @@ end
 $bad_quiz_envelopes$;
 reset role;
 
+-- Pending/rotating epoch cannot accept new quizzes.
+update public.couple_crypto_state set status='rotation_required'
+where couple_id='a4444444-4444-4444-8444-444444444444';
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
+do $pending_create$
+begin
+  begin
+    perform public.create_couple_quiz_encrypted(
+      'c5555555-5555-4555-8555-555555555555',
+      'a4444444-4444-4444-8444-444444444444',
+      'a2222222-2222-4222-8222-222222222222',1,
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'
+    );
+    raise exception 'pending_epoch_created_quiz';
+  exception when check_violation then
+    null;
+  end;
+end
+$pending_create$;
+reset role;
+update public.couple_crypto_state set status='keys_ready'
+where couple_id='a4444444-4444-4444-8444-444444444444';
+
+-- The creator or a different participant cannot submit an answer for this quiz.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
+do $wrong_answer_actor$
+begin
+  begin
+    perform public.save_couple_quiz_answer(
+      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","sender_id":"a1111111-1111-4111-8111-111111111111","recipient_id":"a1111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}'
+    );
+    raise exception 'quiz_creator_submitted_recipient_answer';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$wrong_answer_actor$;
+reset role;
+
 -- The recipient saves only ciphertext plus a key envelope addressed to them.
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
@@ -142,6 +186,29 @@ begin
   end if;
 end
 $private_answer$;
+
+-- A rotating epoch cannot accept answer updates either.
+update public.couple_crypto_state set status='rotation_required'
+where couple_id='a4444444-4444-4444-8444-444444444444';
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
+do $pending_save$
+begin
+  begin
+    perform public.save_couple_quiz_answer(
+      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b7777777-7777-4777-8777-777777777777","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b7777777-7777-4777-8777-777777777777","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a2222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}'
+    );
+    raise exception 'pending_epoch_saved_answer';
+  exception when check_violation then
+    null;
+  end;
+end
+$pending_save$;
+reset role;
+update public.couple_crypto_state set status='keys_ready'
+where couple_id='a4444444-4444-4444-8444-444444444444';
 
 -- Simulate an already-shared answer; editing must atomically revoke the creator envelope.
 update public.couple_quiz_answers set shared_at=pg_catalog.now()
