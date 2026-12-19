@@ -68,6 +68,8 @@
 **Arquivos:**
 - Modificar: `docs/security/crypto-quiz-encryption-draft.sql`
 - Modificar: `tests/security/crypto-quiz-encryption.sql`
+- Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
+- Criar: `tests/security/crypto-quiz-sharing-rpcs.sql`
 - Criar: `docs/security/crypto-quiz-encrypted-rpcs-draft.sql`
 - Criar: `tests/security/crypto-quiz-encrypted-rpcs.sql`
 
