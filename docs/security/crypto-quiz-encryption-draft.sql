@@ -370,13 +370,19 @@ comment on column public.couple_quiz_answers.answers_envelope is
     select s.* into v_state
     from public.couple_crypto_state s
     where s.couple_id = new.couple_id;
+    if not found then
+      raise exception 'quiz_answer_crypto_state_missing' using errcode = '23514';
+    end if;
     select e.status into v_epoch_status
     from public.couple_crypto_epochs e
     where e.couple_id = new.couple_id and e.epoch = new.crypto_epoch;
+    if not found then
+      raise exception 'quiz_answer_crypto_epoch_missing' using errcode = '23514';
+    end if;
 
-    if v_state.status <> 'keys_ready'
-       or v_state.current_epoch <> new.crypto_epoch
-       or v_epoch_status <> 'active' then
+    if v_state.status is distinct from 'keys_ready'
+       or v_state.current_epoch is distinct from new.crypto_epoch
+       or v_epoch_status is distinct from 'active' then
       raise exception 'quiz_answer_epoch_not_writable' using errcode = '23514';
     end if;
   else
