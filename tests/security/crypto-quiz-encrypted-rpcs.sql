@@ -9,8 +9,8 @@ select public.create_couple_quiz_encrypted(
   'a4444444-4444-4444-8444-444444444444',
   'a2222222-2222-4222-8222-222222222222',
   1,
-  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}'::jsonb,
-  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'::jsonb
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}'::jsonb,
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'::jsonb
 ) as quiz_id \gset
 reset role;
 
@@ -19,13 +19,13 @@ do $created_quiz$
 begin
   if not exists (
     select 1 from public.couple_quizzes
-    where id = :'quiz_id'::uuid
+    where id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)
       and created_by = 'a1111111-1111-4111-8111-111111111111'
       and recipient_id = 'a2222222-2222-4222-8222-222222222222'
       and crypto_epoch = 1
       and title is null and questions is null
-      and title_envelope->>'ciphertext' = 'AAAAAAAAAAAAAAAAAAAAAA'
-      and questions_envelope->>'ciphertext' = 'BBBBBBBBBBBBBBBBBBBBBB'
+      and title_envelope->>'ciphertext' = 'ZZZZZZZZZZZZZZZZZZZZZZ'
+      and questions_envelope->>'ciphertext' = 'YYYYYYYYYYYYYYYYYYYYYY'
   ) then
     raise exception 'encrypted_quiz_was_not_created_ciphertext_only';
   end if;
@@ -41,8 +41,8 @@ begin
     perform public.create_couple_quiz_encrypted(
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',1,
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'
     );
     raise exception 'nonmember_created_quiz';
   exception when insufficient_privilege then
@@ -61,8 +61,8 @@ begin
     perform public.create_couple_quiz_encrypted(
       'a4444444-4444-4444-8444-444444444444',
       'a3333333-3333-4333-8333-333333333333',1,
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'
     );
     raise exception 'outsider_received_quiz';
   exception when insufficient_privilege then
@@ -79,7 +79,7 @@ begin
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',1,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA"}',
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'
     );
     raise exception 'malformed_title_envelope_accepted';
   exception when invalid_parameter_value then
@@ -90,8 +90,8 @@ begin
     perform public.create_couple_quiz_encrypted(
       'a4444444-4444-4444-8444-444444444444',
       'a2222222-2222-4222-8222-222222222222',2,
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"ZZZZZZZZZZZZZZZZZZZZZZ"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"YYYYYYYYYYYYYYYYYYYYYY"}'
     );
     raise exception 'stale_quiz_epoch_accepted';
   exception when check_violation then
@@ -115,7 +115,7 @@ do $private_answer$
 begin
   if not exists (
     select 1 from public.couple_quiz_answers
-    where quiz_id = :'quiz_id'::uuid
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)
       and responder_id = 'a2222222-2222-4222-8222-222222222222'
       and answers is null and shared_at is null
       and answers_envelope->>'key_id' = 'b6666666-6666-4666-8666-666666666666'
@@ -124,14 +124,14 @@ begin
   end if;
   if not exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id = :'quiz_id'::uuid and envelope_type='respondent'
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='respondent'
       and recipient_user_id='a2222222-2222-4222-8222-222222222222'
   ) then
     raise exception 'respondent_key_envelope_not_saved';
   end if;
   if exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id = :'quiz_id'::uuid and envelope_type='creator'
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='creator'
   ) then
     raise exception 'creator_key_envelope_created_without_sharing';
   end if;
