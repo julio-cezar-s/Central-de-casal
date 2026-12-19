@@ -55,7 +55,13 @@ Os campos plaintext antigos só podem ser removidos em uma etapa posterior, depo
 Substituir os INSERTs/UPDATEs diretos de conteúdo e as duas atualizações de compartilhamento por RPCs transacionais:
 
 1. `create_couple_quiz_encrypted(p_couple_id, p_recipient_id, p_crypto_epoch, p_title_envelope, p_questions_envelope)` — deriva o criador de `auth.uid()`, valida ambos os membros e o snapshot `joined_at`, exige época ativa/`keys_ready` e grava `title`/`questions` como NULL.
-2. `save_couple_quiz_answer(p_quiz_id, p_answers_envelope, p_respondent_key_envelope)`\n   - Exige `auth.uid() = recipient_id` do quiz e época ativa/`keys_ready`.\n   - Salva apenas ciphertext e envelope da chave endereçado ao respondente.\n   - Em edição, remove o envelope anterior do criador e limpa os marcadores de compartilhamento na mesma transação.\n   - O banco valida o formato e a época, sem ler o conteúdo.\n\n3. `share_couple_quiz_answer(p_quiz_id, p_creator_key_envelope)`
+2. `save_couple_quiz_answer(p_quiz_id, p_answers_envelope, p_respondent_key_envelope)`
+   - Exige `auth.uid() = recipient_id` do quiz e época ativa/`keys_ready`.
+   - Salva apenas ciphertext e envelope da chave endereçado ao respondente.
+   - Em edição, remove o envelope anterior do criador e limpa os marcadores de compartilhamento na mesma transação.
+   - O banco valida o formato e a época, sem ler o conteúdo.
+
+3. `share_couple_quiz_answer(p_quiz_id, p_creator_key_envelope)`
    - Exige `auth.uid() = recipient_id` do quiz.
    - Exige associação ativa, resposta existente, época autorizada e envelope com formato/tamanho válidos.
    - Insere ou substitui somente o envelope endereçado ao criador.
@@ -112,7 +118,11 @@ A validação semântica (IDs de perguntas, quantidade de respostas, tipos, limi
 - Nenhuma migration de quiz cifrado foi aplicada à produção.
 - A sincronização geral continua bloqueada em modo seguro; este trabalho não deve remover essa barreira.
 
-## 9. Validação do primeiro rascunho SQL\n\nEm 19/12/2026, o workflow [Crypto epoch schema draft tests — run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615) concluiu com sucesso em PostgreSQL 17 descartável. Passaram: teste RED da ausência inicial dos campos; aplicação do schema de quiz; armazenamento ciphertext-only sem duplicar plaintext; isolamento RLS dos envelopes; bloqueio de escrita direta; validação de envelope/época; compatibilidade das linhas legadas; e os testes anteriores de épocas, membership e acesso por época. Isso valida apenas o protótipo isolado. Não houve migration de produção, alteração de dados reais, deploy ou ativação de sync.\n\n## 10. Critérios de aceitação
+## 9. Validação do primeiro rascunho SQL
+
+Em 19/12/2026, o workflow [Crypto epoch schema draft tests — run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615) concluiu com sucesso em PostgreSQL 17 descartável. Passaram: teste RED da ausência inicial dos campos; aplicação do schema de quiz; armazenamento ciphertext-only sem duplicar plaintext; isolamento RLS dos envelopes; bloqueio de escrita direta; validação de envelope/época; compatibilidade das linhas legadas; e os testes anteriores de épocas, membership e acesso por época. Isso valida apenas o protótipo isolado. Não houve migration de produção, alteração de dados reais, deploy ou ativação de sync.
+
+## 10. Critérios de aceitação
 
 - Banco e realtime não recebem título, perguntas ou respostas em texto claro após o cutover.
 - Criador não consegue abrir respostas antes de compartilhar.
