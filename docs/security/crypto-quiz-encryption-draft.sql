@@ -358,6 +358,9 @@ create trigger couple_quiz_answer_key_envelopes_validate
 before insert or update on public.couple_quiz_answer_key_envelopes
 for each row execute function private.cc_validate_quiz_answer_key_envelope();
 
+revoke all on function private.cc_validate_quiz_answer_key_envelope()
+  from public, anon, authenticated;
+
 alter table public.couple_quiz_answer_key_envelopes enable row level security;
 
 revoke all on table public.couple_quiz_answer_key_envelopes
