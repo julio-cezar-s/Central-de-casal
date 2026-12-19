@@ -134,7 +134,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           set +e
-          output=$(psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-sharing-rpcs.sql 2>&1)
+          output=$(psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -c "BEGIN" -f tests/security/crypto-quiz-sharing-rpcs.sql -c "ROLLBACK" 2>&1)
           status=$?
           set -e
           echo "$output"
