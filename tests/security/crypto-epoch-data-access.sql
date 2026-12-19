@@ -45,6 +45,8 @@ insert into public.couple_quizzes(
  'Quiz legado','[{"id":"q1","text":"Pergunta privada"}]',null,1
 );
 
+select pg_catalog.set_config('request.jwt.claim.sub','88888888-8888-4888-8888-888888888888',false);
+
 insert into public.couple_quiz_answers(
  quiz_id,couple_id,responder_id,answers,shared_at,crypto_epoch
 ) values(
