@@ -82,7 +82,7 @@ insert into public.couple_quiz_answers(
  '44444444-4444-4444-8444-444444444444',
  '22222222-2222-4222-8222-222222222222',
  '{"q1":"LEGACY ANSWER"}',null,1,
- '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
 );
 
 insert into public.couple_quiz_answer_key_envelopes(
@@ -131,6 +131,80 @@ begin
 end
 $outsider$;
 reset role;
+
+-- Compartilhamento explicito cria acesso apenas ao envelope enderecado ao criador.
+update public.couple_quiz_answers set shared_at=pg_catalog.now()
+ where quiz_id='55555555-5555-4555-8555-555555555555';
+update public.couple_quizzes set answers_shared_at=pg_catalog.now()
+ where id='55555555-5555-4555-8555-555555555555';
+
+insert into public.couple_quiz_answer_key_envelopes(
+ quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
+) values (
+ '55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',
+ 'creator',1,'66666666-6666-4666-8666-666666666666',
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"11111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}}'
+);
+
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $creator_shared$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
+  raise exception 'creator_cannot_read_only_envelope_shared_to_them';
+ end if;
+end
+$creator_shared$;
+reset role;
+
+-- Revogacao dos marcadores esconde imediatamente o envelope do criador.
+update public.couple_quiz_answers set shared_at=null
+ where quiz_id='55555555-5555-4555-8555-555555555555';
+update public.couple_quizzes set answers_shared_at=null
+ where id='55555555-5555-4555-8555-555555555555';
+
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $creator_revoked$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
+  raise exception 'creator_reads_key_after_share_revoked';
+ end if;
+end
+$creator_revoked$;
+reset role;
+
+-- O envelope do respondente permanece disponivel depois da revogacao.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $respondent_after_revoke$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
+  raise exception 'respondent_lost_own_key_after_creator_revoke';
+ end if;
+end
+$respondent_after_revoke$;
+reset role;
+
+-- O trigger rejeita chave do criador enderecada a terceiro.
+do $wrong_recipient$
+begin
+  begin
+    insert into public.couple_quiz_answer_key_envelopes(
+      quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
+    ) values (
+      '55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
+      '22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333',
+      'creator',1,'66666666-6666-4666-8666-666666666666',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"33333333-3333-4333-8333-333333333333","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"FFFFFFFFFFFFFFFF","ciphertext":"FFFFFFFFFFFFFFFFFFFFFF"}}'
+    );
+    raise exception 'wrong_recipient_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$wrong_recipient$;
 
 -- Somente o servidor pode inserir/remover envelopes; authenticated nao tem DML direto.
 do $privileges$
