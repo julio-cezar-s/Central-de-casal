@@ -16,7 +16,7 @@ function loadCryptoServices() {
     atob: value => Buffer.from(value, "base64").toString("binary")
   };
   vm.createContext(sandbox);
-  for (const file of ["crypto.js", "ecdh.js"]) {
+  for (const file of ["crypto.js", "ecdh.js", "shared-crypto.js"]) {
     const source = fs.readFileSync(path.join(__dirname, "../../js/services", file), "utf8");
     vm.runInContext(source, sandbox, { filename: file });
   }
@@ -89,6 +89,37 @@ test("AES-GCM rejeita contexto e ciphertext adulterados", async () => {
   const changed = { ...envelope, ciphertext: envelope.ciphertext.slice(0, -1) + (envelope.ciphertext.endsWith("A") ? "B" : "A") };
   await assert.rejects(
     api.CCCrypto.decryptText(key, changed, "couple:record:1"),
+    /autenticação dos dados/i
+  );
+});
+
+test("dados compartilhados ficam vinculados ao casal, registro, época e finalidade", async () => {
+  const api = loadCryptoServices();
+  const key = await api.CCCrypto.generateDataKey();
+  const recordId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const record = { record_type: "note", text: "anotação privada" };
+  const envelope = await api.CCSharedCrypto.encryptRecord(key, COUPLE, recordId, 7, record);
+
+  assert.deepEqual(
+    await api.CCSharedCrypto.decryptRecord(key, COUPLE, recordId, 7, envelope),
+    record
+  );
+  await assert.rejects(
+    api.CCSharedCrypto.decryptRecord(key, "cccccccc-cccc-4ccc-8ccc-cccccccccccc", recordId, 7, envelope),
+    /autenticação dos dados/i
+  );
+  await assert.rejects(
+    api.CCSharedCrypto.decryptRecord(key, COUPLE, "dddddddd-dddd-4ddd-8ddd-dddddddddddd", 7, envelope),
+    /autenticação dos dados/i
+  );
+  await assert.rejects(
+    api.CCSharedCrypto.decryptRecord(key, COUPLE, recordId, 8, envelope),
+    /outra época/i
+  );
+
+  const quizEnvelope = await api.CCSharedCrypto.encryptQuiz(key, COUPLE, recordId, 7, { title: "Quiz privado" });
+  await assert.rejects(
+    api.CCSharedCrypto.decryptRecord(key, COUPLE, recordId, 7, quizEnvelope),
     /autenticação dos dados/i
   );
 });
