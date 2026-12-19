@@ -46,9 +46,6 @@ alter table public.couple_quizzes
       and (questions_envelope is null or questions_envelope->>'epoch' = crypto_epoch::text)
     );
 
-create index couple_quizzes_crypto_epoch_idx
-  on public.couple_quizzes(couple_id,crypto_epoch);
-
 alter table public.couple_quiz_answers
   add column answers_envelope jsonb;
 
@@ -69,9 +66,6 @@ alter table public.couple_quiz_answers
         and pg_catalog.translate(answers_envelope->>'ciphertext','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
       )
     );
-
-create index couple_quiz_answers_crypto_epoch_idx
-  on public.couple_quiz_answers(couple_id,crypto_epoch);
 
 create table public.couple_quiz_answer_key_envelopes (
   quiz_id uuid not null,
