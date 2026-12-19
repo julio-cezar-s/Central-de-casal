@@ -1,0 +1,30 @@
+name: E2E cryptography primitive tests
+
+on:
+  push:
+    branches: [security/crypto-quiz-encryption]
+    paths:
+      - 'js/services/crypto.js'
+      - 'js/services/ecdh.js'
+      - 'tests/security/crypto-primitives.test.cjs'
+      - '.github/workflows/crypto-primitives-tests.yml'
+  pull_request:
+    paths:
+      - 'js/services/crypto.js'
+      - 'js/services/ecdh.js'
+      - 'tests/security/crypto-primitives.test.cjs'
+      - '.github/workflows/crypto-primitives-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crypto-primitives:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify Node.js runtime
+        run: node --version
+      - name: Test Web Crypto primitives
+        run: node --test tests/security/crypto-primitives.test.cjs
