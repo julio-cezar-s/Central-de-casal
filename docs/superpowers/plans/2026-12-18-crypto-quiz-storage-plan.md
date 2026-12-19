@@ -114,11 +114,11 @@
 - Modificar: `.github/workflows/crypto-epoch-schema-tests.yml`
 - Modificar: `docs/security/crypto-quiz-encryption-design.md`
 
-- [ ] Incluir o novo setup, draft e testes no workflow PostgreSQL 17 descartável.
-- [ ] Executar workflow e conferir cada passo e logs.
-- [ ] Documentar limitações e resultados reais, sem declarar criptografia E2E ativa.
-- [ ] Confirmar que nenhuma migration de produção, dado real ou deploy foi alterado.
+- [x] Incluir o novo setup, drafts, testes SQL e teste concorrente no workflow PostgreSQL 17 descartável.
+- [x] Executar workflow e conferir cada passo e logs.
+- [x] Documentar limitações e resultados reais, sem declarar criptografia E2E ativa.
+- [x] Confirmar que nenhuma migration de produção, dado real ou deploy foi alterado.
 
-## Critério de conclusão desta etapa
+**Validação da Tarefa 4:** workflow completo [run 50483345115](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50483345115) passou em PostgreSQL 17 descartável, incluindo os testes de schema, épocas, membership, RLS, RPCs de criação/salvamento/compartilhamento/revogação e concorrência. A documentação foi atualizada. O trabalho permanece em rascunho na branch de desenvolvimento; nenhuma migration de produção, registro real ou deploy foi alterado.\n\n## Critério de conclusão desta etapa
 
 A etapa termina somente quando as três RPCs, RLS, constraints, privacidade, revogação, concorrência e compatibilidade legada passarem no PostgreSQL 17 descartável. Isso valida o protótipo de banco, não a integração de navegador, nem a criptografia ponta a ponta em produção.
