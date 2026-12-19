@@ -308,6 +308,9 @@ begin
   where a.quiz_id = p_quiz_id and a.couple_id = v_couple_id
   for update;
   v_has_answer := found;
+  if v_has_answer and v_answer.responder_id is distinct from v_actor then
+    raise exception 'existing_quiz_answer_owner_mismatch' using errcode = '42501';
+  end if;
 
   -- Uma edição revoga o envelope antigo do criador e cria uma nova chave.
   delete from public.couple_quiz_answer_key_envelopes
