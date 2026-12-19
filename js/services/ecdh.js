@@ -216,6 +216,45 @@
     });
   }
 
+  async function assertKeyPairMatches(privateKey, ownPublic) {
+    const crypto = cryptoApi();
+    const probe = await crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: CURVE },
+      false,
+      ["deriveBits"]
+    );
+    const ownKey = await crypto.subtle.importKey(
+      "jwk",
+      ownPublic,
+      { name: "ECDH", namedCurve: CURVE },
+      false,
+      []
+    );
+    const [fromPrivate, fromPublic] = await Promise.all([
+      crypto.subtle.deriveBits(
+        { name: "ECDH", public: probe.publicKey },
+        privateKey,
+        256
+      ),
+      crypto.subtle.deriveBits(
+        { name: "ECDH", public: ownKey },
+        probe.privateKey,
+        256
+      )
+    ]);
+    const left = new Uint8Array(fromPrivate);
+    const right = new Uint8Array(fromPublic);
+    let difference = left.length ^ right.length;
+    for (let i = 0; i < Math.min(left.length, right.length); i += 1) {
+      difference |= left[i] ^ right[i];
+    }
+    left.fill(0);
+    right.fill(0);
+    if (difference !== 0) {
+      throw new Error("A chave privada não corresponde à chave pública própria; o pareamento foi bloqueado.");
+    }
+  }
+
   async function deriveCoupleKey(privateKey, ownPublicInput, partnerPublicInput, ownUserId, partnerUserId, coupleId, expectedPartnerFingerprint) {
     const ownId = requireId(ownUserId, "Identificador da própria conta");
     const partnerId = requireId(partnerUserId, "Identificador da outra conta");
@@ -224,6 +263,7 @@
 
     const ownPublic = publicJwk(ownPublicInput);
     const partnerPublic = publicJwk(partnerPublicInput);
+    await assertKeyPairMatches(privateKey, ownPublic);
     if (typeof expectedPartnerFingerprint !== "string" || !/^[A-F0-9]{64}$/.test(expectedPartnerFingerprint)) {
       throw new Error("Confirme a impressão digital da outra pessoa antes de derivar a chave compartilhada.");
     }
