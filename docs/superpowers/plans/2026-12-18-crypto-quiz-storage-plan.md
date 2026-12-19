@@ -106,7 +106,9 @@
 - [x] Testar concorrência entre edição, compartilhamento e revogação em três rodadas concorrentes.
 - [x] Reexecutar a suíte completa.
 
-**Validação da Tarefa 3:** [workflow PostgreSQL 17 — run 50483345115](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50483345115), concluído com sucesso em 19/12/2026. A suíte validou compartilhamento com consentimento, rejeição de envelope inválido/quiz sem resposta, RLS do criador, revogação idempotente inclusive durante rotação e preservação da chave do respondente. O teste concorrente executou edição, compartilhamento e revogação em três rodadas, mantendo as invariantes de ciphertext, chave do respondente e marcadores.\n\n## Tarefa 4 — Integração no CI e documentação
+**Validação da Tarefa 3:** [workflow PostgreSQL 17 — run 50483345115](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50483345115), concluído com sucesso em 19/12/2026. A suíte validou compartilhamento com consentimento, rejeição de envelope inválido/quiz sem resposta, RLS do criador, revogação idempotente inclusive durante rotação e preservação da chave do respondente. O teste concorrente executou edição, compartilhamento e revogação em três rodadas, mantendo as invariantes de ciphertext, chave do respondente e marcadores.
+
+## Tarefa 4 — Integração no CI e documentação
 
 **Arquivos:**
 - Modificar: `.github/workflows/crypto-epoch-schema-tests.yml`
