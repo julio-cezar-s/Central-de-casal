@@ -97,14 +97,14 @@ create table public.couple_quiz_answer_key_envelopes (
     and envelope->>'sender_id' = responder_id::text
     and envelope->>'recipient_id' = recipient_user_id::text
     and pg_catalog.jsonb_typeof(envelope->'payload') = 'object'
-    and (envelope->'payload' - array['version','algorithm','iv','ciphertext']) = '{}'::jsonb
-    and envelope->'payload' ?& array['version','algorithm','iv','ciphertext']
-    and envelope->'payload'->>'version' = '1'
-    and envelope->'payload'->>'algorithm' = 'AES-GCM-256'
-    and pg_catalog.length(envelope->'payload'->>'iv') = 16
-    and pg_catalog.translate(envelope->'payload'->>'iv','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
-    and pg_catalog.length(envelope->'payload'->>'ciphertext') between 22 and 256
-    and pg_catalog.translate(envelope->'payload'->>'ciphertext','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
+    and ((envelope->'payload') - array['version','algorithm','iv','ciphertext']) = '{}'::jsonb
+    and (envelope->'payload') ?& array['version','algorithm','iv','ciphertext']
+    and (envelope->'payload')->>'version' = '1'
+    and (envelope->'payload')->>'algorithm' = 'AES-GCM-256'
+    and pg_catalog.length((envelope->'payload')->>'iv') = 16
+    and pg_catalog.translate((envelope->'payload')->>'iv','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
+    and pg_catalog.length((envelope->'payload')->>'ciphertext') between 22 and 256
+    and pg_catalog.translate((envelope->'payload')->>'ciphertext','ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-','') = ''
   )
 );
 
