@@ -122,7 +122,17 @@ A validação semântica (IDs de perguntas, quantidade de respostas, tipos, limi
 
 Em 19/12/2026, o workflow [Crypto epoch schema draft tests — run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615) concluiu com sucesso em PostgreSQL 17 descartável. Passaram: teste RED da ausência inicial dos campos; aplicação do schema de quiz; armazenamento ciphertext-only sem duplicar plaintext; isolamento RLS dos envelopes; bloqueio de escrita direta; validação de envelope/época; compatibilidade das linhas legadas; e os testes anteriores de épocas, membership e acesso por época. Isso valida apenas o protótipo isolado. Não houve migration de produção, alteração de dados reais, deploy ou ativação de sync.
 
-## 10. Critérios de aceitação
+## 10. Validação das RPCs de criação e resposta
+
+Em 19/12/2026, o workflow [Crypto epoch schema draft tests — run 50482586807](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50482586807) concluiu com sucesso em PostgreSQL 17 descartável. Foram validados os contratos de criação com UUID do cliente para AAD, autorização por `auth.uid()`, membros e snapshot da época, gravação ciphertext-only, resposta privada, edição com remoção do envelope anterior do criador e rollback de envelopes inválidos. A validação não significa integração de navegador nem ativação em produção.
+
+## 11. Validação de compartilhamento, revogação e concorrência
+
+Em 19/12/2026, o workflow [Crypto epoch schema draft tests — run 50483345115](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50483345115) concluiu com sucesso em PostgreSQL 17 descartável. Os testes cobriram quiz sem resposta, envelope de destinatário incorreto, consentimento do respondente, leitura RLS pelo criador somente após compartilhar, revogação idempotente durante rotação, exclusão física do envelope do criador e preservação do envelope do respondente. O teste concorrente executou edição, compartilhamento e revogação em três rodadas paralelas, verificando que ciphertext, chave do respondente e marcadores permaneceram consistentes.
+
+Esses resultados validam somente o protótipo SQL isolado. Nenhuma migration foi aplicada ao Supabase de produção, nenhum registro real foi migrado e a sincronização E2E permanece bloqueada.
+
+## 12. Critérios de aceitação
 
 - Banco e realtime não recebem título, perguntas ou respostas em texto claro após o cutover.
 - Criador não consegue abrir respostas antes de compartilhar.
