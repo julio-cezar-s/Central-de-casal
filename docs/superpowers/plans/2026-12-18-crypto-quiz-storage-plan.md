@@ -53,15 +53,15 @@
 - Envelope de chave: `version`, `algorithm`, `epoch`, `key_id`, `sender_id`, `recipient_id` e `payload`.
 - Tipos de envelope de chave: `respondent` e `creator`.
 
-- [ ] Escrever testes que rejeitam envelope malformado, época incorreta, chave endereçada a usuário diferente e metadados extras.
-- [ ] Executar no PostgreSQL 17 descartável e confirmar falha pelos motivos esperados.
-- [ ] Permitir NULL nos campos plaintext, mantendo os valores legados existentes; impor modo exclusivo: linha legada com plaintext e sem envelope OU linha nova cifrada com plaintext NULL e envelope completo.
-- [ ] Criar tabela separada de envelopes de chave com FKs compostas, unicidade por quiz/tipo/destinatário e constraints de formato.
-- [ ] Criar policies de SELECT que exponham ao respondente somente seu envelope e ao criador somente o envelope dele enquanto compartilhado.
-- [ ] Garantir que anon/authenticated não tenham INSERT, UPDATE ou DELETE direto na tabela de envelopes.
-- [ ] Reexecutar os testes e confirmar compatibilidade com linhas legadas.
+- [x] Escrever testes que rejeitam envelope malformado, época incorreta, chave endereçada a usuário diferente e metadados extras.
+- [x] Executar no PostgreSQL 17 descartável e confirmar falha pelos motivos esperados.
+- [x] Permitir NULL nos campos plaintext, mantendo os valores legados existentes; impor modo exclusivo: linha legada com plaintext e sem envelope OU linha nova cifrada com plaintext NULL e envelope completo.
+- [x] Criar tabela separada de envelopes de chave com FKs compostas, unicidade por quiz/tipo/destinatário e constraints de formato.
+- [x] Criar policies de SELECT que exponham ao respondente somente seu envelope e ao criador somente o envelope dele enquanto compartilhado.
+- [x] Garantir que anon/authenticated não tenham INSERT, UPDATE ou DELETE direto na tabela de envelopes.
+- [x] Reexecutar os testes e confirmar compatibilidade com linhas legadas.
 
-## Tarefa 2 — Salvar e editar resposta com atomicidade
+**Validação da Tarefa 1:** PostgreSQL 17 descartável, workflow concluído com sucesso em 19/12/2026: [run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615). O teste RED detectou a coluna ausente antes do schema; depois, schema, isolamento dos envelopes, armazenamento ciphertext-only, compatibilidade legada e suíte anterior de épocas/RLS passaram. Nenhuma migration foi aplicada em produção.\n\n## Tarefa 2 — Criar quiz cifrado e salvar/editar resposta com atomicidade
 
 **Arquivos:**
 - Modificar: `docs/security/crypto-quiz-encryption-draft.sql`
