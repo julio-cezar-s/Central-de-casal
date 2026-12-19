@@ -220,4 +220,36 @@ begin
 end
 $privileges$;
 
+-- Constraints rejeitam época divergente e campos extras no envelope.
+do $invalid_envelopes$
+begin
+  begin
+    update public.couple_quizzes
+       set title_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}'
+     where id='55555555-5555-4555-8555-555555555555';
+    raise exception 'quiz_title_wrong_epoch_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    update public.couple_quizzes
+       set questions_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","plaintext":"nao deve existir"}'
+     where id='55555555-5555-4555-8555-555555555555';
+    raise exception 'quiz_questions_extra_field_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    update public.couple_quiz_answers
+       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":2,"key_id":"66666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
+     where quiz_id='55555555-5555-4555-8555-555555555555';
+    raise exception 'answer_wrong_epoch_was_accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$invalid_envelopes$;
+
 select 'Estrutura inicial e isolamento RLS dos envelopes de chave de quiz aprovados.' as resultado;
