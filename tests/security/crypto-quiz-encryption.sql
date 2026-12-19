@@ -1,0 +1,149 @@
+-- Testes do armazenamento de envelopes de respostas de quiz.
+-- PostgreSQL 17 descartavel; setup e drafts aplicados pelo workflow.
+\set ON_ERROR_STOP on
+
+-- A estrutura nova deve existir, sem remover as colunas legadas nesta fase.
+do $schema$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='couple_quizzes'
+      and column_name='title_envelope'
+  ) then raise exception 'missing_couple_quizzes_title_envelope'; end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='couple_quizzes'
+      and column_name='questions_envelope'
+  ) then raise exception 'missing_couple_quizzes_questions_envelope'; end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='couple_quizzes'
+      and column_name='crypto_epoch'
+  ) then raise exception 'missing_couple_quizzes_crypto_epoch'; end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='couple_quiz_answers'
+      and column_name='answers_envelope'
+  ) then raise exception 'missing_couple_quiz_answers_envelope'; end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='couple_quiz_answers'
+      and column_name='crypto_epoch'
+  ) then raise exception 'missing_couple_quiz_answers_crypto_epoch'; end if;
+  if pg_catalog.to_regclass('public.couple_quiz_answer_key_envelopes') is null then
+    raise exception 'missing_couple_quiz_answer_key_envelopes_table';
+  end if;
+end
+$schema$;
+
+-- Dados ficticios independentes dos demais testes do workflow.
+insert into auth.users(id) values
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222'),
+ ('33333333-3333-4333-8333-333333333333');
+
+insert into public.couples(id,created_by) values
+ ('44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111');
+
+insert into public.couple_members(couple_id,user_id,slot,member_role,joined_at)
+values
+ ('44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111',1,'owner','2026-12-01T00:00:00Z'),
+ ('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',2,'member','2026-12-02T00:00:00Z');
+
+insert into public.couple_crypto_epochs(couple_id,epoch,status,reason,created_by,activated_at)
+values ('44444444-4444-4444-8444-444444444444',1,'active','initial',
+ '11111111-1111-4111-8111-111111111111',pg_catalog.now());
+
+insert into public.couple_crypto_epoch_members(couple_id,epoch,user_id,member_slot,member_joined_at)
+values
+ ('44444444-4444-4444-8444-444444444444',1,'11111111-1111-4111-8111-111111111111',1,'2026-12-01T00:00:00Z'),
+ ('44444444-4444-4444-8444-444444444444',1,'22222222-2222-4222-8222-222222222222',2,'2026-12-02T00:00:00Z');
+
+update public.couple_crypto_state set current_epoch=1,status='keys_ready'
+where couple_id='44444444-4444-4444-8444-444444444444';
+
+insert into public.couple_quizzes(
+ id,couple_id,created_by,recipient_id,title,questions,answers_shared_at,crypto_epoch,
+ title_envelope,questions_envelope
+) values (
+ '55555555-5555-4555-8555-555555555555',
+ '44444444-4444-4444-8444-444444444444',
+ '11111111-1111-4111-8111-111111111111',
+ '22222222-2222-4222-8222-222222222222',
+ 'LEGACY TITLE','[{"id":"q1","text":"LEGACY QUESTION"}]',null,1,
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
+);
+
+insert into public.couple_quiz_answers(
+ quiz_id,couple_id,responder_id,answers,shared_at,crypto_epoch,answers_envelope
+) values (
+ '55555555-5555-4555-8555-555555555555',
+ '44444444-4444-4444-8444-444444444444',
+ '22222222-2222-4222-8222-222222222222',
+ '{"q1":"LEGACY ANSWER"}',null,1,
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
+);
+
+insert into public.couple_quiz_answer_key_envelopes(
+ quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
+) values
+ ('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
+  '22222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222',
+  'respondent',1,'66666666-6666-4666-8666-666666666666',
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"22222222-2222-4222-8222-222222222222","payload":{"iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
+
+-- O respondente pode ler apenas seu proprio envelope.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+do $respondent$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
+  raise exception 'respondent_cannot_read_own_key_envelope';
+ end if;
+end
+$respondent$;
+reset role;
+
+-- Criador nao pode ler a resposta nem seu envelope antes do compartilhamento.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $creator_private$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
+  raise exception 'creator_reads_key_before_explicit_share';
+ end if;
+ if (select count(*) from public.couple_quiz_answers) <> 0 then
+  raise exception 'creator_reads_answer_before_explicit_share';
+ end if;
+end
+$creator_private$;
+reset role;
+
+-- Um terceiro nao pode ler nenhum envelope.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+do $outsider$
+begin
+ if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
+  raise exception 'outsider_reads_answer_key_envelope';
+ end if;
+end
+$outsider$;
+reset role;
+
+-- Somente o servidor pode inserir/remover envelopes; authenticated nao tem DML direto.
+do $privileges$
+begin
+ if has_table_privilege('authenticated','public.couple_quiz_answer_key_envelopes','INSERT')
+    or has_table_privilege('authenticated','public.couple_quiz_answer_key_envelopes','UPDATE')
+    or has_table_privilege('authenticated','public.couple_quiz_answer_key_envelopes','DELETE') then
+  raise exception 'authenticated_has_direct_write_on_key_envelopes';
+ end if;
+ if has_table_privilege('anon','public.couple_quiz_answer_key_envelopes','SELECT') then
+  raise exception 'anon_can_select_key_envelopes';
+ end if;
+end
+$privileges$;
+
+select 'Estrutura inicial e isolamento RLS dos envelopes de chave de quiz aprovados.' as resultado;
