@@ -24,6 +24,7 @@ on:
       - 'docs/security/crypto-quiz-encryption-draft.sql'
       - 'tests/security/crypto-quiz-encryption-test-setup.sql'
       - 'tests/security/crypto-quiz-encryption.sql'
+      - 'tests/security/crypto-quiz-encrypted-rpcs.sql'
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
       - 'tests/security/crypto-epoch-membership-integration.sql'
