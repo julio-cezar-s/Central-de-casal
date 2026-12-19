@@ -61,17 +61,22 @@
 - [x] Garantir que anon/authenticated não tenham INSERT, UPDATE ou DELETE direto na tabela de envelopes.
 - [x] Reexecutar os testes e confirmar compatibilidade com linhas legadas.
 
-**Validação da Tarefa 1:** PostgreSQL 17 descartável, workflow concluído com sucesso em 19/12/2026: [run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615). O teste RED detectou a coluna ausente antes do schema; depois, schema, isolamento dos envelopes, armazenamento ciphertext-only, compatibilidade legada e suíte anterior de épocas/RLS passaram. Nenhuma migration foi aplicada em produção.\n\n## Tarefa 2 — Criar quiz cifrado e salvar/editar resposta com atomicidade
+**Validação da Tarefa 1:** PostgreSQL 17 descartável, workflow concluído com sucesso em 19/12/2026: [run 50481779615](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50481779615). O teste RED detectou a coluna ausente antes do schema; depois, schema, isolamento dos envelopes, armazenamento ciphertext-only, compatibilidade legada e suíte anterior de épocas/RLS passaram. Nenhuma migration foi aplicada em produção.
+
+## Tarefa 2 — Criar quiz cifrado e salvar/editar resposta com atomicidade
 
 **Arquivos:**
 - Modificar: `docs/security/crypto-quiz-encryption-draft.sql`
 - Modificar: `tests/security/crypto-quiz-encryption.sql`
 
 **Interface:**
-- `public.create_couple_quiz_encrypted(p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`\n- `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
+- `public.create_couple_quiz_encrypted(p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`
+- `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
 - O respondente é sempre `auth.uid()`; o criador e a época são derivados das linhas do banco.
 
-- [ ] Testar criação de quiz cifrado sem plaintext, remetente não membro, destinatário não membro, época antiga/pendente e envelopes inválidos.\n- [ ] Implementar `create_couple_quiz_encrypted`: derivar criador de `auth.uid()`, validar destinatário/membership snapshot, exigir época ativa e estado `keys_ready`, inserir `title`/`questions` como NULL e envelopes na mesma linha.\n- [ ] Testar gravação inicial, edição, resposta de usuário errado, quiz de outro casal, época pendente e envelope inválido.
+- [ ] Testar criação de quiz cifrado sem plaintext, remetente não membro, destinatário não membro, época antiga/pendente e envelopes inválidos.
+- [ ] Implementar `create_couple_quiz_encrypted`: derivar criador de `auth.uid()`, validar destinatário/membership snapshot, exigir época ativa e estado `keys_ready`, inserir `title`/`questions` como NULL e envelopes na mesma linha.
+- [ ] Testar gravação inicial, edição, resposta de usuário errado, quiz de outro casal, época pendente e envelope inválido.
 - [ ] Implementar RPC SECURITY DEFINER com `search_path=''`, bloqueio das linhas do quiz/resposta e validação de associação/época ativa.
 - [ ] Inserir ou atualizar ciphertext e envelope do respondente na mesma transação.
 - [ ] Em edição, remover envelope antigo do criador e limpar os marcadores de compartilhamento na mesma transação.
