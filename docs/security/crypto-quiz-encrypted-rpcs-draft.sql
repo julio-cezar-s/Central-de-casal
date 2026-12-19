@@ -90,6 +90,7 @@ as $function$
 $function$;
 
 create or replace function public.create_couple_quiz_encrypted(
+  p_quiz_id uuid,
   p_couple_id uuid,
   p_recipient_id uuid,
   p_crypto_epoch integer,
@@ -110,7 +111,7 @@ begin
   if v_actor is null then
     raise exception 'authentication_required' using errcode = '42501';
   end if;
-  if p_couple_id is null or p_recipient_id is null
+  if p_quiz_id is null or p_couple_id is null or p_recipient_id is null
      or p_crypto_epoch is null or p_crypto_epoch < 1
      or p_recipient_id = v_actor then
     raise exception 'quiz_creation_arguments_invalid' using errcode = '22023';
@@ -184,7 +185,7 @@ begin
     raise exception 'quiz_recipient_membership_required' using errcode = '42501';
   end if;
 
-  v_quiz_id := pg_catalog.gen_random_uuid();
+  v_quiz_id := p_quiz_id;
 
   insert into public.couple_quizzes(
     id,couple_id,created_by,recipient_id,title,questions,crypto_epoch,
@@ -348,7 +349,7 @@ revoke all on function private.cc_is_valid_quiz_answer_envelope(jsonb,integer)
 revoke all on function private.cc_is_valid_quiz_key_envelope(jsonb,integer,uuid,uuid,uuid)
   from public, anon, authenticated;
 
-revoke all on function public.create_couple_quiz_encrypted(uuid,uuid,integer,jsonb,jsonb)
+revoke all on function public.create_couple_quiz_encrypted(uuid,uuid,uuid,integer,jsonb,jsonb)
   from public, anon, authenticated;
 grant execute on function public.create_couple_quiz_encrypted(uuid,uuid,integer,jsonb,jsonb)
   to authenticated;
