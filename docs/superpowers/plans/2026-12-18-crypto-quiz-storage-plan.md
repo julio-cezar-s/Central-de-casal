@@ -68,8 +68,6 @@
 **Arquivos:**
 - Modificar: `docs/security/crypto-quiz-encryption-draft.sql`
 - Modificar: `tests/security/crypto-quiz-encryption.sql`
-- Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
-- Criar: `tests/security/crypto-quiz-sharing-rpcs.sql`
 - Criar: `docs/security/crypto-quiz-encrypted-rpcs-draft.sql`
 - Criar: `tests/security/crypto-quiz-encrypted-rpcs.sql`
 
@@ -88,6 +86,10 @@
 - [ ] Reexecutar todos os testes SQL.
 
 ## Tarefa 3 — Compartilhar e revogar atomicamente
+
+**Arquivos:**
+- Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
+- Criar: `tests/security/crypto-quiz-sharing-rpcs.sql`
 
 **Interfaces:**
 - `public.share_couple_quiz_answer(p_quiz_id uuid, p_creator_key_envelope jsonb) returns void`
