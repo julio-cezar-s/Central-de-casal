@@ -10,6 +10,7 @@ on:
       - 'docs/security/crypto-quiz-encryption-draft.sql'
       - 'tests/security/crypto-quiz-encryption-test-setup.sql'
       - 'tests/security/crypto-quiz-encryption.sql'
+      - 'tests/security/crypto-quiz-encrypted-rpcs.sql'
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
       - 'tests/security/crypto-epoch-membership-integration.sql'
@@ -98,3 +99,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-encryption.sql
+      - name: Verify encrypted quiz RPC tests fail before implementation (TDD RED)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set +e
+          output=$(psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-encrypted-rpcs.sql 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          test "$status" -ne 0
+          echo "$output" | grep -q 'function public.create_couple_quiz_encrypted'
