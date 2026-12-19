@@ -6,17 +6,10 @@
 -- Nenhuma chave de conteudo ou plaintext e criada/retornada por este SQL.
 
 alter table public.couple_quizzes
-  add column crypto_epoch integer,
   add column title_envelope jsonb,
   add column questions_envelope jsonb;
 
 alter table public.couple_quizzes
-  add constraint couple_quizzes_crypto_epoch_fk
-    foreign key (couple_id,crypto_epoch)
-    references public.couple_crypto_epochs(couple_id,epoch)
-    on delete restrict,
-  add constraint couple_quizzes_crypto_epoch_positive
-    check (crypto_epoch is null or crypto_epoch > 0),
   add constraint couple_quizzes_title_envelope_valid
     check (
       title_envelope is null or (
@@ -57,16 +50,9 @@ create index couple_quizzes_crypto_epoch_idx
   on public.couple_quizzes(couple_id,crypto_epoch);
 
 alter table public.couple_quiz_answers
-  add column crypto_epoch integer,
   add column answers_envelope jsonb;
 
 alter table public.couple_quiz_answers
-  add constraint couple_quiz_answers_crypto_epoch_fk
-    foreign key (couple_id,crypto_epoch)
-    references public.couple_crypto_epochs(couple_id,epoch)
-    on delete restrict,
-  add constraint couple_quiz_answers_crypto_epoch_positive
-    check (crypto_epoch is null or crypto_epoch > 0),
   add constraint couple_quiz_answers_envelope_valid
     check (
       answers_envelope is null or (
