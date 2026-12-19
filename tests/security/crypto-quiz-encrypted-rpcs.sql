@@ -150,6 +150,44 @@ end
 $wrong_answer_actor$;
 reset role;
 
+-- A third party outside the couple cannot submit an answer for this quiz.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a3333333-3333-4333-8333-333333333333',false);
+do $outsider_answer_actor$
+begin
+  begin
+    perform public.save_couple_quiz_answer(
+      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","sender_id":"a3333333-3333-4333-8333-333333333333","recipient_id":"a3333333-3333-4333-8333-333333333333","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}'
+    );
+    raise exception 'third_party_submitted_quiz_answer';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$outsider_answer_actor$;
+reset role;
+
+-- A response envelope from an older/different epoch cannot be saved.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
+do $stale_answer_epoch$
+begin
+  begin
+    perform public.save_couple_quiz_answer(
+      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"key_id":"b6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":2,"key_id":"b6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a2222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}'
+    );
+    raise exception 'stale_answer_epoch_accepted';
+  exception when check_violation then
+    null;
+  end;
+end
+$stale_answer_epoch$;
+reset role;
+
 -- The recipient saves only ciphertext plus a key envelope addressed to them.
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
