@@ -76,16 +76,16 @@
 - `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
 - O respondente é sempre `auth.uid()`; o criador e a época são derivados das linhas do banco.
 
-- [ ] Testar criação de quiz cifrado sem plaintext, remetente não membro, destinatário não membro, época antiga/pendente e envelopes inválidos.
-- [ ] Implementar `create_couple_quiz_encrypted`: derivar criador de `auth.uid()`, validar destinatário/membership snapshot, exigir época ativa e estado `keys_ready`, inserir `title`/`questions` como NULL e envelopes na mesma linha.
-- [ ] Testar gravação inicial, edição, resposta de usuário errado, quiz de outro casal, época pendente e envelope inválido.
-- [ ] Implementar RPC SECURITY DEFINER com `search_path=''`, bloqueio das linhas do quiz/resposta e validação de associação/época ativa.
-- [ ] Inserir ou atualizar ciphertext e envelope do respondente na mesma transação.
-- [ ] Em edição, remover envelope antigo do criador e limpar os marcadores de compartilhamento na mesma transação.
-- [ ] Conceder EXECUTE somente a authenticated; retirar escrita direta das tabelas sensíveis.
-- [ ] Reexecutar todos os testes SQL.
+- [x] Testar criação de quiz cifrado sem plaintext, remetente não membro, destinatário não membro, época antiga/pendente e envelopes inválidos.
+- [x] Implementar `create_couple_quiz_encrypted`: derivar criador de `auth.uid()`, validar destinatário/membership snapshot, exigir época ativa e estado `keys_ready`, inserir `title`/`questions` como NULL e envelopes na mesma linha.
+- [x] Testar gravação inicial, edição, respondente incorreto/terceiro, época pendente ou divergente e envelope inválido.
+- [x] Implementar RPC SECURITY DEFINER com `search_path=''`, bloqueio das linhas do quiz/resposta e validação de associação/época ativa.
+- [x] Inserir ou atualizar ciphertext e envelope do respondente na mesma transação.
+- [x] Em edição, remover envelope antigo do criador e limpar os marcadores de compartilhamento na mesma transação.
+- [x] Conceder EXECUTE somente a authenticated; retirar escrita direta das tabelas sensíveis.
+- [x] Reexecutar todos os testes SQL.
 
-## Tarefa 3 — Compartilhar e revogar atomicamente
+**Validação da Tarefa 2:** [workflow PostgreSQL 17 — run 50482586807](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50482586807), concluído com sucesso em 19/12/2026. Os testes RED confirmaram a ausência inicial das RPCs; após a implementação passaram criação ciphertext-only, autorização de criador/destinatário, validação de época, gravação privada, edição com remoção do envelope do criador e rollback de entrada inválida. Nenhuma migration foi aplicada em produção.\n\n## Tarefa 3 — Compartilhar e revogar atomicamente
 
 **Arquivos:**
 - Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
