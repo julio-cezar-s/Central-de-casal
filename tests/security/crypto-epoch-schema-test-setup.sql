@@ -87,7 +87,7 @@ create table public.couple_quizzes(
  couple_id uuid not null references public.couples(id),
  created_by uuid not null references auth.users(id),
  recipient_id uuid not null references auth.users(id),
- title text not null,
+ title text,
  questions jsonb not null,
  answers_shared_at timestamptz
 );
