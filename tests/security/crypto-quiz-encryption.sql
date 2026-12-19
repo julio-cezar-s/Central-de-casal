@@ -91,7 +91,7 @@ insert into public.couple_quiz_answer_key_envelopes(
  ('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
   '22222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222',
   'respondent',1,'66666666-6666-4666-8666-666666666666',
-  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"22222222-2222-4222-8222-222222222222","payload":{"iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"22222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
 
 -- O respondente pode ler apenas seu proprio envelope.
 set role authenticated;
