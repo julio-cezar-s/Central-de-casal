@@ -85,7 +85,9 @@
 - [x] Conceder EXECUTE somente a authenticated; retirar escrita direta das tabelas sensíveis.
 - [x] Reexecutar todos os testes SQL.
 
-**Validação da Tarefa 2:** [workflow PostgreSQL 17 — run 50482586807](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50482586807), concluído com sucesso em 19/12/2026. Os testes RED confirmaram a ausência inicial das RPCs; após a implementação passaram criação ciphertext-only, autorização de criador/destinatário, validação de época, gravação privada, edição com remoção do envelope do criador e rollback de entrada inválida. Nenhuma migration foi aplicada em produção.\n\n## Tarefa 3 — Compartilhar e revogar atomicamente
+**Validação da Tarefa 2:** [workflow PostgreSQL 17 — run 50482586807](https://github.com/julio-cezar-s/Central-de-casal/actions/runs/50482586807), concluído com sucesso em 19/12/2026. Os testes RED confirmaram a ausência inicial das RPCs; após a implementação passaram criação ciphertext-only, autorização de criador/destinatário, validação de época, gravação privada, edição com remoção do envelope do criador e rollback de entrada inválida. Nenhuma migration foi aplicada em produção.
+
+## Tarefa 3 — Compartilhar e revogar atomicamente
 
 **Arquivos:**
 - Criar: `docs/security/crypto-quiz-sharing-rpcs-draft.sql`
