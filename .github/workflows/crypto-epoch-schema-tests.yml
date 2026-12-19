@@ -9,6 +9,7 @@ on:
       - 'docs/security/crypto-epoch-data-access-draft.sql'
       - 'docs/security/crypto-quiz-encryption-draft.sql'
       - 'docs/security/crypto-quiz-encrypted-rpcs-draft.sql'
+      - 'docs/security/crypto-quiz-sharing-rpcs-draft.sql'
       - 'tests/security/crypto-quiz-encryption-test-setup.sql'
       - 'tests/security/crypto-quiz-encryption.sql'
       - 'tests/security/crypto-quiz-encrypted-rpcs.sql'
@@ -136,3 +137,13 @@ jobs:
           echo "$output"
           test "$status" -ne 0
           echo "$output" | grep -q 'function public.share_couple_quiz_answer'
+      - name: Apply quiz sharing and revocation RPC draft
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f docs/security/crypto-quiz-sharing-rpcs-draft.sql
+      - name: Verify atomic quiz sharing and revocation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-sharing-rpcs.sql
