@@ -2,6 +2,49 @@
 -- Requires encrypted quiz creation/save RPC tests in the same disposable DB.
 \set ON_ERROR_STOP on
 
+-- A quiz without an answer cannot be shared.
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
+select public.create_couple_quiz_encrypted(
+  'b8888888-8888-4888-8888-888888888888',
+  'a4444444-4444-4444-8444-444444444444',
+  'a2222222-2222-4222-8222-222222222222',1,
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"XXXXXXXXXXXXXXXXXXXXXX"}',
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"WWWWWWWWWWWWWWWWWWWWWW"}'
+);
+reset role;
+
+set role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
+do $share_without_answer$
+begin
+  begin
+    perform public.share_couple_quiz_answer(
+      'b8888888-8888-4888-8888-888888888888',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a1111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"HHHHHHHHHHHHHHHH","ciphertext":"HHHHHHHHHHHHHHHHHHHHHH"}}'
+    );
+    raise exception 'quiz_without_answer_was_shared';
+  exception when no_data_found then
+    null;
+  end;
+end
+$share_without_answer$;
+reset role;
+
+do $share_without_answer_unchanged$
+begin
+  if exists (
+    select 1 from public.couple_quizzes
+    where id='b8888888-8888-4888-8888-888888888888'
+      and answers_shared_at is not null
+  ) then raise exception 'empty_quiz_share_marker_changed'; end if;
+  if exists (
+    select 1 from public.couple_quiz_answer_key_envelopes
+    where quiz_id='b8888888-8888-4888-8888-888888888888'
+  ) then raise exception 'empty_quiz_created_key_envelope'; end if;
+end
+$share_without_answer_unchanged$;
+
 -- Invalid creator envelope must not expose an answer or update share markers.
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
