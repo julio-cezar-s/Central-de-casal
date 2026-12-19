@@ -55,7 +55,7 @@
 
 - [ ] Escrever testes que rejeitam envelope malformado, época incorreta, chave endereçada a usuário diferente e metadados extras.
 - [ ] Executar no PostgreSQL 17 descartável e confirmar falha pelos motivos esperados.
-- [ ] Criar as colunas de envelope mantendo os campos plaintext legados para leitura/migração.
+- [ ] Permitir NULL nos campos plaintext, mantendo os valores legados existentes; impor modo exclusivo: linha legada com plaintext e sem envelope OU linha nova cifrada com plaintext NULL e envelope completo.
 - [ ] Criar tabela separada de envelopes de chave com FKs compostas, unicidade por quiz/tipo/destinatário e constraints de formato.
 - [ ] Criar policies de SELECT que exponham ao respondente somente seu envelope e ao criador somente o envelope dele enquanto compartilhado.
 - [ ] Garantir que anon/authenticated não tenham INSERT, UPDATE ou DELETE direto na tabela de envelopes.
@@ -68,10 +68,10 @@
 - Modificar: `tests/security/crypto-quiz-encryption.sql`
 
 **Interface:**
-- `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
+- `public.create_couple_quiz_encrypted(p_couple_id uuid, p_recipient_id uuid, p_crypto_epoch integer, p_title_envelope jsonb, p_questions_envelope jsonb) returns uuid`\n- `public.save_couple_quiz_answer(p_quiz_id uuid, p_answers_envelope jsonb, p_respondent_key_envelope jsonb) returns void`
 - O respondente é sempre `auth.uid()`; o criador e a época são derivados das linhas do banco.
 
-- [ ] Testar gravação inicial, edição, resposta de usuário errado, quiz de outro casal, época pendente e envelope inválido.
+- [ ] Testar criação de quiz cifrado sem plaintext, remetente não membro, destinatário não membro, época antiga/pendente e envelopes inválidos.\n- [ ] Implementar `create_couple_quiz_encrypted`: derivar criador de `auth.uid()`, validar destinatário/membership snapshot, exigir época ativa e estado `keys_ready`, inserir `title`/`questions` como NULL e envelopes na mesma linha.\n- [ ] Testar gravação inicial, edição, resposta de usuário errado, quiz de outro casal, época pendente e envelope inválido.
 - [ ] Implementar RPC SECURITY DEFINER com `search_path=''`, bloqueio das linhas do quiz/resposta e validação de associação/época ativa.
 - [ ] Inserir ou atualizar ciphertext e envelope do respondente na mesma transação.
 - [ ] Em edição, remover envelope antigo do criador e limpar os marcadores de compartilhamento na mesma transação.
