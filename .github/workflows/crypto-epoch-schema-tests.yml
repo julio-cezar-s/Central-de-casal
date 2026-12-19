@@ -14,6 +14,7 @@ on:
       - 'tests/security/crypto-quiz-encryption.sql'
       - 'tests/security/crypto-quiz-encrypted-rpcs.sql'
       - 'tests/security/crypto-quiz-sharing-rpcs.sql'
+      - 'tests/security/crypto-quiz-sharing-concurrency.sh'
       - 'tests/security/crypto-epoch-schema-test-setup.sql'
       - 'tests/security/crypto-epoch-schema-rls.sql'
       - 'tests/security/crypto-epoch-membership-integration.sql'
@@ -148,3 +149,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 -f tests/security/crypto-quiz-sharing-rpcs.sql
+      - name: Verify concurrent quiz edit, share and revoke operations
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGDATABASE: crypto_epoch_schema_test
+          PGPASSWORD: postgres
+        run: |
+          bash tests/security/crypto-quiz-sharing-concurrency.sh
