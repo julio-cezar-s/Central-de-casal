@@ -20,7 +20,7 @@ do $created_quiz$
 begin
   if not exists (
     select 1 from public.couple_quizzes
-    where id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)
+    where id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1)
       and created_by = 'a1111111-1111-4111-8111-111111111111'
       and recipient_id = 'a2222222-2222-4222-8222-222222222222'
       and crypto_epoch = 1
@@ -110,7 +110,7 @@ reset role;
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 select public.save_couple_quiz_answer(
-  (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1),
+  (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
   '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'::jsonb,
   '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a2222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}'::jsonb
 );
@@ -120,7 +120,7 @@ do $private_answer$
 begin
   if not exists (
     select 1 from public.couple_quiz_answers
-    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1)
       and responder_id = 'a2222222-2222-4222-8222-222222222222'
       and answers is null and shared_at is null
       and answers_envelope->>'key_id' = 'b6666666-6666-4666-8666-666666666666'
@@ -129,14 +129,14 @@ begin
   end if;
   if not exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='respondent'
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and envelope_type='respondent'
       and recipient_user_id='a2222222-2222-4222-8222-222222222222'
   ) then
     raise exception 'respondent_key_envelope_not_saved';
   end if;
   if exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='creator'
+    where quiz_id = (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and envelope_type='creator'
   ) then
     raise exception 'creator_key_envelope_created_without_sharing';
   end if;
@@ -145,13 +145,13 @@ $private_answer$;
 
 -- Simulate an already-shared answer; editing must atomically revoke the creator envelope.
 update public.couple_quiz_answers set shared_at=pg_catalog.now()
-where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1);
+where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1);
 update public.couple_quizzes set answers_shared_at=pg_catalog.now()
-where id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1);
+where id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1);
 insert into public.couple_quiz_answer_key_envelopes(
  quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
 ) values (
- (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1),'a4444444-4444-4444-8444-444444444444',
+ (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),'a4444444-4444-4444-8444-444444444444',
  'a2222222-2222-4222-8222-222222222222','a1111111-1111-4111-8111-111111111111',
  'creator',1,'b6666666-6666-4666-8666-666666666666',
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"b6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a1111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}}'
@@ -161,7 +161,7 @@ insert into public.couple_quiz_answer_key_envelopes(
 set role authenticated;
 select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 select public.save_couple_quiz_answer(
-  (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1),
+  (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
   '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"c6666666-6666-4666-8666-666666666666","iv":"FFFFFFFFFFFFFFFF","ciphertext":"FFFFFFFFFFFFFFFFFFFFFF"}'::jsonb,
   '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"c6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a2222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"GGGGGGGGGGGGGGGG","ciphertext":"GGGGGGGGGGGGGGGGGGGGGG"}}'::jsonb
 );
@@ -171,19 +171,19 @@ do $answer_edit$
 begin
   if not exists (
     select 1 from public.couple_quiz_answers
-    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and answers is null and shared_at is null
+    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and answers is null and shared_at is null
       and answers_envelope->>'key_id'='c6666666-6666-4666-8666-666666666666'
   ) then raise exception 'edited_answer_not_replaced'; end if;
   if exists (
     select 1 from public.couple_quizzes
-    where id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and answers_shared_at is not null
+    where id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and answers_shared_at is not null
   ) then raise exception 'editing_did_not_clear_quiz_share_marker'; end if;
   if exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='creator'
+    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and envelope_type='creator'
   ) then raise exception 'editing_did_not_revoke_creator_key'; end if;
   if (select count(*) from public.couple_quiz_answer_key_envelopes
-      where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)) <> 1 then
+      where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1)) <> 1 then
     raise exception 'editing_did_not_preserve_single_respondent_key';
   end if;
 end
@@ -196,7 +196,7 @@ do $atomic_failure$
 begin
   begin
     perform public.save_couple_quiz_answer(
-      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1),
+      (select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1),
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"d6666666-6666-4666-8666-666666666666","iv":"HHHHHHHHHHHHHHHH","ciphertext":"HHHHHHHHHHHHHHHHHHHHHH"}',
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"d6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a1111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"IIIIIIIIIIIIIIII","ciphertext":"IIIIIIIIIIIIIIIIIIIIII"}}'
     );
@@ -212,12 +212,12 @@ do $atomic_preserved$
 begin
   if not exists (
     select 1 from public.couple_quiz_answers
-    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1)
+    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1)
       and answers_envelope->>'key_id'='c6666666-6666-4666-8666-666666666666'
   ) then raise exception 'failed_save_destroyed_previous_answer'; end if;
   if not exists (
     select 1 from public.couple_quiz_answer_key_envelopes
-    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' order by created_at desc limit 1) and envelope_type='respondent'
+    where quiz_id=(select id from public.couple_quizzes where title_envelope->>'ciphertext'='ZZZZZZZZZZZZZZZZZZZZZZ' limit 1) and envelope_type='respondent'
       and key_id='c6666666-6666-4666-8666-666666666666'
   ) then raise exception 'failed_save_destroyed_previous_key_envelope'; end if;
 end
