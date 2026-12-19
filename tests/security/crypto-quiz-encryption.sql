@@ -38,38 +38,38 @@ $schema$;
 
 -- Dados ficticios independentes dos demais testes do workflow.
 insert into auth.users(id) values
- ('11111111-1111-4111-8111-111111111111'),
- ('22222222-2222-4222-8222-222222222222'),
- ('33333333-3333-4333-8333-333333333333');
+ ('a1111111-1111-4111-8111-111111111111'),
+ ('a2222222-2222-4222-8222-222222222222'),
+ ('a3333333-3333-4333-8333-333333333333');
 
 insert into public.couples(id,created_by) values
- ('44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111');
+ ('a4444444-4444-4444-8444-444444444444','a1111111-1111-4111-8111-111111111111');
 
 insert into public.couple_members(couple_id,user_id,slot,member_role,joined_at)
 values
- ('44444444-4444-4444-8444-444444444444','11111111-1111-4111-8111-111111111111',1,'owner','2026-12-01T00:00:00Z'),
- ('44444444-4444-4444-8444-444444444444','22222222-2222-4222-8222-222222222222',2,'member','2026-12-02T00:00:00Z');
+ ('a4444444-4444-4444-8444-444444444444','a1111111-1111-4111-8111-111111111111',1,'owner','2026-12-01T00:00:00Z'),
+ ('a4444444-4444-4444-8444-444444444444','a2222222-2222-4222-8222-222222222222',2,'member','2026-12-02T00:00:00Z');
 
 insert into public.couple_crypto_epochs(couple_id,epoch,status,reason,created_by,activated_at)
-values ('44444444-4444-4444-8444-444444444444',1,'active','initial',
- '11111111-1111-4111-8111-111111111111',pg_catalog.now());
+values ('a4444444-4444-4444-8444-444444444444',1,'active','initial',
+ 'a1111111-1111-4111-8111-111111111111',pg_catalog.now());
 
 insert into public.couple_crypto_epoch_members(couple_id,epoch,user_id,member_slot,member_joined_at)
 values
- ('44444444-4444-4444-8444-444444444444',1,'11111111-1111-4111-8111-111111111111',1,'2026-12-01T00:00:00Z'),
- ('44444444-4444-4444-8444-444444444444',1,'22222222-2222-4222-8222-222222222222',2,'2026-12-02T00:00:00Z');
+ ('a4444444-4444-4444-8444-444444444444',1,'a1111111-1111-4111-8111-111111111111',1,'2026-12-01T00:00:00Z'),
+ ('a4444444-4444-4444-8444-444444444444',1,'a2222222-2222-4222-8222-222222222222',2,'2026-12-02T00:00:00Z');
 
 update public.couple_crypto_state set current_epoch=1,status='keys_ready'
-where couple_id='44444444-4444-4444-8444-444444444444';
+where couple_id='a4444444-4444-4444-8444-444444444444';
 
 insert into public.couple_quizzes(
  id,couple_id,created_by,recipient_id,title,questions,answers_shared_at,crypto_epoch,
  title_envelope,questions_envelope
 ) values (
- '55555555-5555-4555-8555-555555555555',
- '44444444-4444-4444-8444-444444444444',
- '11111111-1111-4111-8111-111111111111',
- '22222222-2222-4222-8222-222222222222',
+ 'a5555555-5555-4555-8555-555555555555',
+ 'a4444444-4444-4444-8444-444444444444',
+ 'a1111111-1111-4111-8111-111111111111',
+ 'a2222222-2222-4222-8222-222222222222',
  'LEGACY TITLE','[{"id":"q1","text":"LEGACY QUESTION"}]',null,1,
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
@@ -78,34 +78,34 @@ insert into public.couple_quizzes(
 insert into public.couple_quiz_answers(
  quiz_id,couple_id,responder_id,answers,shared_at,crypto_epoch,answers_envelope
 ) values (
- '55555555-5555-4555-8555-555555555555',
- '44444444-4444-4444-8444-444444444444',
- '22222222-2222-4222-8222-222222222222',
+ 'a5555555-5555-4555-8555-555555555555',
+ 'a4444444-4444-4444-8444-444444444444',
+ 'a2222222-2222-4222-8222-222222222222',
  '{"q1":"LEGACY ANSWER"}',null,1,
- '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
 );
 
 insert into public.couple_quiz_answer_key_envelopes(
  quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
 ) values
- ('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
-  '22222222-2222-4222-8222-222222222222','22222222-2222-4222-8222-222222222222',
-  'respondent',1,'66666666-6666-4666-8666-666666666666',
-  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"22222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
+ ('a5555555-5555-4555-8555-555555555555','a4444444-4444-4444-8444-444444444444',
+  'a2222222-2222-4222-8222-222222222222','a2222222-2222-4222-8222-222222222222',
+  'respondent',1,'a6666666-6666-4666-8666-666666666666',
+  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a2222222-2222-4222-8222-222222222222","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"DDDDDDDDDDDDDDDD","ciphertext":"DDDDDDDDDDDDDDDDDDDDDD"}}');
 
 -- Cliente autenticado nao pode inserir/alterar colunas E2E diretamente.
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
 do $direct_quiz_write$
 begin
   begin
     insert into public.couple_quizzes(
       id,couple_id,created_by,recipient_id,title,questions,crypto_epoch,title_envelope,questions_envelope
     ) values (
-      '77777777-7777-4777-8777-777777777777',
-      '44444444-4444-4444-8444-444444444444',
-      '11111111-1111-4111-8111-111111111111',
-      '22222222-2222-4222-8222-222222222222',
+      'a7777777-7777-4777-8777-777777777777',
+      'a4444444-4444-4444-8444-444444444444',
+      'a1111111-1111-4111-8111-111111111111',
+      'a2222222-2222-4222-8222-222222222222',
       'Tentativa direta','[{"id":"q1","text":"Teste"}]',1,
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
       '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
@@ -119,13 +119,13 @@ $direct_quiz_write$;
 reset role;
 
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 do $direct_answer_write$
 begin
   begin
     update public.couple_quiz_answers
-       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}'
-     where quiz_id='55555555-5555-4555-8555-555555555555';
+       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}'
+     where quiz_id='a5555555-5555-4555-8555-555555555555';
     raise exception 'authenticated_updated_encrypted_answer_fields';
   exception when insufficient_privilege then
     null;
@@ -136,7 +136,7 @@ reset role;
 
 -- O respondente pode ler apenas seu proprio envelope.
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 do $respondent$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
@@ -148,7 +148,7 @@ reset role;
 
 -- Criador nao pode ler a resposta nem seu envelope antes do compartilhamento.
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
 do $creator_private$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
@@ -163,7 +163,7 @@ reset role;
 
 -- Um terceiro nao pode ler nenhum envelope.
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a3333333-3333-4333-8333-333333333333',false);
 do $outsider$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
@@ -175,21 +175,21 @@ reset role;
 
 -- Compartilhamento explicito cria acesso apenas ao envelope enderecado ao criador.
 update public.couple_quiz_answers set shared_at=pg_catalog.now()
- where quiz_id='55555555-5555-4555-8555-555555555555';
+ where quiz_id='a5555555-5555-4555-8555-555555555555';
 update public.couple_quizzes set answers_shared_at=pg_catalog.now()
- where id='55555555-5555-4555-8555-555555555555';
+ where id='a5555555-5555-4555-8555-555555555555';
 
 insert into public.couple_quiz_answer_key_envelopes(
  quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
 ) values (
- '55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
- '22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111',
- 'creator',1,'66666666-6666-4666-8666-666666666666',
- '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"11111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}}'
+ 'a5555555-5555-4555-8555-555555555555','a4444444-4444-4444-8444-444444444444',
+ 'a2222222-2222-4222-8222-222222222222','a1111111-1111-4111-8111-111111111111',
+ 'creator',1,'a6666666-6666-4666-8666-666666666666',
+ '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a1111111-1111-4111-8111-111111111111","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"EEEEEEEEEEEEEEEE","ciphertext":"EEEEEEEEEEEEEEEEEEEEEE"}}'
 );
 
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
 do $creator_shared$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
@@ -201,12 +201,12 @@ reset role;
 
 -- Revogacao dos marcadores esconde imediatamente o envelope do criador.
 update public.couple_quiz_answers set shared_at=null
- where quiz_id='55555555-5555-4555-8555-555555555555';
+ where quiz_id='a5555555-5555-4555-8555-555555555555';
 update public.couple_quizzes set answers_shared_at=null
- where id='55555555-5555-4555-8555-555555555555';
+ where id='a5555555-5555-4555-8555-555555555555';
 
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',false);
 do $creator_revoked$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 0 then
@@ -218,7 +218,7 @@ reset role;
 
 -- O envelope do respondente permanece disponivel depois da revogacao.
 set role authenticated;
-select pg_catalog.set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 do $respondent_after_revoke$
 begin
  if (select count(*) from public.couple_quiz_answer_key_envelopes) <> 1 then
@@ -235,10 +235,10 @@ begin
     insert into public.couple_quiz_answer_key_envelopes(
       quiz_id,couple_id,responder_id,recipient_user_id,envelope_type,crypto_epoch,key_id,envelope
     ) values (
-      '55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444',
-      '22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333',
-      'creator',1,'66666666-6666-4666-8666-666666666666',
-      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"66666666-6666-4666-8666-666666666666","sender_id":"22222222-2222-4222-8222-222222222222","recipient_id":"33333333-3333-4333-8333-333333333333","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"FFFFFFFFFFFFFFFF","ciphertext":"FFFFFFFFFFFFFFFFFFFFFF"}}'
+      'a5555555-5555-4555-8555-555555555555','a4444444-4444-4444-8444-444444444444',
+      'a2222222-2222-4222-8222-222222222222','a3333333-3333-4333-8333-333333333333',
+      'creator',1,'a6666666-6666-4666-8666-666666666666',
+      '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","sender_id":"a2222222-2222-4222-8222-222222222222","recipient_id":"a3333333-3333-4333-8333-333333333333","payload":{"version":1,"algorithm":"AES-GCM-256","iv":"FFFFFFFFFFFFFFFF","ciphertext":"FFFFFFFFFFFFFFFFFFFFFF"}}'
     );
     raise exception 'wrong_recipient_was_accepted';
   exception when check_violation then
@@ -267,7 +267,7 @@ begin
   begin
     update public.couple_quizzes
        set title_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":2,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}'
-     where id='55555555-5555-4555-8555-555555555555';
+     where id='a5555555-5555-4555-8555-555555555555';
     raise exception 'quiz_title_wrong_epoch_was_accepted';
   exception when check_violation then
     null;
@@ -276,7 +276,7 @@ begin
   begin
     update public.couple_quizzes
        set questions_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA","plaintext":"nao deve existir"}'
-     where id='55555555-5555-4555-8555-555555555555';
+     where id='a5555555-5555-4555-8555-555555555555';
     raise exception 'quiz_questions_extra_field_was_accepted';
   exception when check_violation then
     null;
@@ -284,8 +284,8 @@ begin
 
   begin
     update public.couple_quiz_answers
-       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":2,"key_id":"66666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
-     where quiz_id='55555555-5555-4555-8555-555555555555';
+       set answers_envelope='{"version":1,"algorithm":"AES-GCM-256","epoch":2,"key_id":"a6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
+     where quiz_id='a5555555-5555-4555-8555-555555555555';
     raise exception 'answer_wrong_epoch_was_accepted';
   exception when check_violation then
     null;
