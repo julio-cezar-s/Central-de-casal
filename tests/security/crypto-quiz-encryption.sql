@@ -70,10 +70,12 @@ insert into public.couple_quizzes(
  'a4444444-4444-4444-8444-444444444444',
  'a1111111-1111-4111-8111-111111111111',
  'a2222222-2222-4222-8222-222222222222',
- 'LEGACY TITLE','[{"id":"q1","text":"LEGACY QUESTION"}]',null,1,
+ null,null,null,1,
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"AAAAAAAAAAAAAAAA","ciphertext":"AAAAAAAAAAAAAAAAAAAAAA"}',
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"iv":"BBBBBBBBBBBBBBBB","ciphertext":"BBBBBBBBBBBBBBBBBBBBBB"}'
 );
+
+select pg_catalog.set_config('request.jwt.claim.sub','a2222222-2222-4222-8222-222222222222',false);
 
 insert into public.couple_quiz_answers(
  quiz_id,couple_id,responder_id,answers,shared_at,crypto_epoch,answers_envelope
@@ -81,7 +83,7 @@ insert into public.couple_quiz_answers(
  'a5555555-5555-4555-8555-555555555555',
  'a4444444-4444-4444-8444-444444444444',
  'a2222222-2222-4222-8222-222222222222',
- '{"q1":"LEGACY ANSWER"}',null,1,
+ null,null,1,
  '{"version":1,"algorithm":"AES-GCM-256","epoch":1,"key_id":"a6666666-6666-4666-8666-666666666666","iv":"CCCCCCCCCCCCCCCC","ciphertext":"CCCCCCCCCCCCCCCCCCCCCC"}'
 );
 
@@ -133,6 +135,21 @@ begin
 end
 $direct_answer_write$;
 reset role;
+
+do $ciphertext_only$
+begin
+ if exists (
+   select 1 from public.couple_quizzes
+   where id='a5555555-5555-4555-8555-555555555555'
+     and (title is not null or questions is not null)
+ ) then raise exception 'encrypted_quiz_persisted_plaintext'; end if;
+ if exists (
+   select 1 from public.couple_quiz_answers
+   where quiz_id='a5555555-5555-4555-8555-555555555555'
+     and answers is not null
+ ) then raise exception 'encrypted_answer_persisted_plaintext'; end if;
+end
+$ciphertext_only$;
 
 -- O respondente pode ler apenas seu proprio envelope.
 set role authenticated;
