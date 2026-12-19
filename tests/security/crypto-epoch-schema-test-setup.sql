@@ -104,8 +104,10 @@ create table public.couple_quiz_answers(
  quiz_id uuid primary key references public.couple_quizzes(id),
  couple_id uuid not null references public.couples(id),
  responder_id uuid not null references auth.users(id),
- answers jsonb not null,
- shared_at timestamptz
+ answers jsonb,
+ shared_at timestamptz,
+ submitted_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
 );
 alter table public.couple_quiz_answers enable row level security;
 grant select on public.couple_quiz_answers to authenticated;
