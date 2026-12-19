@@ -136,7 +136,7 @@ jobs:
           set +e
           output=$(psql -h 127.0.0.1 -U postgres -d crypto_epoch_schema_test -v ON_ERROR_STOP=1 2>&1 <<'SQL'
           BEGIN;
-          \\i tests/security/crypto-quiz-sharing-rpcs.sql
+          \i tests/security/crypto-quiz-sharing-rpcs.sql
           ROLLBACK;
           SQL
           )
